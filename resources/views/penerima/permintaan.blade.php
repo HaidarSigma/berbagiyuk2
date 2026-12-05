@@ -26,7 +26,7 @@
         $t = $p->tugas;
         if ($p->status === 'menunggu') {
           $statusPersetujuan = 'aktif';
-          $keteranganPersetujuan = 'Admin sedang memeriksa permintaanmu.';
+          $keteranganPersetujuan = 'Tim verifikasi sedang memeriksa permintaanmu.';
         } elseif ($p->status === 'disetujui') {
           $statusPersetujuan = 'selesai';
           $keteranganPersetujuan = 'Permintaan disetujui.';
@@ -40,6 +40,7 @@
 
         $pengantaranSelesai = $p->status === 'disetujui' && $t && $t->status === 'selesai';
         $pengantaranDimulai = $p->status === 'disetujui' && $t && $t->status === 'ditugaskan';
+        $kodeSerahTersedia = $p->status === 'disetujui' && $t && in_array($t->status, ['baru', 'ditugaskan'], true);
         $statusPengantaran = $p->status !== 'disetujui'
           ? 'menunggu'
           : ($pengantaranSelesai ? 'selesai' : 'aktif');
@@ -49,16 +50,44 @@
             ? 'Petugas sedang mengantar barang.'
             : ($p->status === 'disetujui'
               ? 'Menunggu petugas mengambil tugas pengantaran.'
-              : 'Menunggu persetujuan admin.'));
+              : 'Menunggu persetujuan tim verifikasi.'));
 
         $statusTahapan = [
           ['judul' => 'Permintaan dikirim', 'keterangan' => 'Permintaanmu berhasil diajukan.', 'status' => 'selesai'],
-          ['judul' => 'Persetujuan admin', 'keterangan' => $keteranganPersetujuan, 'status' => $statusPersetujuan],
-          ['judul' => 'Pengantaran oleh petugas', 'keterangan' => $keteranganPengantaran, 'status' => $statusPengantaran],
+          [
+            'judul' => 'Persetujuan permintaan',
+            'keterangan' => $keteranganPersetujuan,
+            'status' => $statusPersetujuan,
+            'oleh' => $p->status === 'menunggu'
+              ? 'Tim verifikasi BerbagiYuk'
+              : (in_array($p->status, ['ditolak', 'dibatalkan'], true) ? 'Penerima' : null),
+            'langkah' => $p->status === 'menunggu'
+              ? 'Tunggu hasil pemeriksaan; kamu belum perlu melakukan apa pun.'
+              : ($p->status === 'ditolak'
+                ? 'Baca alasan penolakan, lalu ajukan permintaan untuk barang lain bila masih membutuhkan.'
+                : ($p->status === 'dibatalkan' ? 'Permintaan ini sudah berakhir; kamu bisa mengajukan permintaan lain.' : null)),
+          ],
+          [
+            'judul' => 'Pengantaran oleh petugas',
+            'keterangan' => $keteranganPengantaran,
+            'status' => $statusPengantaran,
+            'oleh' => $p->status === 'disetujui' ? 'Petugas' : null,
+            'langkah' => $p->status !== 'disetujui'
+              ? null
+              : ($pengantaranSelesai
+                ? 'Pengantaran selesai; bukti serah terima bisa dilihat pada detail permintaan.'
+                : ($pengantaranDimulai
+                  ? 'Petugas sedang mengantar. Siapkan kode serah terima untuk diberikan saat barang diterima.'
+                  : ($kodeSerahTersedia
+                    ? 'Tunggu petugas mengambil tugas pengantaran. Kode sudah tersedia; berikan kepada petugas saat barang diterima.'
+                    : 'Menunggu petugas mengambil tugas pengantaran. Kamu belum perlu melakukan apa pun.'))),
+          ],
           [
             'judul' => 'Barang diterima',
             'keterangan' => $pengantaranSelesai ? 'Barang sudah sampai kepadamu.' : 'Menunggu barang diterima.',
             'status' => $pengantaranSelesai ? 'selesai' : 'menunggu',
+            'oleh' => $pengantaranSelesai ? 'Penerima' : null,
+            'langkah' => $pengantaranSelesai ? 'Kamu sudah mengonfirmasi barang diterima.' : null,
           ],
         ];
       @endphp
@@ -79,18 +108,24 @@
             ·</span>
             <span class="inline-flex items-center gap-1"><x-ikon nama="lokasi" class="w-3.5 h-3.5 text-gray-400" /> {{ $p->barang->lokasi }}</span>
           </div>
-          @if ($p->barang->donasi?->kebutuhanMendesak)
-            <p class="text-xs font-semibold text-orange-800">Kampanye bantuan: {{ $p->barang->donasi->kebutuhanMendesak->judul }}</p>
-          @endif
           <p class="text-sm text-gray-600">“{{ $p->pesan }}”</p>
+          <div class="mt-2">@include('partials.media-barang', ['barang' => $p->barang])</div>
           @if ($p->status === 'ditolak' && $p->alasan_tolak)
             <p class="text-sm text-red-600"><b>Alasan:</b> {{ $p->alasan_tolak }}</p>
           @endif
           @include('partials.timeline-status', ['statusTahapan' => $statusTahapan])
+          @if ($t?->petugas)
+            @include('partials.kartu-petugas', ['petugas' => $t->petugas, 'judul' => 'Petugas pengantar'])
+          @endif
           @if ($p->status === 'disetujui')
-  @if ($t && $t->status === 'ditugaskan')
+            @include('partials.form-laporan-masalah', ['permintaan' => $p])
+          @endif
+          @if ($p->status === 'disetujui')
+  @if ($kodeSerahTersedia)
   <div class="bg-green-50 text-green-800 text-sm rounded-lg p-3 space-y-1">
-      Petugas sedang mengantar barangmu. Sebutkan kode ini kepada petugas saat barang diterima:
+      {{ $pengantaranDimulai
+        ? 'Petugas sedang mengantar barangmu. Sebutkan kode ini kepada petugas saat barang diterima:'
+        : 'Permintaanmu sudah disetujui. Kode ini sudah tersedia; tunjukkan kepada petugas saat barang diantar:' }}
       <div class="text-2xl font-extrabold tracking-widest">{{ $t->kode_serah }}</div>
   </div>
   @elseif ($pengantaranSelesai)

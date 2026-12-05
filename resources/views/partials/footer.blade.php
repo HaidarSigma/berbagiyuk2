@@ -1,13 +1,65 @@
-<footer class="mt-6 border-t border-green-100 bg-white/70">
-  <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
-    <div class="flex items-center gap-1">© {{ date('Y') }} <span class="font-semibold text-green-800">BerbagiYuk</span> · Untuk sesama.</div>
+<footer class="by-footer">
+  <div class="max-w-6xl mx-auto px-4 py-8 space-y-6">
+    <div class="by-footer-grid text-sm">
+      <div class="space-y-2.5">
+        <a href="{{ auth()->check() && in_array(auth()->user()->role, ['admin', 'petugas'], true) ? '/?lihat=1' : '/' }}" class="inline-flex items-center gap-2.5">
+          <img src="{{ asset('img/logo-berbagiyuk.png') }}" alt="" class="h-10 w-10 object-contain">
+          <span>
+            <span class="block text-lg font-extrabold text-green-800 leading-none">BerbagiYuk</span>
+            <span class="block text-[11px] font-medium text-gray-500 mt-0.5">Berbagi Sedikit, Berarti Banyak.</span>
+          </span>
+        </a>
+        <p class="text-xs leading-relaxed text-gray-500 max-w-xs">
+          Menghubungkan donatur barang layak pakai dengan penerima terverifikasi dan kampanye bantuan darurat di area {{ config('wilayah.nama') }}.
+        </p>
+      </div>
 
-    <nav class="flex flex-wrap justify-center gap-x-4 gap-y-1">
-      <a href="/tentang" class="hover:text-green-800">Tentang Kami</a>
-      <a href="/aturan" class="hover:text-green-800">Aturan Barang</a>
-      <a href="/kebutuhan" class="hover:text-green-800">Kebutuhan Mendesak</a>
-      <a href="/berita" class="hover:text-green-800">Berita</a>
-    </nav>
+      <div class="grid grid-cols-2 gap-4 text-xs">
+        <div class="space-y-2">
+          <div class="font-bold uppercase tracking-wide text-gray-700">Jelajahi</div>
+          <ul class="space-y-1.5 text-gray-500">
+            <li><a href="/cari" class="hover:text-green-800">Cari Barang</a></li>
+            @if (! auth()->check() || auth()->user()->role === 'donatur')
+              <li><a href="/berbagi" class="hover:text-green-800">Bagikan Barang</a></li>
+            @endif
+            <li><a href="/kebutuhan" class="hover:text-green-800">Kebutuhan Mendesak</a></li>
+            <li><a href="/berita" class="hover:text-green-800">Berita &amp; Kabar</a></li>
+          </ul>
+        </div>
+        <div class="space-y-2">
+          <div class="font-bold uppercase tracking-wide text-gray-700">Panduan</div>
+          <ul class="space-y-1.5 text-gray-500">
+            <li><a href="/tentang" class="hover:text-green-800">Tentang Kami</a></li>
+            <li><a href="/aturan" class="hover:text-green-800">Aturan Barang</a></li>
+            <li><a href="/bantuan" class="hover:text-green-800">Pusat Bantuan</a></li>
+            <li><a href="/privasi" class="hover:text-green-800">Privasi &amp; Data</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="space-y-2 text-xs">
+        <div class="font-bold uppercase tracking-wide text-gray-700">Layanan &amp; Kontak</div>
+        <div class="space-y-1.5 text-gray-500">
+          <div class="flex items-center gap-2">
+            <x-ikon nama="lokasi" class="w-3.5 h-3.5 text-green-700 shrink-0" />
+            <span>Area layanan: {{ config('wilayah.nama') }}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <x-ikon nama="surat" class="w-3.5 h-3.5 text-green-700 shrink-0" />
+            <a href="mailto:ajhaidar92@gmail.com" class="hover:text-green-800">ajhaidar92@gmail.com</a>
+          </div>
+          <div class="flex items-center gap-2">
+            <x-ikon nama="perisai" class="w-3.5 h-3.5 text-green-700 shrink-0" />
+            <span>100% gratis · Tanpa biaya perantara</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="border-t border-green-100 pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
+      <div>© {{ date('Y') }} <span class="font-semibold text-green-800">BerbagiYuk</span> · Untuk sesama.</div>
+      <div>Dibangun untuk berbagi barang layak pakai secara aman dan transparan.</div>
+    </div>
   </div>
 </footer>
 

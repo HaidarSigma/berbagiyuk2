@@ -26,13 +26,16 @@
         </div>
       </div>
 
+      <div class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900">
+        <span class="font-semibold">Langkahmu:</span> cocokkan label QR, ambil barang yang dipilih, lalu unggah foto bukti penjemputan.
+      </div>
       <form method="POST" action="/petugas/pengambilan/selesai" enctype="multipart/form-data" data-memuat="Menyimpan..." class="form-ambil space-y-3">
         @csrf
         <div class="text-sm font-semibold">Barang yang diambil (hilangkan centang kalau tidak jadi)</div>
         @foreach ($grup as $p)
           @php $b = $p->barang; @endphp
           <label class="flex items-start gap-2 border rounded-lg p-2 text-sm">
-            <input type="checkbox" name="pengambilan_id[]" value="{{ $p->id }}" checked class="mt-1">
+            <input type="checkbox" name="pengambilan_id[]" value="{{ $p->id }}" data-token-hash="{{ hash('sha256', $b->token) }}" checked class="mt-1">
             <span>
               <b>{{ $b->judul }}</b> <span class="text-xs text-gray-500">· {{ $b->kategori->nama }} · {{ $b->labelKondisi() }}@if ($b->jumlahLabel()) · {{ $b->jumlahLabel() }}@endif</span>
               @if ($b->isMakanan())
@@ -41,6 +44,7 @@
               <span class="block text-[11px] text-gray-500">Label berakhiran <b class="font-mono">{{ substr($b->token, -4) }}</b></span>
             </span>
           </label>
+          <div class="ml-6 mb-2">@include('partials.media-barang', ['barang' => $b])</div>
         @endforeach
 
         <div class="rounded-xl bg-slate-50 border p-3 space-y-2">
@@ -106,14 +110,18 @@
               </li>
             @endforeach
           </ul>
+          @foreach ($grup as $p)
+            <div class="mt-2">@include('partials.media-barang', ['barang' => $p->barang])</div>
+          @endforeach
         </div>
+        <div class="text-xs text-gray-500">Tugas ini belum diambil. Pilih tombol berikut jika kamu siap menjemput barang.</div>
         <form method="POST" action="/petugas/pengambilan/ambil">@csrf
           @foreach ($grup as $p)<input type="hidden" name="id[]" value="{{ $p->id }}">@endforeach
           <button class="w-full sm:w-auto bg-blue-700 text-white rounded-xl px-5 py-2.5 text-sm font-semibold hover:bg-blue-800">Ambil {{ $grup->count() }} barang</button>
         </form>
       </div>
     @empty
-      <p class="text-sm text-gray-500">Belum ada barang yang perlu diambil. Tugas muncul setelah admin menyetujui barang donatur.</p>
+      <p class="text-sm text-gray-500">Belum ada barang yang perlu diambil. Tugas muncul setelah tim verifikasi menyetujui barang donatur.</p>
     @endforelse
   </div>
 
@@ -127,10 +135,32 @@
     const pesan  = (form, teks) => form.querySelector('.pesan-scan').textContent = teks || '';
     const hitung = form => form.querySelector('.hitung').textContent = form.querySelectorAll('input[name="token_barang[]"]').length;
 
-    function tambahToken(form, teks) {
+    function tokenGagal(form, token, teks) {
+      const daftar = form.querySelector('.daftar-token');
+      daftar.querySelectorAll('.token-gagal').forEach(chip => chip.remove());
+      const chip = document.createElement('span');
+      chip.className = 'token-gagal inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800';
+      chip.textContent = '✕ ID …' + (token ? token.slice(-4) : '????');
+      daftar.appendChild(chip);
+      pesan(form, teks);
+    }
+
+    async function hashToken(token) {
+      const data = new TextEncoder().encode(token);
+      const hasil = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(hasil), byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function tambahToken(form, teks) {
       const t = (teks || '').trim().toUpperCase();
-      if (!POLA.test(t)) { pesan(form, 'Itu bukan label BerbagiYuk.'); return false; }
+      if (!POLA.test(t)) { tokenGagal(form, t, 'Format label tidak dikenali. Periksa kembali ID pada label barang.'); return false; }
       if (form.querySelector('input[name="token_barang[]"][value="' + t + '"]')) { pesan(form, 'Label ini sudah dipindai.'); return false; }
+
+      let sidik;
+      try { sidik = await hashToken(t); }
+      catch (e) { tokenGagal(form, t, 'Label belum bisa diperiksa. Coba lagi atau muat ulang halaman.'); return false; }
+      const tokenTerpilih = Array.from(form.querySelectorAll('input[name="pengambilan_id[]"]:checked'), input => input.dataset.tokenHash || '');
+      if (!tokenTerpilih.includes(sidik)) { tokenGagal(form, t, 'ID ini tidak cocok dengan barang yang dipilih. Pindai label barang yang benar.'); return false; }
 
       const h = document.createElement('input');
       h.type = 'hidden'; h.name = 'token_barang[]'; h.value = t;
@@ -140,6 +170,7 @@
       chip.className = 'inline-flex items-center gap-1 bg-green-100 text-green-800 rounded-full px-2 py-0.5 text-xs font-mono';
       chip.innerHTML = 'OK …' + t.slice(-4) + ' <button type="button" class="text-green-900 font-sans font-bold">×</button>';
       chip.querySelector('button').onclick = () => { h.remove(); chip.remove(); hitung(form); };
+      form.querySelectorAll('.token-gagal').forEach(chip => chip.remove());
       form.querySelector('.daftar-token').appendChild(chip);
 
       pesan(form, '');
@@ -209,7 +240,7 @@
       form.querySelector('.btn-kamera').onclick = () => mulaiKamera(form, idx);
       form.querySelector('.btn-stop').onclick = hentikan;
       form.querySelector('.input-foto-label').onchange = e => { dariFoto(form, e.target.files[0]); e.target.value = ''; };
-      form.querySelector('.btn-manual').onclick = () => { if (tambahToken(form, manual.value)) manual.value = ''; };
+      form.querySelector('.btn-manual').onclick = async () => { if (await tambahToken(form, manual.value)) manual.value = ''; };
       manual.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); form.querySelector('.btn-manual').click(); } };
       form.addEventListener('submit', hentikan);
     });

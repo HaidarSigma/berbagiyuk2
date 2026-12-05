@@ -3,9 +3,9 @@
 namespace Tests\Unit;
 
 use App\Http\Middleware\SecurityHeaders;
-use PHPUnit\Framework\TestCase;
-use Symfony\Component\HttpFoundation\Request;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\TestCase;
 
 class SecurityHeadersTest extends TestCase
 {
@@ -17,7 +17,7 @@ class SecurityHeadersTest extends TestCase
         );
 
         $this->assertSame(
-            'camera=(self), microphone=(), geolocation=()',
+            'camera=(self), microphone=(), geolocation=(), payment=(), usb=()',
             $response->headers->get('Permissions-Policy')
         );
     }

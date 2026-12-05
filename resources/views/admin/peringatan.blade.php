@@ -6,6 +6,7 @@
       'lonjakan_gagal'  => 'Lonjakan percobaan gagal',
       'banyak_terkunci' => 'Banyak PIN terkunci',
       'satu_ip'         => 'Satu alamat IP mencurigakan',
+      'login_dibatasi' => 'Percobaan masuk dibatasi',
       'backup_gagal' => 'Backup gagal',
       'aset_berubah' => 'Integritas aset berubah',
     ];
@@ -26,6 +27,16 @@
           @unless ($p->dibaca_at)<span class="text-[11px] bg-red-100 text-red-700 px-2 py-0.5 rounded-full">Baru</span>@endunless
         </div>
         <p class="text-sm text-gray-700 mt-1">{{ $p->pesan }}</p>
+        @if ($p->akun_terkait)
+          <div class="mt-2 text-sm text-gray-700">
+            <span class="font-semibold">Akun terkait:</span>
+            <ul class="mt-1 space-y-1">
+              @foreach ($p->akun_terkait as $akun)
+                <li>{{ $akun['name'] }} <span class="text-xs text-gray-500">({{ $akun['email'] }})</span></li>
+              @endforeach
+            </ul>
+          </div>
+        @endif
         <div class="text-xs text-gray-500 mt-1">{{ $p->created_at->locale('id')->translatedFormat('d M Y, H:i') }}</div>
       </div>
     @empty

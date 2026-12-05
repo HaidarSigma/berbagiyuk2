@@ -7,7 +7,10 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use App\Models\Pengambilan;
 use App\Models\LogAktivitas;
+use App\Models\LaporanMasalah;
 use App\Notifications\StatusDonasiBerubah;
+use App\Support\NotifikasiPetugas;
+use App\Support\PeriodeGrafik;
 
 class AdminBarangController extends Controller
 {
@@ -20,13 +23,32 @@ class AdminBarangController extends Controller
 
     public function dashboard()
     {
+        $periodeGrafik = PeriodeGrafik::konfigurasi(request()->query('periode'));
+        $barangPerTanggal = Barang::query()
+            ->selectRaw('DATE(created_at) as tanggal, COUNT(*) as jumlah')
+            ->whereBetween('created_at', [$periodeGrafik['mulai'], $periodeGrafik['sampai']])
+            ->groupBy('tanggal')
+            ->pluck('jumlah', 'tanggal');
+        $trenBarang = $periodeGrafik['bucket']->map(function ($bucket) use ($barangPerTanggal, $periodeGrafik) {
+            return [
+                'label' => $bucket['label'],
+                'jumlah' => PeriodeGrafik::jumlahPerBucket($barangPerTanggal, $bucket, $periodeGrafik['unit']),
+            ];
+        });
+
         return view('admin.dashboard', [
             'menunggu' => $this->antrean()->count(),
             'tersedia' => Barang::where('verifikasi', 'disetujui')->where('status', 'tersedia')->count(),
             'ditolak'  => Barang::where('verifikasi', 'ditolak')->count(),
             'donatur'  => User::where('role', 'donatur')->count(),
             'penerima' => User::where('role', 'penerima')->count(),
+            'laporanBaru' => LaporanMasalah::where('status', 'baru')->count(),
+            'laporanTerbaru' => LaporanMasalah::with(['permintaan.barang', 'pelapor'])
+                ->whereIn('status', ['baru', 'ditangani'])->latest()->take(3)->get(),
             'terbaru'  => $this->antrean()->latest()->take(5)->get(),
+            'trenBarang' => $trenBarang,
+            'periodeGrafik' => $periodeGrafik,
+            'pilihanPeriodeGrafik' => PeriodeGrafik::pilihan(),
         ]);
     }
 
@@ -38,9 +60,18 @@ class AdminBarangController extends Controller
 public function setujui(Barang $barang)
 {
     $barang->update(['verifikasi' => 'disetujui', 'alasan_tolak' => null, 'status' => 'menunggu_ambil']);
+    $barang->loadMissing('kebutuhanMendesakItem.kebutuhanMendesak');
+    $barang->kebutuhanMendesakItem?->kebutuhanMendesak?->perbaruiStatusProgres();
 
     // Tugas pengambilan dibuat saat barang disetujui, tanpa menunggu penerima
-    Pengambilan::firstOrCreate(['barang_id' => $barang->id]);
+    $pengambilan = Pengambilan::firstOrCreate(['barang_id' => $barang->id]);
+    if ($pengambilan->wasRecentlyCreated) {
+        NotifikasiPetugas::kirim(
+            'Pengambilan baru tersedia',
+            "Barang '{$barang->judul}' siap dijemput. Buka daftar pengambilan untuk mengambil tugas.",
+            '/petugas/pengambilan'
+        );
+    }
     $barang->user->notify(new StatusDonasiBerubah(
         'Donasi disetujui',
         "Barang '{$barang->judul}' disetujui dan menunggu dijemput petugas.",

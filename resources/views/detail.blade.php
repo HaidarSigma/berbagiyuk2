@@ -12,44 +12,51 @@
     $warna = ['bg-green-100 text-green-700','bg-blue-100 text-blue-700','bg-orange-100 text-orange-700','bg-purple-100 text-purple-700','bg-rose-100 text-rose-700','bg-cyan-100 text-cyan-700','bg-red-100 text-red-700','bg-gray-100 text-gray-600'];
   @endphp
 
-  <a href="/cari" class="inline-block mb-4 text-sm text-green-800 font-semibold">← Kembali ke pencarian</a>
+  <a href="/cari" class="inline-flex items-center gap-1.5 mb-5 text-sm text-green-800 font-semibold hover:underline">← Kembali ke pencarian</a>
 
   @php
-  $galeri = $barang->fotos->pluck('path');
-  if ($galeri->isEmpty() && $barang->foto) { $galeri = collect([$barang->foto]); }
-@endphp
-<div data-galeri-root>
-  <div class="h-72 relative flex items-center justify-center overflow-hidden {{ $warna[$barang->kategori_id - 1] ?? 'bg-gray-100 text-gray-600' }}">
-    @if ($galeri->isNotEmpty())
-      <a data-galeri-link href="{{ asset('storage/'.$galeri->first()) }}" target="_blank" rel="noopener" aria-label="Buka foto barang ukuran penuh" class="absolute inset-0 cursor-zoom-in">
-        <img data-galeri-utama src="{{ asset('storage/'.$galeri->first()) }}" class="h-full w-full object-cover" alt="Foto {{ $barang->judul }}">
-      </a>
-      @if ($galeri->count() > 1)
-        <button type="button" data-galeri-arah="-1" aria-label="Foto sebelumnya" class="galeri-panah galeri-panah-kiri">‹</button>
-        <button type="button" data-galeri-arah="1" aria-label="Foto berikutnya" class="galeri-panah galeri-panah-kanan">›</button>
-      @endif
-    @else
-      <x-ikon :nama="$ikon[$barang->kategori_id - 1] ?? 'paket'" class="w-20 h-20" />
-    @endif
-  </div>
-  @if ($galeri->count() > 1)
-    <div class="flex gap-2 overflow-x-auto p-3">
-      @foreach ($galeri as $f)
-        <button type="button" data-galeri-slide="{{ $loop->index }}" aria-label="Tampilkan foto {{ $loop->iteration }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}" class="shrink-0 overflow-hidden rounded-lg border-2 {{ $loop->first ? 'border-green-700' : 'border-transparent' }}">
-          <img src="{{ asset('storage/'.$f) }}" class="h-16 w-20 object-cover" alt="">
-        </button>
-      @endforeach
-    </div>
-  @endif
-</div>
+    $galeri = $barang->fotos->pluck('path');
+    if ($galeri->isEmpty() && $barang->foto) { $galeri = collect([$barang->foto]); }
+  @endphp
+
+  <div class="grid lg:grid-cols-3 gap-6 items-start">
+    <div class="lg:col-span-2 by-surface-card overflow-hidden">
+      <div data-galeri-root>
+        <div class="h-72 relative flex items-center justify-center overflow-hidden {{ $warna[$barang->kategori_id - 1] ?? 'bg-gray-100 text-gray-600' }}">
+          @if ($galeri->isNotEmpty())
+            <a data-galeri-link href="{{ asset('storage/'.$galeri->first()) }}" target="_blank" rel="noopener" aria-label="Buka foto barang ukuran penuh" class="absolute inset-0 cursor-zoom-in">
+              <img data-galeri-utama src="{{ asset('storage/'.$galeri->first()) }}" class="h-full w-full object-cover" alt="Foto {{ $barang->judul }}">
+            </a>
+            @if ($galeri->count() > 1)
+              <button type="button" data-galeri-arah="-1" aria-label="Foto sebelumnya" class="galeri-panah galeri-panah-kiri">‹</button>
+              <button type="button" data-galeri-arah="1" aria-label="Foto berikutnya" class="galeri-panah galeri-panah-kanan">›</button>
+            @endif
+          @else
+            <x-ikon :nama="$ikon[$barang->kategori_id - 1] ?? 'paket'" class="w-20 h-20" />
+          @endif
+        </div>
+        @if ($galeri->count() > 1)
+          <div class="flex gap-2 overflow-x-auto p-3 border-b border-gray-100">
+            @foreach ($galeri as $f)
+              <button type="button" data-galeri-slide="{{ $loop->index }}" aria-label="Tampilkan foto {{ $loop->iteration }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}" class="shrink-0 overflow-hidden rounded-lg border-2 {{ $loop->first ? 'border-green-700' : 'border-transparent' }}">
+                <img src="{{ asset('storage/'.$f) }}" class="h-16 w-20 object-cover" alt="">
+              </button>
+            @endforeach
+          </div>
+        @endif
+      </div>
+
       <div class="p-6 space-y-3">
         <div class="flex flex-wrap gap-2 text-xs">
           <span class="bg-green-100 text-green-800 font-semibold px-2.5 py-1 rounded-full">{{ $barang->kategori->nama }}</span>
           <span class="bg-gray-100 text-gray-700 px-2.5 py-1 rounded-full">{{ $barang->labelKondisi() }}</span>
+          @if ($barang->jumlahLabel())
+            <span class="bg-blue-50 text-blue-800 px-2.5 py-1 rounded-full">{{ $barang->jumlahLabel() }}</span>
+          @endif
         </div>
-        <h1 class="text-2xl font-extrabold">{{ $barang->judul }}</h1>
+        <h1 class="text-2xl font-extrabold text-gray-900">{{ $barang->judul }}</h1>
         <div class="flex items-center gap-1.5 text-sm text-gray-500">
-          <x-ikon nama="lokasi" class="w-4 h-4 text-gray-400" />
+          <x-ikon nama="lokasi" class="w-4 h-4 text-gray-400 shrink-0" />
           <span>{{ $barang->lokasi }} · dibagikan {{ $barang->created_at->locale('id')->diffForHumans() }}
           oleh {{ \Illuminate\Support\Str::before($barang->user->name, ' ') }}</span>
         </div>
@@ -59,7 +66,7 @@
             <a href="/kebutuhan" class="ml-1 font-semibold underline">Lihat kebutuhan</a>
           </div>
         @endif
-        <p class="text-gray-700 whitespace-pre-line">{{ $barang->deskripsi }}</p>
+        <p class="text-gray-700 whitespace-pre-line leading-relaxed">{{ $barang->deskripsi }}</p>
         @if ($barang->isMakanan())
           <div class="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 space-y-1">
             <div><b>Batas konsumsi:</b> {{ $barang->tanggal_kedaluwarsa ? $barang->tanggal_kedaluwarsa->format('d/m/Y') : 'Belum diisi' }}</div>
@@ -70,16 +77,16 @@
     </div>
 
     <aside class="space-y-4">
-      <div class="bg-white rounded-2xl shadow-sm p-5 space-y-3">
-        <h2 class="font-extrabold">Boleh diambil oleh</h2>
+      <div class="by-surface-card p-5 space-y-3">
+        <h2 class="font-extrabold text-gray-900">Boleh diambil oleh</h2>
         <div class="flex flex-wrap gap-2">
           @foreach ($barang->syarat() as $s)
-            <span class="text-xs bg-green-50 text-green-800 px-2.5 py-1 rounded-full">{{ \App\Models\Barang::JENIS[$s] }}</span>
+            <span class="text-xs bg-green-50 text-green-800 font-medium px-2.5 py-1 rounded-full">{{ \App\Models\Barang::JENIS[$s] }}</span>
           @endforeach
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl shadow-sm p-5 space-y-3">
+      <div class="by-surface-card p-5 space-y-3">
         @if ($boleh && $sudah)
           <div class="bg-yellow-50 text-yellow-800 text-sm rounded-lg p-3">Kamu sudah mengajukan permintaan untuk barang ini.</div>
           <a href="/permintaan-saya" class="inline-block text-sm text-green-800 font-semibold">Lihat status permintaan →</a>

@@ -14,8 +14,9 @@
     Baca dulu <a href="/aturan" target="_blank" rel="noopener" class="text-green-800 font-semibold">Aturan Barang</a> supaya barangmu tidak ditolak.
   </p>
 
-  <form method="POST" action="/berbagi" enctype="multipart/form-data" data-memuat="Mengunggah... jangan tutup halaman" class="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm p-8 space-y-6">
+  <form method="POST" action="/berbagi" enctype="multipart/form-data" data-pulihkan-form="donasi-{{ auth()->id() }}" data-memuat="Mohon menunggu, sedang mengunggah..." class="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm p-8 space-y-6">
     @csrf
+    <div data-draft-status class="hidden rounded-lg border border-orange-200 bg-amber-50 p-3 text-xs text-amber-900" role="status"></div>
     <div class="flex justify-between items-center">
       <h1 class="text-2xl font-bold text-green-800">Bagikan Barang</h1>
       <a href="/" class="text-sm text-green-800">← Beranda</a>
@@ -34,6 +35,7 @@
         </select>
         <p data-kebutuhan-campaign-info class="hidden text-xs text-orange-900">
         </p>
+        <p class="text-xs text-orange-900">Pilih kampanye, lalu tentukan kebutuhan yang cocok untuk setiap barang yang kamu sumbangkan.</p>
       </section>
     @endif
 
@@ -47,11 +49,11 @@
       <h2 class="font-extrabold">Barang yang dibagikan</h2>
       <div id="daftarBarang" class="space-y-3">
         @foreach ($kunci as $i)
-          @include('donatur._baris-barang', ['i' => $i, 'kategori' => $kategori])
+          @include('donatur._baris-barang', ['i' => $i, 'kategori' => $kategori, 'kebutuhanAktif' => $kebutuhanAktif])
         @endforeach
       </div>
       <button type="button" data-aksi="tambah" class="w-full border-2 border-dashed border-green-700 text-green-800 rounded-xl py-2 text-sm font-semibold hover:bg-green-50">+ Tambah barang</button>
-      <p class="text-xs text-gray-500">Semua barang diambil dari lokasi yang sama. menjadi Maksimal 5 barang per donasi. Tiap barang wajib 3 foto dan 1 video. Semua barang diambil dari lokasi yang sama.</p>
+      <p class="text-xs text-gray-500">Maksimal 5 barang per donasi. Tiap barang wajib 3 foto dan 1 video. Semua barang diambil dari lokasi yang sama.</p>
     </section>
 
     <section class="space-y-3">
@@ -85,20 +87,51 @@
       </div>
     </section>
 
-    <button class="w-full bg-green-800 text-white rounded-lg py-2.5 font-semibold hover:bg-green-900">Kirim untuk Diverifikasi</button>
+    <button type="submit" class="w-full bg-green-800 text-white rounded-lg py-2.5 font-semibold hover:bg-green-900">Kirim untuk Diverifikasi</button>
   </form>
 
-  <template id="tplBaris">@include('donatur._baris-barang', ['i' => '__I__', 'kategori' => $kategori])</template>
+  <template id="tplBaris">@include('donatur._baris-barang', ['i' => '__I__', 'kategori' => $kategori, 'kebutuhanAktif' => $kebutuhanAktif])</template>
 
   <script nonce="{{ $cspNonce ?? '' }}">
   let n = {{ max(array_map('intval', $kunci)) + 1 }};
   const daftar = document.getElementById('daftarBarang');
   const nomori = () => daftar.querySelectorAll('.baris-barang .no').forEach((el, i) => el.textContent = i + 1);
+  const pilihanKampanye = document.querySelector('[data-kebutuhan-campaign]');
+
+  function aturPilihanKebutuhan() {
+    const kampanyeId = pilihanKampanye ? pilihanKampanye.value : '';
+    daftar.querySelectorAll('[data-kebutuhan-item]').forEach(select => {
+      const wrapper = select.closest('[data-kebutuhan-item-wrap]');
+      const perluPilih = Boolean(kampanyeId);
+      const satuan = select.closest('[data-form-barang]').querySelector('[data-satuan-barang]');
+      wrapper.classList.toggle('hidden', !perluPilih);
+      select.disabled = !perluPilih;
+      select.required = perluPilih;
+
+      [...select.options].forEach(option => {
+        if (!option.value) return;
+        const cocok = option.dataset.kampanye === kampanyeId;
+        option.hidden = !cocok;
+        option.disabled = !cocok;
+      });
+
+      const pilihan = select.selectedOptions[0];
+      if (pilihan && pilihan.value && pilihan.dataset.kampanye !== kampanyeId) select.value = '';
+      const pilihanAktif = select.selectedOptions[0];
+      if (perluPilih && pilihanAktif && pilihanAktif.value) {
+        satuan.value = pilihanAktif.dataset.satuan;
+        satuan.readOnly = true;
+      } else {
+        satuan.readOnly = false;
+      }
+    });
+  }
 
   function tambah() {
     if (daftar.children.length >= 5) { alert('Maksimal 5 barang dalam satu donasi.'); return; }
     daftar.insertAdjacentHTML('beforeend', document.getElementById('tplBaris').innerHTML.replaceAll('__I__', n++));
     nomori();
+    aturPilihanKebutuhan();
   }
   function hapus(tombol) {
     if (daftar.children.length <= 1) { alert('Minimal satu barang.'); return; }
@@ -106,6 +139,7 @@
     nomori();
   }
   document.querySelector('[data-aksi="tambah"]').addEventListener('click', tambah);
+  if (pilihanKampanye) pilihanKampanye.addEventListener('change', aturPilihanKebutuhan);
   daftar.addEventListener('click', e => {
     const tombol = e.target.closest('[data-aksi="hapus"]');
     if (tombol) hapus(tombol);
@@ -131,9 +165,13 @@
     }
   });
   nomori();
+  aturPilihanKebutuhan();
 </script>
+@include('partials.aturan-kategori-makanan')
 @include('partials.peta-pilih', ['lat0' => old('latitude'), 'lng0' => old('longitude')])
 @include('donatur._media-js')
+@include('partials.notifikasi-link', ['ringkas' => true, 'kelas' => 'hidden'])
+@include('partials.notifikasi-toast')
 @include('partials.interaksi')
 </body>
 </html>

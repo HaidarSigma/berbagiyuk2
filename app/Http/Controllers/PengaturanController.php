@@ -14,12 +14,28 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use App\Support\Wilayah;
 use App\Support\Gambar;
+use Illuminate\Validation\Rule;
 
 class PengaturanController extends Controller
 {
     public function index()
     {
-        return view('pengaturan', ['u' => auth()->user()]);
+        $u = auth()->user();
+        $alamatJalan = $u->alamat;
+        $kecamatan = $u->kecamatan;
+        $desaKelurahan = $u->desa_kelurahan;
+
+        if (in_array($u->role, ['donatur', 'penerima'])) {
+            if (! $kecamatan && preg_match('/, Kecamatan ([^,]+), Kabupaten Boyolali, Jawa Tengah$/u', (string) $alamatJalan, $cocok)) {
+                $kecamatan = trim($cocok[1]);
+            }
+            if (! $desaKelurahan && preg_match('/, Desa\/Kelurahan ([^,]+), Kecamatan [^,]+, Kabupaten Boyolali, Jawa Tengah$/u', (string) $alamatJalan, $cocok)) {
+                $desaKelurahan = trim($cocok[1]);
+            }
+            $alamatJalan = preg_replace('/, (?:Desa\/Kelurahan [^,]+, )?Kecamatan [^,]+, Kabupaten Boyolali, Jawa Tengah$/u', '', (string) $alamatJalan);
+        }
+
+        return view('pengaturan', compact('u', 'kecamatan', 'desaKelurahan', 'alamatJalan'));
     }
 
     public function profil(Request $r)
@@ -32,11 +48,19 @@ class PengaturanController extends Controller
             'name'      => 'required|string|max:100',
             'no_hp'     => 'required|string|max:20',
             'alamat'    => $wajib.'|string',
+            'kecamatan' => [$lokasi ? 'required' : 'nullable', Rule::in(config('wilayah.kecamatan', []))],
+            'desa_kelurahan' => [
+                $lokasi ? 'required' : 'nullable',
+                Rule::in($lokasi ? (config('wilayah.desa_kelurahan')[$r->input('kecamatan')] ?? []) : []),
+            ],
             ...Wilayah::aturan($lokasi),
         ]);
 
-        if (! $lokasi) {
-            unset($data['alamat'], $data['latitude'], $data['longitude']);
+        if ($lokasi) {
+            $jalan = preg_replace('/, (?:Desa\/Kelurahan [^,]+, )?Kecamatan [^,]+, Kabupaten Boyolali, Jawa Tengah$/u', '', trim($data['alamat']));
+            $data['alamat'] = trim($jalan, " ,\t\n\r\0\x0B").', Desa/Kelurahan '.$data['desa_kelurahan'].', Kecamatan '.$data['kecamatan'].', Kabupaten Boyolali, Jawa Tengah';
+        } else {
+            unset($data['alamat'], $data['kecamatan'], $data['desa_kelurahan'], $data['latitude'], $data['longitude']);
         }
 
         $u->update($data);
@@ -62,7 +86,12 @@ class PengaturanController extends Controller
             return back()->withErrors(['password_lama' => 'Password lama salah.'], 'password');
         }
 
-        $u->forceFill(['password' => bcrypt($r->password), 'password_changed_at' => now()])->save(); $u->putusSesi(true);
+        $u->forceFill([
+            'password' => bcrypt($r->password),
+            'password_changed_at' => now(),
+            'wajib_ganti_password' => false,
+        ])->save();
+        $u->putusSesi(true);
         LogAktivitas::catat('password_diganti');
 
         try {
@@ -170,6 +199,7 @@ if ($u->foto_profil) {
     $berkasPublik[] = $u->foto_profil;
 }
     $dokumen = $u->dokumen;
+$fotoVerifikasi = $u->foto_verifikasi;
     $id      = $u->id;
     $peran   = $u->role;
     $email   = $u->email;
@@ -184,9 +214,7 @@ if ($u->foto_profil) {
 
     Storage::disk('public')->delete($berkasPublik);
     Storage::disk('local')->delete($berkasVideo);
-    if ($dokumen) {
-        Storage::disk('local')->delete($dokumen);
-    }
+    Storage::disk('local')->delete(array_filter([$dokumen, $fotoVerifikasi]));
 
     try {
         Mail::raw('Akun BerbagiYuk kamu telah dihapus atas permintaanmu sendiri. Jika bukan kamu yang melakukannya, segera hubungi admin.',

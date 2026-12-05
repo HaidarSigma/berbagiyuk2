@@ -4,19 +4,17 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>@yield('judul') - BerbagiYuk</title>
   @include('partials.head-asset')
-  <style>
-    body {
-      background-color: #dcefe1;
-      background-image:
-        radial-gradient(ellipse at 8% 12%, rgba(74, 222, 128, 0.45), transparent 42%),
-        radial-gradient(ellipse at 92% 78%, rgba(52, 211, 153, 0.45), transparent 40%),
-        linear-gradient(135deg, #dcefe1 0%, #e8f5eb 48%, #d4ebdc 100%);
-      background-attachment: fixed;
-    }
-  </style>
+  @yield('head')
 </head>
-<body class="min-h-screen flex items-center justify-center p-4">
-  <div class="bg-white rounded-2xl shadow-sm p-8 w-full max-w-sm space-y-4">
+<body class="by-auth-body min-h-screen flex items-center justify-center p-4 font-sans text-gray-800">
+  <div class="by-auth-card p-8 w-full max-w-sm space-y-4">
+    <a href="/" class="flex items-center gap-2.5 pb-2 border-b border-gray-100">
+      <img src="{{ asset('img/logo-berbagiyuk.png') }}" alt="" class="h-9 w-9 object-contain">
+      <span>
+        <span class="block text-base font-extrabold text-green-800 leading-none">BerbagiYuk</span>
+        <span class="block text-[11px] text-gray-500 mt-0.5">Berbagi Sedikit, Berarti Banyak.</span>
+      </span>
+    </a>
     @yield('isi')
   </div>
   @include('partials.interaksi')

@@ -3,7 +3,11 @@
 @section('isi')
   <h1 class="text-2xl font-bold text-green-800">Buat Password Baru</h1>
   <div class="bg-yellow-50 text-yellow-800 text-sm rounded-lg p-3">
-    Masa berlaku password sudah habis (3 bulan). Demi keamanan akunmu, buat password baru untuk melanjutkan.
+    @if (auth()->user()->wajib_ganti_password)
+      Password awal wajib diganti demi keamanan akun. Buat password baru untuk melanjutkan.
+    @else
+      Masa berlaku password sudah habis (3 bulan). Demi keamanan akunmu, buat password baru untuk melanjutkan.
+    @endif
   </div>
   @if ($errors->any())
     <div class="text-sm text-red-600">@foreach ($errors->all() as $e)<p>{{ $e }}</p>@endforeach</div>

@@ -9,11 +9,25 @@ class DataContohSeeder extends Seeder
 {
     public function run(): void
     {
-        User::forceCreate([
-            'name' => 'Admin', 'email' => 'admin@berbagiyuk.test',
-            'password' => bcrypt('password'), 'role' => 'admin', 'terverifikasi' => true,
-            'email_verified_at' => now(), 'pin' => bcrypt('123456'),
-        ]);
+        $admin = User::firstOrNew(['email' => '19251167@bsi.ac.id']);
+        if (! $admin->exists) {
+            $admin->forceFill([
+                'name' => 'Admin',
+                'password' => bcrypt('password'),
+                'role' => 'admin',
+                'terverifikasi' => true,
+                'email_verified_at' => null,
+                'password_changed_at' => now(),
+                'wajib_ganti_password' => true,
+                'pin' => bcrypt('123456'),
+                'totp_rahasia' => null,
+                'totp_aktif' => false,
+                'totp_terakhir' => 0,
+                'totp_kode_pulih' => null,
+                'totp_gagal' => 0,
+                'totp_kunci_sampai' => null,
+            ])->save();
+        }
 
         $donatur = User::forceCreate([
             'name' => 'Donatur Contoh', 'email' => 'donatur@berbagiyuk.test',

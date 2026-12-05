@@ -4,7 +4,7 @@
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
       <h1 class="text-2xl font-extrabold">Notifikasi</h1>
-      <p class="mt-1 text-sm text-gray-500">Pembaruan status barang dan permintaanmu.</p>
+      <p class="mt-1 text-sm text-gray-500">Pembaruan terbaru terkait akun dan aktivitas BerbagiYuk.</p>
     </div>
     @if (auth()->user()->unreadNotifications()->exists())
       <form method="POST" action="{{ route('notifikasi.baca-semua') }}">

@@ -17,7 +17,7 @@ class User extends Authenticatable implements MustVerifyEmail
      *
      * @var array<int, string>
      */
-protected $fillable = ['name', 'email', 'password', 'no_hp', 'kota', 'role', 'terverifikasi', 'alamat', 'latitude', 'longitude', 'jenis_penerima', 'dokumen', 'status_penerima'];
+protected $fillable = ['name', 'email', 'password', 'no_hp', 'kota', 'role', 'terverifikasi', 'alamat', 'kecamatan', 'desa_kelurahan', 'latitude', 'longitude', 'tanggal_lahir', 'jenis_penerima', 'nama_lembaga', 'dokumen', 'status_penerima', 'foto_profil'];
 
     /**
      * The attributes that should be hidden for serialization.
@@ -41,6 +41,8 @@ protected $casts = [
     'latitude' => 'encrypted',
     'longitude' => 'encrypted',
     'password_changed_at' => 'datetime',
+    'wajib_ganti_password' => 'boolean',
+    'tanggal_lahir' => 'date',
     'totp_rahasia' => 'encrypted', 'totp_aktif' => 'boolean', 'totp_kode_pulih' => 'array', 'totp_kunci_sampai' => 'datetime',
 ];
 
@@ -52,6 +54,16 @@ public function passwordBerlakuSampai(): \Illuminate\Support\Carbon
 public function passwordKedaluwarsa(): bool
 {
     return now()->gte($this->passwordBerlakuSampai());
+}
+
+public function passwordPerluDiganti(): bool
+{
+    return (bool) $this->wajib_ganti_password || $this->passwordKedaluwarsa();
+}
+
+public function barangs()
+{
+    return $this->hasMany(Barang::class);
 }
 
 public function penghalangHapusAkun(): ?string

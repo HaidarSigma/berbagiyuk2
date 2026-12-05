@@ -9,13 +9,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Tugas;
 use App\Notifications\StatusDonasiBerubah;
+use App\Support\NotifikasiPetugas;
 
 class AdminPermintaanController extends Controller
 {
     public function index()
     {
         return view('admin.permintaan', [
-            'permintaan' => Permintaan::with('barang.kategori', 'barang.donasi.kebutuhanMendesak', 'penerima')->where('status', 'menunggu')->latest()->get(),
+            'permintaan' => Permintaan::with('barang.kategori', 'barang.fotos', 'barang.video', 'barang.donasi.kebutuhanMendesak', 'penerima')->where('status', 'menunggu')->latest()->get(),
         ]);
     }
 
@@ -64,6 +65,11 @@ class AdminPermintaanController extends Controller
         }
 
         LogAktivitas::catat('permintaan_disetujui', $hasil[0].' | '.$hasil[1]);
+        NotifikasiPetugas::kirim(
+            'Pengiriman baru tersedia',
+            "Barang '{$hasil[0]}' siap diantar. Buka daftar pengiriman untuk mengambil tugas.",
+            '/petugas/pengiriman'
+        );
 
         return back()->with('status', "Permintaan {$hasil[1]} untuk '{$hasil[0]}' disetujui.");
     }

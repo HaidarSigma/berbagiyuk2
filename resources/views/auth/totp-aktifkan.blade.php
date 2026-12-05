@@ -17,7 +17,9 @@
       <li>Masukkan kode 6 angka yang muncul di aplikasi.</li>
     </ol>
 
-    <div id="qr" class="flex justify-center"></div>
+    <div class="qr-backplate">
+      <div id="qr" class="flex justify-center"></div>
+    </div>
     <div class="text-center text-xs text-gray-500">
       Kunci manual:<br>
       <code class="select-all break-all bg-gray-100 rounded px-2 py-1 font-mono text-sm">{{ trim(chunk_split($rahasia, 4, ' ')) }}</code>
@@ -35,7 +37,14 @@
   </div>
 
   <script nonce="{{ $cspNonce ?? '' }}">
-    new QRCode(document.getElementById('qr'), { text: @json($uri), width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
+    new QRCode(document.getElementById('qr'), {
+      text: @json($uri),
+      width: 180,
+      height: 180,
+      colorDark: '#000000',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M
+    });
   </script>
   @include('partials.tombol-tema', ['melayang' => true])
 </body>

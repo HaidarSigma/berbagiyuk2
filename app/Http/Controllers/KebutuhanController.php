@@ -9,8 +9,17 @@ class KebutuhanController extends Controller
     public function index()
     {
         return view('kebutuhan', [
-            'terbuka' => KebutuhanMendesak::where('status', 'mendukung')->latest()->get(),
-            'selesai' => KebutuhanMendesak::where('status', 'selesai')->latest()->take(12)->get(),
+            'terbuka' => KebutuhanMendesak::with('items.barangMasuk')
+                ->where('status', 'mendukung')
+                ->whereHas('items')
+                ->latest()
+                ->get(),
+            'selesai' => KebutuhanMendesak::with('items.barangMasuk')
+                ->where('status', 'selesai')
+                ->whereHas('items')
+                ->latest()
+                ->take(12)
+                ->get(),
         ]);
     }
 }

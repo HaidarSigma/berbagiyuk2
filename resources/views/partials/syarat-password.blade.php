@@ -12,12 +12,15 @@
       len: v => v.length >= 12, up: v => /[A-Z]/.test(v), low: v => /[a-z]/.test(v),
       num: v => /\d/.test(v), sym: v => /[^A-Za-z0-9]/.test(v),
     };
+    const daftar = [...document.querySelectorAll('#syaratPw li')];
+    daftar.forEach(li => { li.dataset.label = li.textContent.replace(/^-\s*/, ''); });
+
     input.addEventListener('input', () => {
-      document.querySelectorAll('#syaratPw li').forEach(li => {
+      daftar.forEach(li => {
         const ok = cek[li.dataset.k](input.value);
         li.classList.toggle('text-green-700', ok);
         li.classList.toggle('text-gray-500', !ok);
-        li.textContent = (ok ? 'OK · ' : '- ') + li.textContent.replace(/^(OK · |- |○ |✔ )/, '');
+        li.textContent = (ok ? '\u2713 ' : '- ') + li.dataset.label;
       });
     });
   })();

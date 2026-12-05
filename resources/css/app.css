@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Teks biasa memakai kursor panah; kursor teks hanya muncul di area input. */
+*, *::before, *::after { cursor: default !important; }
+*:not(input):not(textarea):not([contenteditable="true"]) { caret-color: transparent !important; }
+input, textarea, [contenteditable="true"], [contenteditable="true"] * { caret-color: auto !important; }
+a, button, [role="button"], [role="link"], [onclick], summary, label, select,
+input[type="button"], input[type="submit"], input[type="reset"],
+input[type="checkbox"], input[type="radio"], input[type="file"], input[type="range"], input[type="color"], input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"], input[type="week"] { cursor: pointer !important; }
+input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]):not([type="color"]):not([type="date"]):not([type="time"]):not([type="datetime-local"]):not([type="month"]):not([type="week"]),
+textarea, [contenteditable="true"] { cursor: text !important; }
+
 body.site-publik {
   background-color: #f2faf6;
   background-image:
@@ -10,27 +20,6 @@ body.site-publik {
     radial-gradient(ellipse at 82% 88%, rgba(251, 191, 36, .16), transparent 36%),
     radial-gradient(ellipse at 15% 82%, rgba(196, 181, 253, .15), transparent 32%);
   background-attachment: fixed;
-}
-
-.site-publik > main {
-  animation: halamanMasuk 280ms ease-out both;
-}
-
-@keyframes halamanMasuk {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .site-publik > main {
-    animation: none;
-  }
 }
 
 .site-publik > nav {
@@ -82,6 +71,15 @@ body.site-publik {
 @keyframes putar { to { transform: rotate(360deg); } }
 .spinner-kecil { display: inline-block; width: 1em; height: 1em; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: putar .7s linear infinite; vertical-align: -2px; }
 
+.qr-backplate {
+  width: max-content;
+  margin-inline: auto;
+  padding: .5rem;
+  border-radius: .5rem;
+  background-color: #fff;
+  color-scheme: light;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sukses-kartu, .konfeti, .spinner-kecil { animation: none; }
   .konfeti { display: none; }
@@ -93,6 +91,9 @@ html { color-scheme: light; }
 .tema-ikon-terang { display: none; }
 .dark .tema-ikon-terang { display: inline; }
 .dark .tema-ikon-gelap { display: none; }
+
+html { color-scheme: light; }
+html.dark { background-color: #0b1220; }
 
 @media screen {
   html.dark {

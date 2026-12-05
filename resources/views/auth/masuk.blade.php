@@ -4,33 +4,61 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Masuk - BerbagiYuk</title>
   @include('partials.head-asset')
-  <style>
-    body {
-      background-color: #dcefe1;
-      background-image:
-        radial-gradient(ellipse at 8% 12%, rgba(74, 222, 128, 0.45), transparent 42%),
-        radial-gradient(ellipse at 92% 78%, rgba(52, 211, 153, 0.45), transparent 40%),
-        linear-gradient(135deg, #dcefe1 0%, #e8f5eb 48%, #d4ebdc 100%);
-      background-attachment: fixed;
-    }
-  </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4">
-  <form method="POST" action="/masuk" class="bg-white rounded-2xl shadow-sm p-8 w-full max-w-sm space-y-4">
+<body class="by-auth-body min-h-screen flex items-center justify-center p-4 font-sans text-gray-800">
+  <a href="/" aria-label="Kembali ke Beranda" class="fixed left-4 top-4 z-50 inline-flex items-center gap-2 rounded-full border border-green-200 bg-white/90 px-4 py-2 text-sm font-semibold text-green-800 shadow-sm hover:bg-green-50">
+    <span aria-hidden="true">←</span><span>Beranda</span>
+  </a>
+  <form method="POST" action="/masuk" class="by-auth-card p-8 w-full max-w-sm space-y-4">
     @csrf
-    <h1 class="text-2xl font-bold text-green-800">Masuk</h1>
-    @if (session('status')) <p class="text-sm text-green-700">{{ session('status') }}</p> @endif
-    @error('email') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
-    <input type="email" name="email" value="{{ old('email') }}" placeholder="Email" class="w-full border rounded-lg px-3 py-2" required>
-    <input type="password" name="password" placeholder="Password" class="w-full border rounded-lg px-3 py-2" required>
+    <div class="flex items-center gap-3 pb-3 border-b border-gray-100">
+      <img src="{{ asset('img/logo-berbagiyuk.png') }}" alt="Logo BerbagiYuk" class="h-11 w-11 object-contain">
+      <div>
+        <div class="text-lg font-extrabold text-green-800 leading-none">BerbagiYuk</div>
+        <div class="text-[11px] text-gray-500 mt-0.5">Berbagi Sedikit, Berarti Banyak.</div>
+      </div>
+    </div>
+
+    <div>
+      <h1 class="text-2xl font-extrabold text-gray-900">Masuk ke Akun</h1>
+      <p class="text-xs text-gray-500 mt-1">Lanjutkan aksi berbagi atau pantau permintaanmu.</p>
+    </div>
+
+    @if (session('status')) <p class="text-sm bg-green-50 text-green-800 rounded-lg p-3">{{ session('status') }}</p> @endif
+    @error('email') <p class="text-sm bg-red-50 text-red-600 rounded-lg p-3">{{ $message }}</p> @enderror
+
+    <div class="space-y-3">
+      <input type="email" name="email" value="{{ old('email') }}" placeholder="Email" class="w-full border rounded-xl px-3.5 py-2.5 text-sm" required>
+      <div class="relative">
+        <input id="password" type="password" name="password" placeholder="Password" class="w-full border rounded-xl px-3.5 py-2.5 pr-20 text-sm" required>
+        <button type="button" data-password-toggle="password" aria-controls="password" aria-pressed="false" aria-label="Lihat password" class="absolute inset-y-0 right-3 text-xs font-semibold text-green-800">Lihat</button>
+      </div>
+    </div>
+
     <label class="flex items-center gap-2 text-sm text-gray-600">
       <input type="checkbox" name="ingat_saya" value="1" class="rounded border-gray-300 text-green-800 focus:ring-green-800" {{ old('ingat_saya') ? 'checked' : '' }}>
       Ingatkan saya
     </label>
-    <button class="w-full bg-green-800 text-white rounded-lg py-2 font-semibold">Masuk</button>
-    <p class="text-sm text-center"><a href="/lupa" class="text-green-800">Lupa password?</a></p>
-    <p class="text-sm text-center text-gray-500">Belum punya akun? <a href="/daftar" class="text-green-800">Daftar</a></p>
+    <button class="by-cta-primary w-full py-2.5">Masuk</button>
+    <div class="pt-1 space-y-1.5 text-sm text-center">
+      <p><a href="/lupa" class="text-green-800 font-semibold hover:underline">Lupa password?</a></p>
+      <p class="text-gray-500">Belum punya akun? <a href="/daftar" class="text-green-800 font-semibold hover:underline">Daftar</a></p>
+    </div>
   </form>
   @include('partials.tombol-tema', ['melayang' => true])
+  <script nonce="{{ $cspNonce ?? '' }}">
+    document.querySelectorAll('[data-password-toggle]').forEach(button => {
+      button.addEventListener('click', () => {
+        const input = document.getElementById(button.dataset.passwordToggle);
+        if (!input) return;
+
+        const tampil = input.type === 'password';
+        input.type = tampil ? 'text' : 'password';
+        button.textContent = tampil ? 'Sembunyikan' : 'Lihat';
+        button.setAttribute('aria-pressed', String(tampil));
+        button.setAttribute('aria-label', tampil ? 'Sembunyikan password' : 'Lihat password');
+      });
+    });
+  </script>
 </body>
 </html>

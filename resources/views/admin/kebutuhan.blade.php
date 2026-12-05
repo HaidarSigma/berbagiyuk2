@@ -27,7 +27,20 @@
       @csrf
       <input name="judul" value="{{ old('judul') }}" placeholder="Nama kejadian (contoh: Banjir di Laweyan)" class="border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-200" required>
       <input name="lokasi" value="{{ old('lokasi') }}" placeholder="Lokasi terdampak, contoh: Laweyan, Surakarta" class="border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-200" required>
-      <textarea name="keterangan" maxlength="255" rows="2" placeholder="Ceritakan situasi dan kebutuhan utama, contoh: Korban membutuhkan selimut, air bersih, dan makanan siap saji." class="md:col-span-2 border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-200">{{ old('keterangan') }}</textarea>
+      <label class="md:col-span-2 text-xs font-semibold text-gray-600">Keterangan musibah (opsional)
+        <textarea name="keterangan" maxlength="255" rows="2" placeholder="Ceritakan situasi atau kebutuhan khusus lainnya." class="mt-1 w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-200">{{ old('keterangan') }}</textarea>
+      </label>
+      <div class="md:col-span-2 space-y-2" data-daftar-kebutuhan>
+        <div class="text-xs font-semibold text-gray-700">Daftar barang yang dibutuhkan dan targetnya</div>
+        <div data-kebutuhan-items class="space-y-2">
+          @foreach (old('items', [['nama' => '', 'jumlah_target' => '', 'satuan' => '']]) as $index => $itemData)
+            @include('admin._form-kebutuhan-item', ['index' => $index, 'itemData' => $itemData])
+          @endforeach
+        </div>
+        <template data-template-kebutuhan>@include('admin._form-kebutuhan-item', ['index' => '__INDEX__', 'itemData' => []])</template>
+        <button type="button" data-tambah-kebutuhan class="rounded-lg border border-dashed border-green-700 px-3 py-2 text-xs font-semibold text-green-800 hover:bg-green-50">+ Tambah barang kebutuhan</button>
+        <p class="text-xs text-gray-500">Kampanye otomatis terpenuhi saat target semua barang tercapai.</p>
+      </div>
       <div class="md:col-span-2">
         <label class="text-xs text-gray-500">Foto (opsional, maks. 2 MB)</label>
         <input type="file" name="foto" accept="image/*" class="w-full text-sm mt-1 border border-gray-200 rounded-xl px-3 py-2 bg-white">
@@ -48,13 +61,12 @@
             <div class="font-bold text-gray-900">{{ $k->judul }}</div>
             <span class="text-[11px] px-2 py-0.5 rounded-full {{ $k->status === 'mendukung' ? 'bg-orange-100 text-orange-700' : 'bg-green-100 text-green-800' }}">{{ $k->status === 'mendukung' ? 'Mendesak' : 'Terpenuhi' }}</span>
           </div>
-          <p class="text-sm text-gray-600">{{ $k->keterangan }}</p>
+          @if ($k->keterangan)<p class="text-sm text-gray-600">{{ $k->keterangan }}</p>@endif
+          @include('partials.kebutuhan-progres', ['k' => $k])
           <div class="flex items-center gap-1 text-xs text-gray-500"><x-ikon nama="lokasi" class="w-3.5 h-3.5 text-gray-400" /> <span>{{ $k->lokasi }} · {{ $k->created_at->locale('id')->diffForHumans() }}</span></div>
 
           <div class="flex flex-wrap gap-4 pt-1 text-sm">
-            <form method="POST" action="/admin/kebutuhan/{{ $k->id }}/status">@csrf
-              <button class="font-semibold text-green-800 hover:text-green-900">{{ $k->status === 'mendukung' ? 'Tandai terpenuhi' : 'Buka kembali' }}</button>
-            </form>
+            <span class="text-xs text-gray-500">Status otomatis berdasarkan target barang.</span>
             <form method="POST" action="/admin/kebutuhan/{{ $k->id }}/hapus" data-konfirmasi="Hapus kebutuhan ini?">@csrf
               <button class="text-red-600 hover:text-red-700">Hapus</button>
             </form>
@@ -66,7 +78,19 @@
               @csrf
               <input name="judul" value="{{ $k->judul }}" placeholder="Nama kejadian" class="border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-200" required>
               <input name="lokasi" value="{{ $k->lokasi }}" placeholder="Lokasi terdampak" class="border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-200" required>
-              <textarea name="keterangan" maxlength="255" rows="2" placeholder="Situasi dan kebutuhan utama" class="md:col-span-2 border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-200">{{ $k->keterangan }}</textarea>
+              <label class="md:col-span-2 text-xs font-semibold text-gray-600">Keterangan musibah (opsional)
+                <textarea name="keterangan" maxlength="255" rows="2" placeholder="Ceritakan situasi atau kebutuhan khusus lainnya." class="mt-1 w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-200">{{ $k->keterangan }}</textarea>
+              </label>
+              <div class="md:col-span-2 space-y-2" data-daftar-kebutuhan>
+                <div class="text-xs font-semibold text-gray-700">Daftar barang yang dibutuhkan dan targetnya</div>
+                <div data-kebutuhan-items class="space-y-2">
+                  @foreach ($k->items as $index => $item)
+                    @include('admin._form-kebutuhan-item', ['index' => $index, 'itemData' => $item->only(['id', 'nama', 'jumlah_target', 'satuan'])])
+                  @endforeach
+                </div>
+                <template data-template-kebutuhan>@include('admin._form-kebutuhan-item', ['index' => '__INDEX__', 'itemData' => []])</template>
+                <button type="button" data-tambah-kebutuhan class="rounded-lg border border-dashed border-green-700 px-3 py-2 text-xs font-semibold text-green-800 hover:bg-green-50">+ Tambah barang kebutuhan</button>
+              </div>
               <input type="file" name="foto" accept="image/*" class="md:col-span-2 text-xs border border-gray-200 rounded-lg px-3 py-2 bg-white">
               <button class="md:col-span-2 bg-green-800 text-white rounded-lg py-1.5 text-sm font-semibold hover:bg-green-900 transition">Simpan perubahan</button>
             </form>
@@ -78,4 +102,30 @@
     @endforelse
   </div>
   <div class="mt-4">{{ $daftar->links() }}</div>
+  <script nonce="{{ $cspNonce ?? '' }}">
+    document.addEventListener('click', event => {
+      const tambah = event.target.closest('[data-tambah-kebutuhan]');
+      if (tambah) {
+        const form = tambah.closest('[data-daftar-kebutuhan]');
+        const daftar = form.querySelector('[data-kebutuhan-items]');
+        const template = form.querySelector('[data-template-kebutuhan]');
+        if (form.dataset.nextIndex === undefined) {
+          const indices = [...daftar.querySelectorAll('input[name^="items["]')]
+            .map(input => Number((input.name.match(/^items\[(\d+)\]/) || [])[1]))
+            .filter(Number.isInteger);
+          form.dataset.nextIndex = String(indices.length ? Math.max(...indices) + 1 : 0);
+        }
+        const index = Number(form.dataset.nextIndex);
+        form.dataset.nextIndex = String(index + 1);
+        daftar.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__INDEX__', String(index)));
+        return;
+      }
+
+      const hapus = event.target.closest('[data-hapus-kebutuhan]');
+      if (hapus) {
+        const daftar = hapus.closest('[data-kebutuhan-items]');
+        if (daftar.children.length > 1) hapus.closest('[data-kebutuhan-row]').remove();
+      }
+    });
+  </script>
 @endsection

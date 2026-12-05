@@ -10,7 +10,7 @@ class EnsurePasswordFresh
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->user()->passwordKedaluwarsa()) {
+        if ($request->user()->passwordPerluDiganti()) {
             return redirect('/password/kedaluwarsa');
         }
 

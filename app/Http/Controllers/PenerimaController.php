@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Barang;
 use App\Models\LogAktivitas;
+use App\Support\NotifikasiAdmin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
@@ -22,6 +23,11 @@ class PenerimaController extends Controller
     {
         $u = $r->user();
         abort_unless($u->role === 'penerima' && $u->status_penerima === 'ditolak', 403);
+
+        if (! $u->foto_verifikasi) {
+            return redirect('/status-penerima')
+                ->withErrors(['foto_verifikasi' => 'Ambil foto wajah bersama kartu identitas sebelum mengirim ulang pengajuan.']);
+        }
 
         $data = $r->validate([
             'jenis_penerima' => 'required|in:'.implode(',', array_keys(Barang::JENIS)),
@@ -48,6 +54,11 @@ class PenerimaController extends Controller
         }
 
         LogAktivitas::catat('penerima_ajukan_ulang');
+        NotifikasiAdmin::kirim(
+            'Verifikasi penerima diajukan ulang',
+            $u->name.' mengirim dokumen baru untuk diverifikasi.',
+            '/admin/penerima'
+        );
 
         return redirect('/status-penerima')->with('status', 'Surat baru terkirim. Admin akan memeriksa ulang.');
     }

@@ -32,6 +32,7 @@
 
         <div class="flex-1 space-y-1">
           <div class="font-extrabold">{{ $p->penerima->name }}</div>
+          <div class="mb-2">@include('partials.media-barang', ['barang' => $p->barang])</div>
           <span class="inline-block text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded-full">{{ \App\Models\Barang::JENIS[$p->penerima->jenis_penerima] ?? '-' }}</span>
           <div class="flex items-center gap-1 text-sm text-gray-500"><x-ikon nama="telepon" class="w-3.5 h-3.5 text-gray-400" /> <span>{{ $p->penerima->no_hp }}</span></div>
           <div class="flex items-start gap-1 text-sm text-gray-600"><x-ikon nama="lokasi" class="w-4 h-4 text-gray-400 mt-0.5" /> <span>{{ $p->penerima->alamat }}</span></div>

@@ -39,6 +39,23 @@ if ((int) $request->session()->get('sesi_versi', -1) !== (int) $u->sesi_versi) {
     return redirect('/masuk')->withErrors(['email' => 'Sesimu berakhir karena ada perubahan keamanan pada akunmu. Silakan masuk lagi.']);
 }
 
+if ($u->role === 'penerima') {
+    if ($u->status_penerima === 'menunggu') {
+        if (! $u->foto_verifikasi) {
+            return redirect()->route('penerima.verifikasi-foto');
+        }
+
+        if (! $request->is('tunggu-verifikasi')) {
+            return redirect('/tunggu-verifikasi');
+        }
+    }
+
+    if ($u->status_penerima === 'ditolak'
+        && ! $request->is('status-penerima', 'status-penerima/ajukan-ulang')) {
+        return redirect('/status-penerima');
+    }
+}
+
     return $next($request);
 }
 }

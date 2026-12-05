@@ -2,8 +2,7 @@
 @section('judul', 'Tentang Kami - BerbagiYuk')
 @section('isi')
   @php
-    // Ganti dengan kontak organisasi yang sebenarnya
-    $kontak = ['email' => 'kontak@berbagiyuk.test', 'telepon' => '0271-000000', 'alamat' => config('wilayah.nama').', Jawa Tengah'];
+    $kontak = ['email' => 'ajhaidar92@gmail.com', 'telepon' => '0271-000000', 'alamat' => config('wilayah.nama').', Jawa Tengah'];
 
     $langkah = [
       ['hadiah', 'Donatur membagikan', 'Donatur mengirim barang beserta foto dan titik pengambilan.'],
@@ -19,27 +18,20 @@
       ['Admin', 'Memverifikasi barang, penerima, dan permintaan, serta menjaga keamanan sistem.'],
     ];
     $komitmen = [
-      'Setiap barang diperiksa admin sebelum tampil.',
+      'Setiap barang diperiksa kelayakannya sebelum ditampilkan.',
       'Penerima diverifikasi lewat surat keterangan, yang disimpan terenkripsi dan hanya dilihat admin.',
       'Alamat dan nomor HP tidak tampil di halaman publik. Petugas baru melihatnya setelah mengambil tugas.',
       'Akun dilindungi verifikasi email, password kuat, dan PIN.',
       'Serah terima dikonfirmasi dengan kode dari penerima dan foto bukti.',
       'Aktivitas penting tercatat dan bisa diaudit.',
     ];
-    $faq = [
-      ['Apakah BerbagiYuk gratis?', 'Ya. Barang dibagikan tanpa biaya dan tidak boleh diperjualbelikan.'],
-      ['Barang apa saja yang boleh dibagikan?', 'Barang layak pakai sesuai Aturan Barang. Lihat halaman Aturan Barang untuk daftar lengkapnya.'],
-      ['Bagaimana menjadi penerima?', 'Daftar sebagai penerima, pilih jenis penerima, dan unggah surat keterangan dari RT, kelurahan, atau lembaga. Admin akan memeriksanya.'],
-      ['Barang saya ditolak, apa yang harus dilakukan?', 'Buka Barang Saya, baca alasan penolakannya, perbaiki, lalu ajukan ulang.'],
-      ['Apakah data pribadi saya aman?', 'Nomor HP, alamat, dan surat keterangan disimpan terenkripsi. Alamat tidak pernah tampil di halaman publik.'],
-    ];
   @endphp
 
   <div class="space-y-10">
-    <section class="rounded-3xl bg-gradient-to-br from-green-100 via-green-50 to-white p-8 md:p-12">
-      <span class="inline-flex items-center gap-1.5 bg-white text-green-800 text-xs font-semibold px-3 py-1 rounded-full shadow-sm"><x-ikon nama="tunas" class="w-3.5 h-3.5" /> Tentang BerbagiYuk</span>
+    <section class="by-page-banner p-8 md:p-12">
+      <span class="by-hero-badge"><x-ikon nama="tunas" class="w-3.5 h-3.5" /> Tentang BerbagiYuk</span>
       <h1 class="mt-4 text-3xl md:text-4xl font-extrabold text-gray-900">Berbagi Sedikit, <span class="text-green-700">Berarti Banyak.</span></h1>
-      <p class="mt-4 text-gray-600 max-w-2xl">BerbagiYuk mempertemukan orang yang punya barang layak pakai dengan orang yang membutuhkannya di area {{ config('wilayah.nama') }}. Pengambilan dan pengantaran dibantu petugas, dan setiap tahapnya diperiksa supaya barang sampai ke yang berhak.</p>
+      <p class="mt-4 text-gray-600 max-w-2xl leading-relaxed">BerbagiYuk mempertemukan orang yang punya barang layak pakai dengan orang yang membutuhkannya di area {{ config('wilayah.nama') }}. Pengambilan dan pengantaran dibantu petugas, dan setiap tahapnya diperiksa supaya barang sampai ke yang berhak.</p>
     </section>
 
     <section>
@@ -80,21 +72,15 @@
       <p class="text-sm text-gray-600 mt-2">Saat ini BerbagiYuk melayani area<b>{{ config('wilayah.nama') }}</b>. Pengambilan dan pengantaran barang dilakukan di dalam wilayah ini.</p>
     </section>
 
-    <section>
-      <h2 class="text-xl font-extrabold mb-4">Pertanyaan yang sering diajukan</h2>
-      <div class="space-y-2">
-        @foreach ($faq as [$tanya, $jawab])
-          <details class="bg-white rounded-xl shadow-sm px-5 py-3">
-            <summary class="list-none cursor-pointer font-semibold text-sm [&::-webkit-details-marker]:hidden">{{ $tanya }}</summary>
-            <p class="text-sm text-gray-600 mt-2">{{ $jawab }}</p>
-          </details>
-        @endforeach
-      </div>
+    <section class="rounded-2xl border border-green-100 bg-green-50 p-6">
+      <h2 class="text-xl font-extrabold">Butuh bantuan?</h2>
+      <p class="mt-2 text-sm text-gray-600">Temukan panduan untuk donatur, penerima, dan petugas di Pusat Bantuan.</p>
+      <a href="/bantuan" class="mt-4 inline-flex rounded-xl bg-green-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-900">Buka Pusat Bantuan</a>
     </section>
 
     <section class="bg-green-900 text-green-100 rounded-2xl p-6 text-sm space-y-1.5">
       <h2 class="text-lg font-extrabold text-white mb-2">Hubungi kami</h2>
-      <div class="flex items-center gap-2"><x-ikon nama="surat" class="w-4 h-4 text-green-300" /> <span>{{ $kontak['email'] }}</span></div>
+      <div class="flex items-center gap-2"><x-ikon nama="surat" class="w-4 h-4 text-green-300" /> <a href="mailto:{{ $kontak['email'] }}" class="hover:underline">{{ $kontak['email'] }}</a></div>
       <div class="flex items-center gap-2"><x-ikon nama="telepon" class="w-4 h-4 text-green-300" /> <span>{{ $kontak['telepon'] }}</span></div>
       <div class="flex items-center gap-2"><x-ikon nama="lokasi" class="w-4 h-4 text-green-300" /> <span>{{ $kontak['alamat'] }}</span></div>
     </section>

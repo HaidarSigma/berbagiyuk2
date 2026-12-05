@@ -10,11 +10,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use App\Notifications\StatusDonasiBerubah;
+use App\Support\NotifikasiAdmin;
+use App\Support\PeriodeGrafik;
 
 class PetugasController extends Controller
 {
-    private const REL_AMBIL = ['barang.kategori', 'barang.user', 'barang.donasi.kebutuhanMendesak'];
-    private const REL_KIRIM = ['permintaan.barang.kategori', 'permintaan.barang.donasi.kebutuhanMendesak', 'permintaan.penerima'];
+    private const REL_AMBIL = ['barang.kategori', 'barang.user', 'barang.fotos', 'barang.video', 'barang.donasi.kebutuhanMendesak'];
+    private const REL_KIRIM = ['permintaan.barang.kategori', 'permintaan.barang.fotos', 'permintaan.barang.video', 'permintaan.barang.donasi.kebutuhanMendesak', 'permintaan.penerima', 'permintaan.laporanMasalah'];
 
     // Barang dari satu donasi diambil dalam satu kunjungan
     private function kelompok($koleksi)
@@ -26,6 +28,30 @@ class PetugasController extends Controller
     {
         $id    = auth()->id();
         $bulan = fn ($q, $kolom) => $q->whereMonth($kolom, now()->month)->whereYear($kolom, now()->year);
+        $periodeGrafik = PeriodeGrafik::konfigurasi(request()->query('periode'));
+        $pengambilanPerTanggal = Pengambilan::query()
+            ->selectRaw('DATE(diambil_at) as tanggal, COUNT(*) as jumlah')
+            ->where('petugas_id', $id)
+            ->where('status', 'selesai')
+            ->whereNotNull('diambil_at')
+            ->whereBetween('diambil_at', [$periodeGrafik['mulai'], $periodeGrafik['sampai']])
+            ->groupBy('tanggal')
+            ->pluck('jumlah', 'tanggal');
+        $pengirimanPerTanggal = Tugas::query()
+            ->selectRaw('DATE(selesai_at) as tanggal, COUNT(*) as jumlah')
+            ->where('petugas_id', $id)
+            ->where('status', 'selesai')
+            ->whereNotNull('selesai_at')
+            ->whereBetween('selesai_at', [$periodeGrafik['mulai'], $periodeGrafik['sampai']])
+            ->groupBy('tanggal')
+            ->pluck('jumlah', 'tanggal');
+        $trenTugas = $periodeGrafik['bucket']->map(function ($bucket) use ($pengambilanPerTanggal, $pengirimanPerTanggal, $periodeGrafik) {
+            return [
+                'label' => $bucket['label'],
+                'pengambilan' => PeriodeGrafik::jumlahPerBucket($pengambilanPerTanggal, $bucket, $periodeGrafik['unit']),
+                'pengiriman' => PeriodeGrafik::jumlahPerBucket($pengirimanPerTanggal, $bucket, $periodeGrafik['unit']),
+            ];
+        });
 
         return view('petugas.dashboard', [
             'ambilBaru'  => Pengambilan::where('status', 'baru')->count(),
@@ -34,6 +60,9 @@ class PetugasController extends Controller
             'kirimSaya'  => Tugas::where('petugas_id', $id)->where('status', 'ditugaskan')->count(),
             'ambilBulan' => $bulan(Pengambilan::where('petugas_id', $id)->where('status', 'selesai'), 'diambil_at')->count(),
             'kirimBulan' => $bulan(Tugas::where('petugas_id', $id)->where('status', 'selesai'), 'selesai_at')->count(),
+            'trenTugas' => $trenTugas,
+            'periodeGrafik' => $periodeGrafik,
+            'pilihanPeriodeGrafik' => PeriodeGrafik::pilihan(),
         ]);
     }
 
@@ -139,6 +168,11 @@ class PetugasController extends Controller
         });
 
         LogAktivitas::catat('barang_diambil', $daftar->count().' barang | Pengambilan #'.$daftar->pluck('id')->implode(', #'));
+        NotifikasiAdmin::kirim(
+            'Pengambilan barang selesai',
+            auth()->user()->name.' mencatat pengambilan '.$daftar->count().' barang ke posko.',
+            '/admin/log'
+        );
 
         return redirect('/petugas/riwayat')->with('sukses', [
             'judul' => 'Pengambilan tercatat!',
@@ -223,6 +257,11 @@ class PetugasController extends Controller
             ));
         });
         LogAktivitas::catat('tugas_selesai', 'Tugas #'.$tugas->id);
+        NotifikasiAdmin::kirim(
+            'Pengiriman barang selesai',
+            auth()->user()->name.' menyelesaikan pengiriman barang "'.$tugas->permintaan->barang->judul.'".',
+            '/admin/pengiriman?tab=selesai'
+        );
 
         return redirect('/petugas/riwayat?tab=pengiriman')->with('sukses', [
             'judul' => 'Pengantaran selesai!',
@@ -247,13 +286,17 @@ class PetugasController extends Controller
         return view('petugas.riwayat', ['tab' => $tab, 'data' => $data]);
     }
 
-    // Foto bukti serah terima: hanya admin atau petugas yang mengerjakannya
+    // Bukti serah dapat dilihat admin, petugas penanggung jawab, dan pemilik donasi setelah pengiriman selesai.
     public function bukti(Tugas $tugas, string $jenis)
     {
         abort_unless(in_array($jenis, ['ambil', 'serah']), 404);
 
         $u = auth()->user();
-        abort_unless($u->role === 'admin' || $tugas->petugas_id === $u->id, 403);
+        $pemilikDonasi = $u->role === 'donatur'
+            && $jenis === 'serah'
+            && $tugas->status === 'selesai'
+            && $tugas->permintaan()->whereHas('barang', fn ($q) => $q->where('user_id', $u->id))->exists();
+        abort_unless($u->role === 'admin' || $tugas->petugas_id === $u->id || $pemilikDonasi, 403);
 
         $path = $jenis === 'ambil' ? $tugas->foto_ambil : $tugas->foto_serah;
         abort_unless($path, 404);

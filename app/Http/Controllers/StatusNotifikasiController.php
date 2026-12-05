@@ -32,16 +32,18 @@ class StatusNotifikasiController extends Controller
     public function status(Request $request)
     {
         $user = $request->user();
-        $terbaru = $user->notifications()->latest()->first();
+        $terbaru = $user->notifications()->latest()->limit(25)->get();
 
         return response()->json([
             'jumlah' => $user->unreadNotifications()->count(),
-            'terbaru' => $terbaru ? [
-                'id' => $terbaru->id,
-                'judul' => (string) ($terbaru->data['judul'] ?? 'Pembaruan status'),
-                'pesan' => (string) ($terbaru->data['pesan'] ?? ''),
-                'url' => $this->url($terbaru),
-            ] : null,
+            'terbaru' => $terbaru->first()?->id,
+            'notifikasi' => $terbaru->map(fn ($n) => [
+                'id' => $n->id,
+                'judul' => (string) ($n->data['judul'] ?? 'Pembaruan status'),
+                'pesan' => (string) ($n->data['pesan'] ?? ''),
+                'url' => $this->url($n),
+                'belum_dibaca' => $n->read_at === null,
+            ])->values(),
         ])->header('Cache-Control', 'no-store, private');
     }
 

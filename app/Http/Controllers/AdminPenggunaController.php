@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\LogAktivitas;
 use App\Models\User;
 use App\Rules\PasswordKuat;
+use App\Support\Gambar;
 use Illuminate\Http\Request;
 
 class AdminPenggunaController extends Controller
@@ -54,20 +55,27 @@ class AdminPenggunaController extends Controller
             'email'    => 'required|email|unique:users',
             'no_hp'    => 'required|string|max:20',
             'password' => ['required', new PasswordKuat],
+            'foto_profil' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
+
+        $fotoProfil = $r->hasFile('foto_profil')
+            ? Gambar::simpan($r->file('foto_profil'), 'profil', 'public', 600)
+            : null;
 
         User::forceCreate([
             'name'              => $data['name'],
             'email'             => $data['email'],
             'no_hp'             => $data['no_hp'],
             'password'          => bcrypt($data['password']),
+            'foto_profil'       => $fotoProfil,
             'role'              => 'petugas',
             'terverifikasi'     => true,
             'email_verified_at' => now(),
-            'password_changed_at' => now()->subMonths(3)->subDay(),
+            'password_changed_at' => now(),
+            'wajib_ganti_password' => true,
         ]);
         LogAktivitas::catat('petugas_dibuat', $data['email']);
 
-        return back()->with('status', 'Akun petugas dibuat. Petugas akan diminta membuat PIN saat login pertama.');
+        return back()->with('status', 'Akun petugas dibuat. Saat login pertama, petugas perlu membuat PIN, menyiapkan TOTP, lalu mengganti password awal.');
     }
 }

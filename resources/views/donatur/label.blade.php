@@ -23,7 +23,9 @@
     @foreach ($barangs as $b)
       <div class="label bg-white border-2 border-dashed border-gray-400 rounded-xl p-4 text-center space-y-2">
         <div class="text-xs font-extrabold text-green-800">BerbagiYuk</div>
-        <div id="qr-{{ $b->id }}" class="flex justify-center"></div>
+        <div class="qr-backplate">
+          <div id="qr-{{ $b->id }}" class="flex justify-center"></div>
+        </div>
         <div class="font-bold text-sm leading-tight">{{ $b->judul }}</div>
         <div class="text-[11px] text-gray-500">{{ $b->kategori->nama }}</div>
         @if ($b->jumlahLabel())
@@ -36,7 +38,14 @@
 
   <script nonce="{{ $cspNonce ?? '' }}">
     @foreach ($barangs as $b)
-      new QRCode(document.getElementById('qr-{{ $b->id }}'), { text: @json($b->token), width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
+      new QRCode(document.getElementById('qr-{{ $b->id }}'), {
+        text: @json($b->token),
+        width: 180,
+        height: 180,
+        colorDark: '#000000',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
     @endforeach
   </script>
 @include('partials.interaksi')

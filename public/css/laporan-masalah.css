@@ -1,0 +1,171 @@
+.laporan-masalah-panel {
+  color: #7f1d1d;
+}
+
+.laporan-accordion-summary {
+  list-style: none;
+}
+
+.laporan-accordion-summary::-webkit-details-marker {
+  display: none;
+}
+
+.laporan-accordion-summary:focus-visible {
+  outline: 3px solid rgba(34, 197, 94, .35);
+  outline-offset: -3px;
+  border-radius: 1rem;
+}
+
+.laporan-accordion-chevron {
+  transition: transform .18s ease;
+}
+
+.laporan-accordion[open] .laporan-accordion-chevron {
+  transform: rotate(180deg);
+}
+
+.laporan-accordion[open] .laporan-accordion-content {
+  animation: laporanAccordionOpen .2s ease-out;
+}
+
+@keyframes laporanAccordionOpen {
+  from {
+    opacity: 0;
+    transform: translateY(-.35rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.laporan-masalah-panel summary {
+  list-style: none;
+}
+
+.laporan-masalah-panel summary::-webkit-details-marker {
+  display: none;
+}
+
+.laporan-status-icon {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+.laporan-status-caption,
+.laporan-tanggapan-waktu {
+  color: #7f1d1d;
+  opacity: .75;
+}
+
+.laporan-status-badge {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.laporan-tanggapan {
+  background-color: #fff;
+  border-color: #fecaca;
+}
+
+.laporan-tanggapan-judul,
+.laporan-rincian summary,
+.laporan-lain summary {
+  color: #991b1b;
+}
+
+.laporan-tanggapan-isi,
+.laporan-rincian-isi {
+  color: #374151;
+}
+
+.laporan-rincian-isi {
+  background-color: rgb(255 255 255 / .65);
+}
+
+.laporan-masalah-label {
+  color: #374151;
+}
+
+.laporan-masalah-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  background-color: #b91c1c !important;
+  color: #fff !important;
+  transition: background-color .15s ease;
+}
+
+.laporan-masalah-submit:hover {
+  background-color: #991b1b !important;
+}
+
+.dark .laporan-masalah-panel {
+  background-color: #21151b !important;
+  border-color: #71343c !important;
+  color: #e5e7eb;
+}
+
+.dark .laporan-status-icon,
+.dark .laporan-status-badge {
+  background-color: #3b1c25;
+  color: #fca5a5;
+}
+
+.dark .laporan-status-caption,
+.dark .laporan-tanggapan-waktu {
+  color: #fca5a5;
+}
+
+.dark .laporan-tanggapan {
+  background-color: #111a2c;
+  border-color: #493039;
+}
+
+.dark .laporan-tanggapan-judul,
+.dark .laporan-rincian summary,
+.dark .laporan-lain summary {
+  color: #fca5a5;
+}
+
+.dark .laporan-tanggapan-isi,
+.dark .laporan-rincian-isi {
+  color: #e5e7eb;
+}
+
+.dark .laporan-rincian-isi {
+  background-color: #111a2c;
+}
+
+.dark .laporan-masalah-heading {
+  color: #fca5a5 !important;
+}
+
+.dark .laporan-masalah-copy,
+.dark .laporan-masalah-label {
+  color: #cbd5e1 !important;
+}
+
+.dark .laporan-masalah-selesai {
+  color: #f87171 !important;
+}
+
+.dark .laporan-masalah-submit {
+  background-color: #b91c1c !important;
+  color: #fff !important;
+}
+
+.dark .laporan-masalah-submit:hover {
+  background-color: #991b1b !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .laporan-accordion-chevron {
+    transition: none;
+  }
+
+  .laporan-accordion[open] .laporan-accordion-content {
+    animation: none;
+  }
+}

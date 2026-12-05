@@ -17,9 +17,10 @@ class Barang extends Model
         'pelajar'               => 'Pelajar',
     ];
 
-    protected $fillable = ['user_id', 'kategori_id', 'judul', 'deskripsi', 'kondisi', 'jumlah', 'satuan', 'tanggal_kedaluwarsa', 'cara_penyimpanan', 'syarat_penerima', 'lokasi', 'latitude', 'longitude', 'foto', 'status', 'verifikasi', 'alasan_tolak', 'donasi_id'];
+    protected $fillable = ['user_id', 'kategori_id', 'judul', 'deskripsi', 'kondisi', 'jumlah', 'satuan', 'tanggal_kedaluwarsa', 'cara_penyimpanan', 'syarat_penerima', 'lokasi', 'latitude', 'longitude', 'foto', 'status', 'verifikasi', 'alasan_tolak', 'donasi_id', 'kebutuhan_mendesak_item_id'];
 
     public function donasi() { return $this->belongsTo(Donasi::class); }
+    public function kebutuhanMendesakItem() { return $this->belongsTo(KebutuhanMendesakItem::class); }
 
     protected $casts = [
         'syarat_penerima' => 'array',

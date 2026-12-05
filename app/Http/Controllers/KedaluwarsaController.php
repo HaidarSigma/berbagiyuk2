@@ -11,7 +11,7 @@ class KedaluwarsaController extends Controller
 {
     public function form()
     {
-        return auth()->user()->passwordKedaluwarsa() ? view('auth.password-kedaluwarsa') : redirect('/');
+        return auth()->user()->passwordPerluDiganti() ? view('auth.password-kedaluwarsa') : redirect('/');
     }
 
     public function simpan(Request $r)
@@ -31,7 +31,11 @@ class KedaluwarsaController extends Controller
             return back()->withErrors(['password_lama' => 'Password lama salah.']);
         }
 
-        $u->forceFill(['password' => bcrypt($r->password), 'password_changed_at' => now()])->save();
+        $u->forceFill([
+            'password' => bcrypt($r->password),
+            'password_changed_at' => now(),
+            'wajib_ganti_password' => false,
+        ])->save();
         $u->putusSesi(true);
         LogAktivitas::catat('password_diganti', 'Password kedaluwarsa diganti');
 

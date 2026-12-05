@@ -33,6 +33,7 @@
         </div>
         <span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 whitespace-nowrap">Menuju penerima</span>
       </div>
+      @include('partials.media-barang', ['barang' => $b])
 
       <div class="rounded-xl border p-3 text-sm space-y-1">
         <div class="text-xs font-semibold text-gray-500">ANTAR KE PENERIMA</div>
@@ -45,6 +46,9 @@
         </div>
       </div>
 
+      <div class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900">
+        <span class="font-semibold">Langkahmu:</span> antar barang, minta kode 6 angka dari penerima, lalu unggah foto bukti serah terima.
+      </div>
       <form method="POST" action="/petugas/pengiriman/{{ $t->id }}/selesai" enctype="multipart/form-data" data-memuat="Menyimpan..." class="space-y-2">
         @csrf
         <label class="text-sm font-semibold">Kode serah terima (minta dari penerima)</label>
@@ -54,6 +58,8 @@
         <input name="catatan" maxlength="300" placeholder="Catatan (opsional)" class="w-full border rounded-lg px-3 py-2 text-sm">
         <button class="w-full bg-green-700 text-white rounded-xl py-2.5 font-semibold hover:bg-green-800">Selesaikan Pengantaran</button>
       </form>
+
+      @include('partials.form-laporan-masalah', ['permintaan' => $t->permintaan])
 
       <form method="POST" action="/petugas/pengiriman/{{ $t->id }}/lepas" data-konfirmasi="Lepas tugas ini?">@csrf
         <button class="text-xs text-red-600">Lepas tugas</button>
@@ -76,13 +82,15 @@
           @endif
           <div class="flex items-center gap-1.5 text-sm text-gray-700"><x-ikon nama="rumah" class="w-4 h-4 text-gray-400" /> <span>Antar ke <b>{{ \Illuminate\Support\Str::before($n->name, ' ') }}</b> ({{ $jenis[$n->jenis_penerima] ?? '-' }})</span></div>
           @if ($km !== null)<div class="text-xs text-gray-500">Jarak dari posko sekitar {{ $km }} km</div>@endif
+          @include('partials.media-barang', ['barang' => $b])
         </div>
+        <div class="text-xs text-gray-500">Tugas ini belum diambil. Ambil tugas hanya jika kamu siap mengantar barang.</div>
         <form method="POST" action="/petugas/pengiriman/{{ $t->id }}/ambil">@csrf
           <button class="w-full sm:w-auto bg-blue-700 text-white rounded-xl px-5 py-2.5 text-sm font-semibold hover:bg-blue-800">Ambil Tugas</button>
         </form>
       </div>
     @empty
-      <p class="text-sm text-gray-500">Belum ada pengiriman baru. Tugas muncul setelah admin menyetujui permintaan penerima.</p>
+      <p class="text-sm text-gray-500">Belum ada pengiriman baru. Tugas muncul setelah tim verifikasi menyetujui permintaan penerima.</p>
     @endforelse
   </div>
 @endsection

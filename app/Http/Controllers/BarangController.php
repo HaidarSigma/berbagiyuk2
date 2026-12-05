@@ -10,8 +10,12 @@ class BarangController extends Controller
 {
     public function index(Request $r)
     {
-        $barang = Barang::with('kategori', 'donasi.kebutuhanMendesak')
+        $query = Barang::with('kategori', 'donasi.kebutuhanMendesak')
             ->where('status', 'tersedia')->where('verifikasi', 'disetujui')
+            ->whereNull('kebutuhan_mendesak_item_id')
+            ->whereDoesntHave('donasi', fn ($q) => $q->whereNotNull('kebutuhan_mendesak_id'));
+
+        $barang = $query
             ->when($r->q, fn ($q, $kata) => $q->where(fn ($w) => $w
                 ->where('judul', 'like', "%{$kata}%")
                 ->orWhere('deskripsi', 'like', "%{$kata}%")
@@ -26,6 +30,15 @@ class BarangController extends Controller
     public function show(Barang $barang)
     {
         abort_unless($barang->status === 'tersedia' && $barang->verifikasi === 'disetujui', 404);
+        $barang->loadMissing('donasi', 'kebutuhanMendesakItem');
+        $barangKampanye = $barang->donasi?->kebutuhan_mendesak_id || $barang->kebutuhan_mendesak_item_id;
+        $u = request()->user();
+        $bolehLihatBarangKampanye = $u
+            && ($u->role === 'admin'
+                || $u->role === 'petugas'
+                || ($u->role === 'donatur' && $barang->user_id === $u->id));
+        abort_if($barangKampanye && ! $bolehLihatBarangKampanye, 404);
+
         return view('detail', ['barang' => $barang->load('kategori', 'user', 'fotos', 'video', 'donasi.kebutuhanMendesak')]);
     }
 }

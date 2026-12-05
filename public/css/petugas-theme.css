@@ -1,0 +1,87 @@
+/* Palet petugas yang lebih lembut, tetap biru dan jelas dibedakan dari panel admin. */
+.petugas-panel .bg-blue-900 {
+  background-color: #285b91 !important;
+}
+
+.petugas-panel .petugas-nav-active {
+  background-color: #3f78b4;
+}
+
+.petugas-panel .petugas-nav-hover:hover {
+  background-color: #346b9f;
+}
+
+.petugas-panel .border-blue-800 {
+  border-color: #5680aa;
+}
+
+.petugas-panel .bg-blue-700 {
+  background-color: #4a83bd;
+}
+
+.petugas-panel .hover\:bg-blue-800:hover {
+  background-color: #3b70a5;
+}
+
+.petugas-panel .text-blue-700 {
+  color: #32689e;
+}
+
+.petugas-panel .text-blue-800 {
+  color: #2d5c8d;
+}
+
+.petugas-panel .text-blue-900 {
+  color: #264d77;
+}
+
+.petugas-panel .bg-blue-50 {
+  background-color: #eaf4ff;
+}
+
+.petugas-panel .bg-blue-100 {
+  background-color: #dcecff;
+}
+
+.petugas-panel .border-blue-200 {
+  border-color: #bfd8f1;
+}
+
+.dark .petugas-panel .bg-blue-900 {
+  background-color: #1b3b5d !important;
+}
+
+.dark .petugas-panel .petugas-nav-active {
+  background-color: #2b5785;
+}
+
+.dark .petugas-panel .petugas-nav-hover:hover {
+  background-color: #244b72;
+}
+
+.dark .petugas-panel .border-blue-800 {
+  border-color: #345b81;
+}
+
+.dark .petugas-panel .bg-blue-700 {
+  background-color: #356a9f;
+}
+
+.dark .petugas-panel .hover\:bg-blue-800:hover {
+  background-color: #2d5f91;
+}
+
+.dark .petugas-panel .text-blue-700,
+.dark .petugas-panel .text-blue-800,
+.dark .petugas-panel .text-blue-900 {
+  color: #b8d9fb;
+}
+
+.dark .petugas-panel .bg-blue-50,
+.dark .petugas-panel .bg-blue-100 {
+  background-color: #172f49;
+}
+
+.dark .petugas-panel .border-blue-200 {
+  border-color: #315477;
+}

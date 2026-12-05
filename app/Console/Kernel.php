@@ -12,6 +12,9 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
 {
+    $schedule->command('akun:nonaktifkan-donatur-tidak-aktif')
+        ->dailyAt('03:00')
+        ->withoutOverlapping();
         $schedule->command('aset:lokal --periksa')->dailyAt('03:00');
 }
 

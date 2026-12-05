@@ -13,36 +13,126 @@
         linear-gradient(135deg, #eef7f0 0%, #dceadf 55%, #cedfd4 100%);
       background-attachment: fixed;
     }
+    html.dark body.admin-panel {
+      background-color: #111827;
+      background-image:
+        radial-gradient(circle at 82% 8%, rgba(34, 197, 94, .10), transparent 24rem),
+        radial-gradient(circle at 18% 92%, rgba(20, 184, 166, .08), transparent 22rem),
+        linear-gradient(135deg, #111827 0%, #0f1a2e 55%, #111827 100%);
+      color: #e5e7eb;
+    }
   </style>
+  <link rel="stylesheet" href="{{ asset('css/panel-dashboard.css') }}?v={{ @filemtime(public_path('css/panel-dashboard.css')) }}">
 </head>
 <body class="admin-panel font-sans text-gray-800">
 
 @php
-  $item = 'flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm text-left';
-  $menu = [['/admin', 'grafik', 'Dashboard'], ['/admin/barang', 'centang-lingkaran', 'Verifikasi Barang'], ['/admin/penerima', 'pengguna', 'Verifikasi Penerima'], ['/admin/permintaan', 'surat', 'Permintaan Masuk'],['/admin/log', 'daftar', 'Log Aktivitas'],['/admin/pengguna', 'orang', 'Kelola Pengguna'],['/admin/kebutuhan', 'peringatan', 'Kebutuhan Mendesak'],['/admin/pengiriman', 'truk', 'Riwayat Pengiriman'],['/admin/berita', 'berita', 'Berita'],['/admin/peringatan', 'perisai', 'Peringatan Keamanan'], ['/admin/backup', 'simpan', 'Backup']];
+  $item = 'panel-nav-link flex items-center gap-3 w-full px-3 py-2 text-sm text-left';
+  $menuAktif = function ($url) {
+    $path = parse_url($url, PHP_URL_PATH) ?: $url;
+
+    return $path === '/admin'
+      ? request()->is('admin')
+      : request()->is(trim($path, '/')) || request()->is(trim($path, '/').'/*');
+  };
+  $menu = [
+    ['url' => '/admin', 'ikon' => 'grafik', 'nama' => 'Dashboard'],
+    ['nama' => 'Donatur', 'ikon' => 'orang', 'anak' => [
+      ['/admin/permintaan', 'surat', 'Permintaan Masuk'],
+      ['/admin/pengiriman', 'truk', 'Riwayat Pengiriman'],
+    ]],
+    ['nama' => 'Verifikasi', 'ikon' => 'centang-lingkaran', 'anak' => [
+      ['/admin/barang', 'centang-lingkaran', 'Verifikasi Barang'],
+      ['/admin/penerima', 'pengguna', 'Verifikasi Penerima'],
+    ]],
+    ['nama' => 'Peringatan Keamanan', 'ikon' => 'perisai', 'badge' => '/admin/peringatan', 'anak' => [
+      ['/admin/peringatan?bagian=peringatan', 'perisai', 'Daftar Peringatan', 'peringatan'],
+      ['/admin/log', 'daftar', 'Log Aktivitas'],
+    ]],
+    ['url' => '/admin/pengguna', 'ikon' => 'orang', 'nama' => 'Kelola Pengguna'],
+    ['url' => '/admin/nik-demo', 'ikon' => 'dokumen', 'nama' => 'Data NIK'],
+    ['url' => '/admin/kebutuhan', 'ikon' => 'peringatan', 'nama' => 'Kebutuhan Mendesak'],
+    ['url' => '/admin/berita', 'ikon' => 'berita', 'nama' => 'Berita'],
+    ['url' => '/admin/backup', 'ikon' => 'simpan', 'nama' => 'Backup'],
+  ];
 @endphp
 
 <div class="flex min-h-screen">
 
   {{-- Sidebar --}}
-  <aside class="hidden md:flex sticky top-0 h-screen w-60 shrink-0 flex-col bg-green-900 text-green-100 p-4">
-    <div class="px-3 py-3 mb-4">
-      <div class="text-xl font-extrabold text-white leading-tight">BerbagiYuk</div>
-      <div class="text-xs text-green-300">Panel Admin</div>
+  <aside class="panel-sidebar hidden md:flex sticky top-0 h-screen w-60 shrink-0 flex-col overflow-y-auto overscroll-contain bg-green-900 text-green-100 p-4">
+    <div class="flex items-center gap-2 px-3 py-3 mb-4">
+      <img src="{{ asset('img/logo-berbagiyuk.png') }}" alt="" class="h-12 w-12 shrink-0 object-contain">
+      <div>
+        <div class="text-xl font-extrabold text-white leading-tight">BerbagiYuk</div>
+        <div class="text-xs text-green-300">Panel Admin</div>
+      </div>
     </div>
 
     <nav class="space-y-1">
-      @foreach ($menu as [$url, $ic, $nama])
-        <a href="{{ $url }}" class="{{ $item }} {{ request()->is(trim($url, '/')) ? 'bg-green-700 text-white font-semibold' : 'hover:bg-green-800' }}">
-          <x-ikon :nama="$ic" class="w-4 h-4" /><span>{{ $nama }}</span>
-@if (($badge[$url] ?? 0) > 0)
-  <span class="ml-auto text-[11px] bg-red-500 text-white rounded-full px-2 py-0.5">{{ $badge[$url] }}</span>
-@endif
-        </a>
+      @foreach ($menu as $entry)
+        @if (isset($entry['anak']))
+          @php
+            $grupAktif = collect($entry['anak'])->contains(fn ($anak) => $menuAktif($anak[0]));
+            $jumlahBadgeGrup = isset($entry['badge']) ? ($badge[$entry['badge']] ?? 0) : 0;
+          @endphp
+          <details class="panel-nav-group" @if ($grupAktif) open @endif>
+            <summary class="{{ $item }} panel-nav-group-summary {{ $grupAktif ? 'panel-nav-active' : 'panel-nav-inactive' }}">
+              <x-ikon :nama="$entry['ikon']" class="w-4 h-4" />
+              <span class="min-w-0 flex-1 truncate">{{ $entry['nama'] }}</span>
+              @if ($jumlahBadgeGrup > 0)
+                <span class="panel-nav-group-badge ml-2 inline-flex h-5 shrink-0 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] text-white">{{ $jumlahBadgeGrup }}</span>
+              @endif
+              <x-ikon nama="panah-bawah" class="panel-menu-chevron {{ $jumlahBadgeGrup > 0 ? 'ml-2' : 'ml-auto' }} h-3.5 w-3.5 shrink-0" />
+            </summary>
+            <div class="panel-nav-submenu ml-3 mt-1 space-y-1 border-l pl-2">
+              @foreach ($entry['anak'] as $anak)
+                @php
+                  $url = $anak[0];
+                  $ic = $anak[1];
+                  $nama = $anak[2];
+                  $bagian = $anak[3] ?? null;
+                  $badgeUrl = parse_url($url, PHP_URL_PATH);
+                  $aktif = $menuAktif($url) && (! $bagian || request()->query('bagian') === $bagian);
+                @endphp
+                <a href="{{ $url }}" class="{{ $item }} {{ $aktif ? 'panel-nav-active' : 'panel-nav-inactive' }}">
+                  <x-ikon :nama="$ic" class="h-4 w-4 shrink-0" /><span class="min-w-0 flex-1 truncate">{{ $nama }}</span>
+                  @if (($badge[$badgeUrl] ?? 0) > 0)
+                    <span class="ml-2 inline-flex h-5 shrink-0 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] text-white">{{ $badge[$badgeUrl] }}</span>
+                  @endif
+                </a>
+              @endforeach
+            </div>
+          </details>
+        @else
+          @php $aktif = $menuAktif($entry['url']); @endphp
+          <a href="{{ $entry['url'] }}" class="{{ $item }} {{ $aktif ? 'panel-nav-active' : 'panel-nav-inactive' }}">
+            <x-ikon :nama="$entry['ikon']" class="h-4 w-4 shrink-0" /><span class="min-w-0 flex-1 truncate">{{ $entry['nama'] }}</span>
+            @if (($badge[$entry['url']] ?? 0) > 0)
+              <span class="ml-2 inline-flex h-5 shrink-0 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] text-white">{{ $badge[$entry['url']] }}</span>
+            @endif
+          </a>
+        @endif
       @endforeach
     </nav>
 
-    <div class="mt-4 space-y-1 border-t border-green-800 pt-3">
+    <div class="mt-auto space-y-1 border-t border-green-800 pt-3">
+      @php $laporanAktif = $menuAktif('/admin/laporan'); @endphp
+      <details class="panel-nav-group" @if ($laporanAktif) open @endif>
+        <summary class="{{ $item }} panel-nav-group-summary {{ $laporanAktif ? 'panel-nav-active' : 'panel-nav-inactive' }}">
+          <x-ikon nama="pesan" class="w-4 h-4" />
+          <span>Customer Service</span>
+          <x-ikon nama="panah-bawah" class="panel-menu-chevron ml-auto w-3.5 h-3.5" />
+        </summary>
+        <div class="panel-nav-submenu ml-3 mt-1 space-y-1 border-l pl-2">
+          <a href="/admin/laporan" class="{{ $item }} {{ $laporanAktif ? 'panel-nav-active' : 'panel-nav-inactive' }}">
+            <x-ikon nama="pesan" class="w-4 h-4" /><span>Laporan Masalah</span>
+            @if (($badge['/admin/laporan'] ?? 0) > 0)
+              <span class="ml-auto text-[11px] bg-red-500 text-white rounded-full px-2 py-0.5">{{ $badge['/admin/laporan'] }}</span>
+            @endif
+          </a>
+        </div>
+      </details>
       <a href="/?lihat=1" class="{{ $item }} hover:bg-green-800">
         <x-ikon nama="dunia" class="w-4 h-4" /><span>Lihat Situs</span>
       </a>
@@ -56,14 +146,17 @@
 
   {{-- Konten --}}
   <div class="flex-1 min-w-0">
-    <header class="sticky top-0 z-10 bg-white border-b px-6 h-14 flex justify-between items-center">
+    <header class="panel-topbar sticky top-0 z-10 bg-white dark:bg-gray-800 dark:text-gray-100 border-b dark:border-gray-700 px-4 md:px-6 h-16 flex justify-between items-center">
       <h1 class="font-extrabold text-lg">@yield('judul')</h1>
       <div class="flex items-center gap-3 text-sm">
         @include('partials.tombol-tema')
         <span class="md:hidden flex gap-3 text-green-800 font-semibold">
           <a href="/admin">Dashboard</a><a href="/admin/barang">Verifikasi</a>
         </span>
-        @include('partials.notifikasi-link', ['kelas' => 'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-100'])
+        @include('partials.notifikasi-link', [
+          'ringkas' => true,
+          'kelas' => 'relative inline-flex w-9 h-9 items-center justify-center rounded-full border border-gray-200 hover:bg-gray-50',
+        ])
         @if (auth()->user()->foto_profil)
           <img src="{{ asset('storage/'.auth()->user()->foto_profil) }}" class="w-8 h-8 rounded-full object-cover" alt="Foto profil">
         @else
@@ -75,16 +168,17 @@
       </div>
     </header>
 
-    <main class="relative p-6">
+    <main class="relative p-4 md:p-6">
       @if (session('status'))
         <div class="mb-4 bg-green-50 text-green-800 text-sm rounded-lg p-3">{{ session('status') }}</div>
       @endif
-      @yield('isi')
       @if (($peringatanBaru ?? 0) > 0 && ! request()->is('admin/peringatan'))
-        <a href="/admin/peringatan" class="mb-4 flex items-center gap-2 bg-red-600 text-white text-sm rounded-lg px-4 py-2 font-semibold hover:bg-red-700">
-    <x-ikon nama="peringatan" class="w-4 h-4" /> <span>{{ $peringatanBaru }} peringatan keamanan baru. Periksa sekarang →</span>
-    </a>
-  @endif
+        <a href="/admin/peringatan?bagian=peringatan" class="mb-4 flex items-center gap-2 bg-red-600 text-white text-sm rounded-lg px-4 py-2 font-semibold hover:bg-red-700">
+          <x-ikon nama="peringatan" class="w-4 h-4" />
+          <span>{{ $peringatanBaru }} peringatan keamanan baru. Periksa sekarang →</span>
+        </a>
+      @endif
+      @yield('isi')
     </main>
   </div>
 </div>

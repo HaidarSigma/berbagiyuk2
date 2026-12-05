@@ -49,7 +49,7 @@ class Kernel extends HttpKernel
     /**
      * The application's middleware aliases.
      *
-     * Aliases may be used to conveniently assign middleware to routes and groups.
+     * Aliases may be used to conveniently assign middleware to routes.
      *
      * @var array<string, class-string|string>
      */
@@ -63,12 +63,12 @@ class Kernel extends HttpKernel
         'password.confirm' => \Illuminate\Auth\Middleware\RequirePassword::class,
         'signed' => \App\Http\Middleware\ValidateSignature::class,
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
+        'throttle.login' => \App\Http\Middleware\PantauLoginThrottle::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'pin' => \App\Http\Middleware\EnsurePin::class,
         'admin' => \App\Http\Middleware\EnsureAdmin::class,
         'password.baru' => \App\Http\Middleware\EnsurePasswordFresh::class,
         'petugas' => \App\Http\Middleware\EnsurePetugas::class,
         'totp' => \App\Http\Middleware\EnsureTotp::class,
-];
-    
+    ];
 }

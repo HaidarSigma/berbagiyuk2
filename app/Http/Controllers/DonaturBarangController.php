@@ -6,14 +6,17 @@ use App\Models\Barang;
 use App\Models\BarangMedia;
 use App\Models\Kategori;
 use App\Models\KebutuhanMendesak;
+use App\Models\KebutuhanMendesakItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Donasi;
 use Illuminate\Support\Facades\DB;
 use App\Support\Wilayah;
+use App\Support\NotifikasiAdmin;
 use App\Models\Pengambilan;
 use App\Support\Gambar;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class DonaturBarangController extends Controller
 {
@@ -71,7 +74,15 @@ class DonaturBarangController extends Controller
     public function create()
     {
         $this->izin();
-        $kebutuhanAktif = KebutuhanMendesak::where('status', 'mendukung')->latest()->get();
+        $kebutuhanAktif = KebutuhanMendesak::with('items.barangMasuk')
+            ->where('status', 'mendukung')
+            ->whereHas('items')
+            ->latest()
+            ->get()
+            ->filter(fn ($kampanye) => $kampanye->items->contains(
+                fn ($item) => $item->jumlahMasuk() < (float) $item->jumlah_target
+            ))
+            ->values();
         $kebutuhanTerpilih = $kebutuhanAktif->firstWhere('id', (int) request('kebutuhan'))?->id;
 
         return view('donatur.berbagi', [
@@ -89,6 +100,7 @@ class DonaturBarangController extends Controller
        $r->merge(['syarat_penerima' => ['korban_bencana']]);
    }
 
+   $campaignId = $r->input('kebutuhan_mendesak_id');
    $aturan = [
         'lokasi'            => 'required|string|max:100',
         ...Wilayah::aturan(),
@@ -102,6 +114,13 @@ class DonaturBarangController extends Controller
         'barang'               => 'required|array|min:1|max:5',
         'barang.*.judul'       => 'required|string|max:150',
         'barang.*.kategori_id' => 'required|exists:kategoris,id',
+        'barang.*.kebutuhan_mendesak_item_id' => $r->filled('kebutuhan_mendesak_id')
+            ? [
+                'required',
+                'integer',
+                Rule::exists('kebutuhan_mendesak_items', 'id')->where('kebutuhan_mendesak_id', $campaignId),
+            ]
+            : 'nullable',
         'barang.*.jumlah'      => 'required|numeric|gt:0|decimal:0,2|max:99999999.99',
         'barang.*.satuan'      => 'required|string|max:30',
         'barang.*.deskripsi'   => 'required|string',
@@ -154,6 +173,35 @@ class DonaturBarangController extends Controller
         'barang.*.video.max'            => 'Ukuran tiap video maksimal 20 MB.',
     ]);
 
+    if (! $r->filled('kebutuhan_mendesak_id')) {
+        foreach ($data['barang'] as $item) {
+            if (! empty($item['kebutuhan_mendesak_item_id'])) {
+                throw ValidationException::withMessages([
+                    'kebutuhan_mendesak_id' => 'Pilih kampanye bantuan untuk barang kebutuhan tersebut.',
+                ]);
+            }
+        }
+    } else {
+        $itemKebutuhan = KebutuhanMendesakItem::whereIn(
+            'id',
+            collect($data['barang'])->pluck('kebutuhan_mendesak_item_id')
+        )->withSum('barangMasuk as jumlah_masuk', 'jumlah')->get()->keyBy('id');
+
+        foreach ($data['barang'] as $item) {
+            $target = $itemKebutuhan->get((int) $item['kebutuhan_mendesak_item_id']);
+            if ($target && strtolower(trim($item['satuan'])) !== strtolower(trim($target->satuan))) {
+                throw ValidationException::withMessages([
+                    'barang' => "Satuan barang '{$target->nama}' harus menggunakan {$target->satuan}.",
+                ]);
+            }
+            if ($target && (float) $target->jumlah_masuk >= (float) $target->jumlah_target) {
+                throw ValidationException::withMessages([
+                    'barang' => "Target '{$target->nama}' sudah terpenuhi. Pilih kebutuhan lain.",
+                ]);
+            }
+        }
+    }
+
     $publik = [];
     $privat = [];
 
@@ -177,6 +225,7 @@ class DonaturBarangController extends Controller
                 $barang = Barang::create([
                     'user_id'         => $r->user()->id,
                     'donasi_id'       => $donasi->id,
+                    'kebutuhan_mendesak_item_id' => $b['kebutuhan_mendesak_item_id'] ?? null,
                     'kategori_id'     => $b['kategori_id'],
                     'judul'           => $b['judul'],
                     'deskripsi'       => $b['deskripsi'],
@@ -208,10 +257,16 @@ class DonaturBarangController extends Controller
         throw $e;
     }
 
+    NotifikasiAdmin::kirim(
+        'Donasi baru menunggu verifikasi',
+        $r->user()->name.' mengirim '.$jumlah.' barang untuk diverifikasi.',
+        '/admin/barang'
+    );
+
     return redirect('/barang-saya')->with('sukses', [
         'judul' => 'Terima kasih sudah berbagi!',
         'pesan' => "{$jumlah} barang terkirim dan menunggu verifikasi admin.",
-    ]);
+    ])->with('bersihkan_draf_donasi', true);
 }
 
 public function update(Request $r, Barang $barang)
@@ -222,6 +277,15 @@ public function update(Request $r, Barang $barang)
     $aturan = $this->aturan();
     $kategoriMakananId = $this->kategoriMakananId();
     $makanan = $kategoriMakananId !== null && (int) $r->input('kategori_id', 0) === $kategoriMakananId;
+    $barang->loadMissing('kebutuhanMendesakItem');
+    if ($barang->kebutuhanMendesakItem) {
+        $aturan['satuan'] = [
+            'required',
+            'string',
+            'max:30',
+            Rule::in([$barang->kebutuhanMendesakItem->satuan]),
+        ];
+    }
     if ($makanan) {
         $aturan['kondisi'] = 'required|in:Baru,Layak Pakai';
         $aturan['tanggal_kedaluwarsa'] = 'required|date|after_or_equal:today';
@@ -230,6 +294,7 @@ public function update(Request $r, Barang $barang)
 
     $data = $r->validate($aturan, [
         ...$this->pesanMedia(),
+        'satuan.in' => 'Satuan untuk barang kampanye harus sesuai dengan target kebutuhan.',
         'kondisi.in' => 'Makanan hanya boleh berstatus kemasan utuh atau layak konsumsi.',
         'tanggal_kedaluwarsa.required' => 'Isi tanggal kedaluwarsa atau batas konsumsi makanan.',
         'tanggal_kedaluwarsa.after_or_equal' => 'Tanggal kedaluwarsa atau batas konsumsi tidak boleh lampau.',
@@ -270,18 +335,30 @@ public function update(Request $r, Barang $barang)
     $data['alasan_tolak'] = null;
     $barang->update($data);
 
+    NotifikasiAdmin::kirim(
+        'Barang diajukan ulang',
+        $r->user()->name.' mengajukan ulang barang "'.$barang->judul.'" untuk diverifikasi.',
+        '/admin/barang'
+    );
+
     return redirect('/barang-saya')->with('sukses', [
         'judul' => 'Barang berhasil diperbarui!',
         'pesan' => 'Barang diajukan ulang dan menunggu verifikasi admin.',
-    ]);
+    ])->with('bersihkan_draf_ubah', $barang->id);
 }
 
-    public function saya()
+    public function saya(Request $r)
 {
     $this->izin();
 
+    $tanggal = $r->validate(['tanggal' => 'nullable|date_format:Y-m-d'])['tanggal'] ?? null;
+    $query = Barang::with('kategori', 'fotos', 'video', 'pengambilan.petugas', 'permintaan.tugas.petugas', 'permintaan.laporanMasalah', 'donasi.kebutuhanMendesak')
+        ->where('user_id', auth()->id());
+    if ($tanggal) $query->whereDate('created_at', $tanggal);
+
     return view('donatur.saya', [
-        'barang' => Barang::with('kategori', 'fotos', 'video', 'pengambilan', 'donasi.kebutuhanMendesak')->where('user_id', auth()->id())->latest()->get(),
+        'barang' => $query->latest()->get(),
+        'tanggalFilter' => $tanggal,
     ]);
 }
 
@@ -300,6 +377,8 @@ public function update(Request $r, Barang $barang)
 
     Pengambilan::where('barang_id', $barang->id)->whereIn('status', ['baru', 'ditugaskan'])->delete();
     $barang->update(['status' => 'ditarik']);
+    $barang->loadMissing('kebutuhanMendesakItem.kebutuhanMendesak');
+    $barang->kebutuhanMendesakItem?->kebutuhanMendesak?->perbaruiStatusProgres();
     \App\Models\LogAktivitas::catat('barang_ditarik', $barang->judul);
 
     return back()->with('status', 'Barang ditarik.');

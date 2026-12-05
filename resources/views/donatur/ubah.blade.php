@@ -8,8 +8,9 @@
   <script src="{{ asset("vendor/leaflet/leaflet.js") }}"></script>
 </head>
 <body class="bg-gray-50 p-6">
-  <form method="POST" action="/barang-saya/{{ $barang->id }}/ubah" enctype="multipart/form-data" data-memuat="Menyimpan..." data-form-barang class="max-w-xl mx-auto bg-white rounded-2xl shadow-sm p-8 space-y-4">
+  <form method="POST" action="/barang-saya/{{ $barang->id }}/ubah" enctype="multipart/form-data" data-pulihkan-form="ubah-{{ auth()->id() }}-{{ $barang->id }}" data-memuat="Menyimpan..." data-form-barang class="max-w-xl mx-auto bg-white rounded-2xl shadow-sm p-8 space-y-4">
     @csrf
+    <div data-draft-status class="hidden rounded-lg border border-orange-200 bg-amber-50 p-3 text-xs text-amber-900" role="status"></div>
     <div class="flex justify-between items-center">
       <h1 class="text-2xl font-bold text-green-800">Ubah Barang</h1>
       <a href="/barang-saya" class="text-sm text-green-800">← Barang Saya</a>
@@ -47,9 +48,12 @@
         <input type="number" name="jumlah" value="{{ old('jumlah', $barang->jumlah ?? '1') }}" min="0.01" max="99999999.99" step="0.01" class="w-full border rounded-lg px-3 py-2 mt-1 text-sm" required>
       </label>
       <label class="text-xs text-gray-600">Satuan
-        <input name="satuan" value="{{ old('satuan', $barang->satuan ?? 'buah') }}" placeholder="paket, dus, kg, liter" maxlength="30" class="w-full border rounded-lg px-3 py-2 mt-1 text-sm" required>
+        <input name="satuan" value="{{ $barang->kebutuhanMendesakItem?->satuan ?? old('satuan', $barang->satuan ?? 'buah') }}" placeholder="paket, dus, kg, liter" maxlength="30" class="w-full border rounded-lg px-3 py-2 mt-1 text-sm" @readonly($barang->kebutuhanMendesakItem) required>
       </label>
     </div>
+    @if ($barang->kebutuhanMendesakItem)
+      <p class="text-xs text-orange-800">Sumbangan ini untuk target kampanye “{{ $barang->kebutuhanMendesakItem->nama }}”; satuannya mengikuti target.</p>
+    @endif
 
     <div data-info-makanan class="hidden grid grid-cols-2 gap-3">
       <label class="text-xs text-gray-600">Tanggal kedaluwarsa / batas konsumsi
@@ -79,6 +83,8 @@
           <img class="hidden w-full h-20 object-cover rounded mb-1" alt="">
           <span class="block text-[11px] text-gray-500">{{ $n + 1 }}. {{ $petunjuk }}</span>
           <input type="file" name="foto[{{ $n }}]" accept="image/*" class="in-foto block w-full text-[11px] mt-1">
+          <span data-draft-file-info class="hidden mt-1 text-left text-[10px] font-normal text-amber-700"></span>
+          @error("foto.$n")<span class="mt-1 block text-left text-[10px] font-normal text-red-700">{{ $message }}</span>@enderror
         </label>
       @endforeach
     </div>
@@ -93,6 +99,8 @@
       <p class="text-xs text-yellow-700 bg-yellow-50 rounded p-2 mt-1">Barang ini belum punya video. Sebaiknya tambahkan satu.</p>
     @endif
     <input type="file" name="video" accept="video/*" class="in-video w-full text-sm mt-1">
+    <p data-draft-file-info class="hidden mt-1 text-[11px] text-amber-700"></p>
+    @error('video')<p class="mt-1 text-[11px] text-red-700">{{ $message }}</p>@enderror
     <p class="info-video text-xs text-green-700 mt-1"></p>
   </div>
 </div>
@@ -123,8 +131,11 @@
     <button class="w-full bg-green-800 text-white rounded-lg py-2 font-semibold">Simpan &amp; Ajukan Ulang</button>
   </form>
 
+  @include('partials.aturan-kategori-makanan')
   @include('partials.peta-pilih', ['lat0' => old('latitude', $barang->latitude), 'lng0' => old('longitude', $barang->longitude)])
   @include('donatur._media-js')
+  @include('partials.notifikasi-link', ['ringkas' => true, 'kelas' => 'hidden'])
+  @include('partials.notifikasi-toast')
 @include('partials.interaksi')
 </body>
 </html>

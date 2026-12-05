@@ -11,13 +11,17 @@ class AdminPenerimaController extends Controller
     public function index()
     {
         return view('admin.penerima', [
-            'penerima' => User::where('role', 'penerima')->where('status_penerima', 'menunggu')->latest()->get(),
+            'penerima' => User::where('role', 'penerima')
+                ->where('status_penerima', 'menunggu')
+                ->whereNotNull('email_verified_at')
+                ->latest()
+                ->get(),
         ]);
     }
 
     public function dokumen(User $user)
 {
-    abort_unless($user->role === 'penerima' && $user->dokumen, 404);
+    abort_unless($user->role === 'penerima' && $user->hasVerifiedEmail() && $user->dokumen, 404);
 
     try {
         $isi = \Illuminate\Support\Facades\Crypt::decrypt(Storage::get($user->dokumen));
@@ -34,14 +38,52 @@ class AdminPenerimaController extends Controller
 }
     public function setujui(User $user)
     {
-        $user->forceFill(['status_penerima' => 'disetujui', 'alasan_tolak_penerima' => null])->save();
+        abort_unless(
+            $user->role === 'penerima'
+                && $user->status_penerima === 'menunggu'
+                && $user->hasVerifiedEmail()
+                && $user->foto_verifikasi,
+            404
+        );
+
+        $fotoVerifikasi = $user->foto_verifikasi;
+        $user->forceFill([
+            'status_penerima' => 'disetujui',
+            'alasan_tolak_penerima' => null,
+            'foto_verifikasi' => null,
+        ])->save();
+        $this->hapusFotoVerifikasi($fotoVerifikasi);
+
         return back()->with('status', "Penerima '{$user->name}' disetujui.");
     }
 
     public function tolak(Request $r, User $user)
     {
+        abort_unless(
+            $user->role === 'penerima'
+                && $user->status_penerima === 'menunggu'
+                && $user->hasVerifiedEmail()
+                && $user->foto_verifikasi,
+            404
+        );
+
         $data = $r->validate(['alasan_tolak_penerima' => 'required|string|max:500']);
-        $user->forceFill(['status_penerima' => 'ditolak', 'alasan_tolak_penerima' => $data['alasan_tolak_penerima']])->save();
+        $fotoVerifikasi = $user->foto_verifikasi;
+        $user->forceFill([
+            'status_penerima' => 'ditolak',
+            'alasan_tolak_penerima' => $data['alasan_tolak_penerima'],
+            'foto_verifikasi' => null,
+        ])->save();
+        $this->hapusFotoVerifikasi($fotoVerifikasi);
+
         return back()->with('status', "Penerima '{$user->name}' ditolak.");
+    }
+
+    private function hapusFotoVerifikasi(?string $path): void
+    {
+        $disk = Storage::disk('local');
+        if ($path && $disk->exists($path) && ! $disk->delete($path)) {
+            throw new \RuntimeException('Foto verifikasi penerima gagal dihapus setelah keputusan admin.');
+        }
     }
 }

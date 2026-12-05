@@ -33,7 +33,9 @@ return [
 
     'lifetime' => env('SESSION_LIFETIME', 120),
 
-    'expire_on_close' => false,
+    // Sesi aplikasi berakhir saat browser ditutup; fitur "Ingat saya" memakai
+    // cookie autentikasi terpisah, sehingga pengguna tetap masuk lalu diminta PIN.
+    'expire_on_close' => true,
 
     /*
     |--------------------------------------------------------------------------

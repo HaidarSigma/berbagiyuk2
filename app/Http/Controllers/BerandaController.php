@@ -31,7 +31,7 @@ class BerandaController extends Controller
     {
         if (auth()->check() && ! request()->has('lihat')) {
             $peran = auth()->user()->role;
-            if (session('pin_ok') && auth()->user()->passwordKedaluwarsa()) {
+            if (session('pin_ok') && auth()->user()->passwordPerluDiganti()) {
                 return redirect('/password/kedaluwarsa');
             }
             if ($peran === 'admin') return redirect('/admin');
@@ -39,16 +39,31 @@ class BerandaController extends Controller
         }
 
         $u = auth()->user();
-        if ($u && session('pin_ok') && $u->passwordKedaluwarsa()) {
+        if ($u && session('pin_ok') && $u->passwordPerluDiganti()) {
             return redirect('/password/kedaluwarsa');
         }
+
+        $barangTerbaru = Barang::with('kategori', 'donasi.kebutuhanMendesak')
+            ->where('status', 'tersedia')
+            ->where('verifikasi', 'disetujui')
+            ->whereNull('kebutuhan_mendesak_item_id')
+            ->whereDoesntHave('donasi', fn ($q) => $q->whereNotNull('kebutuhan_mendesak_id'));
 
         return view('beranda', [
             'hero'     => $this->hero(),
             'berita'   => Berita::where('terbit', true)->orderByDesc('tanggal')->orderByDesc('id')->take(5)->get(),
             'kategori' => Kategori::all(),
-            'barang'   => Barang::with('kategori', 'donasi.kebutuhanMendesak')->where('status', 'tersedia')->where('verifikasi', 'disetujui')->latest()->take(8)->get(),
-            'mendesak' => KebutuhanMendesak::where('status', 'mendukung')->latest()->take(3)->get(),
+            'barang'   => $barangTerbaru->latest()->take(8)->get(),
+            'mendesak' => KebutuhanMendesak::with('items.barangMasuk')
+                ->where('status', 'mendukung')
+                ->whereHas('items')
+                ->latest()
+                ->get()
+                ->filter(fn ($kampanye) => $kampanye->items->contains(
+                    fn ($item) => $item->jumlahMasuk() < (float) $item->jumlah_target
+                ))
+                ->take(3)
+                ->values(),
             'stat'     => [
                 'barang'   => Barang::where('status', 'selesai')->count(),
                 'penerima' => Permintaan::where('status', 'disetujui')->distinct('penerima_id')->count('penerima_id'),

@@ -3,10 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\DemoNik;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use App\Support\TanggalLahirNIK;
 use App\Support\Wilayah;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
@@ -18,36 +22,81 @@ class AuthController extends Controller
     public function daftar(Request $r)
     {
         $data = $r->validate([
+            'nik'            => ['required', 'string', 'regex:/\A[0-9]{16}\z/'],
             'name'           => 'required|string|max:100',
+            'tanggal_lahir'  => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'email'          => 'required|email|unique:users',
             'password'       => ['required', 'confirmed', new \App\Rules\PasswordKuat],
             'role'           => 'required|in:donatur,penerima',
             'no_hp'          => 'required|string|max:20',
             'alamat'         => 'required|string',
+            'kecamatan'      => ['required', Rule::in(config('wilayah.kecamatan', []))],
+            'desa_kelurahan' => ['required', Rule::in(config('wilayah.desa_kelurahan')[$r->input('kecamatan')] ?? [])],
             ...Wilayah::aturan(),
             'jenis_penerima' => 'required_if:role,penerima|nullable|in:keluarga_kurang_mampu,panti_yayasan,korban_bencana,pelajar',
+            'lembaga_panti' => [
+                Rule::requiredIf(fn () => $r->input('role') === 'penerima' && $r->input('jenis_penerima') === 'panti_yayasan'),
+                'nullable',
+                Rule::in([...array_keys(config('wilayah.panti', [])), 'lainnya']),
+            ],
+            'nama_lembaga_lain' => [
+                Rule::requiredIf(fn () => $r->input('role') === 'penerima' && $r->input('lembaga_panti') === 'lainnya'),
+                'nullable',
+                'string',
+                'max:150',
+            ],
             'dokumen'        => 'required_if:role,penerima|nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
         ], [
             'email.unique' => 'Email ini sudah digunakan. Coba masuk dengan akun tersebut; jika belum diverifikasi, kamu bisa mengirim ulang tautannya.',
-            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+            'desa_kelurahan.required' => 'Pilih desa atau kelurahan.',
+            'desa_kelurahan.in' => 'Desa/kelurahan harus sesuai dengan kecamatan yang dipilih.',
+            'lembaga_panti.required' => 'Pilih nama panti asuhan/yayasan.',
+            'lembaga_panti.in' => 'Pilihan panti asuhan/yayasan tidak valid.',
+            'nama_lembaga_lain.required' => 'Isi nama resmi panti asuhan/yayasan.',
         ]);
+
+        $nikTerverifikasi = $r->session()->get('nik_demo_terverifikasi');
+        if (! is_string($nikTerverifikasi)
+            || ! hash_equals($nikTerverifikasi, $data['nik'])
+            || ! DemoNik::where('nik', $data['nik'])->exists()) {
+            throw ValidationException::withMessages([
+                'nik' => 'Verifikasi NIK wajib dilakukan dan NIK harus terdaftar.',
+            ]);
+        }
+        if (! TanggalLahirNIK::cocokDengan($data['nik'], $data['tanggal_lahir'])) {
+            throw ValidationException::withMessages([
+                'tanggal_lahir' => 'Tanggal lahir harus sesuai dengan tanggal pada NIK. Periksa kembali NIK yang dimasukkan.',
+            ]);
+        }
+        $data['alamat'] = trim($data['alamat']).', Desa/Kelurahan '.$data['desa_kelurahan'].', Kecamatan '.$data['kecamatan'].', Kabupaten Boyolali, Jawa Tengah';
         $data['password'] = bcrypt($data['password']);
         $data['password_changed_at'] = now();
 
         if ($data['role'] === 'penerima') {
-        $nama = 'dokumen/'.\Illuminate\Support\Str::uuid().'.'.$r->file('dokumen')->extension().'.enc';
-        \Illuminate\Support\Facades\Storage::put($nama, \Illuminate\Support\Facades\Crypt::encrypt(file_get_contents($r->file('dokumen')->getRealPath())));
-$data['dokumen'] = $nama;
+            if ($data['jenis_penerima'] === 'panti_yayasan') {
+                $data['nama_lembaga'] = $data['lembaga_panti'] === 'lainnya'
+                    ? trim($data['nama_lembaga_lain'])
+                    : config('wilayah.panti')[$data['lembaga_panti']];
+            }
+            unset($data['lembaga_panti'], $data['nama_lembaga_lain']);
+
+            $nama = 'dokumen/'.\Illuminate\Support\Str::uuid().'.'.$r->file('dokumen')->extension().'.enc';
+            \Illuminate\Support\Facades\Storage::put($nama, \Illuminate\Support\Facades\Crypt::encrypt(file_get_contents($r->file('dokumen')->getRealPath())));
+            $data['dokumen'] = $nama;
             $data['status_penerima'] = 'menunggu';
         } else {
-            unset($data['jenis_penerima'], $data['dokumen']);
+            unset($data['jenis_penerima'], $data['lembaga_panti'], $data['nama_lembaga_lain'], $data['dokumen']);
         }
 
         $user = User::create($data);
+        $r->session()->forget('nik_demo_terverifikasi');
         Auth::login($user);
         $emailTerkirim = $this->kirimEmailVerifikasi($user, true);
 
-        $response = redirect()->route('verification.notice');
+        $response = redirect($user->role === 'penerima'
+            ? route('penerima.verifikasi-foto')
+            : route('verification.notice'));
         return $emailTerkirim
             ? $response
             : $response->with('email_error', 'Akunmu sudah dibuat, tetapi email verifikasi belum berhasil dikirim. Periksa koneksi email lalu coba kirim ulang.');

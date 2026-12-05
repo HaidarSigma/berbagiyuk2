@@ -1,12 +1,18 @@
-<div class="flex items-center gap-3 text-sm whitespace-nowrap">
+<div id="menuProfilWrap" class="flex items-center gap-3 text-sm whitespace-nowrap">
   @include('partials.tombol-tema')
+  @if (auth()->check() && auth()->user()->hasVerifiedEmail() && session('pin_ok'))
+    @include('partials.notifikasi-link', [
+      'ringkas' => true,
+      'kelas' => 'relative inline-flex w-9 h-9 items-center justify-center rounded-full border border-gray-200 hover:bg-gray-50',
+    ])
+  @endif
   @auth
     @if (auth()->user()->hasVerifiedEmail() && session('pin_ok'))
       @php $u = auth()->user(); @endphp
       <details class="relative" id="menuProfil">
         <summary class="list-none cursor-pointer flex items-center gap-2 select-none [&::-webkit-details-marker]:hidden">
           @if ($u->foto_profil)
-  <img src="{{ asset('storage/'.$u->foto_profil) }}" class="w-8 h-8 rounded-full object-cover" alt="">
+  <img src="{{ asset('storage/'.$u->foto_profil) }}" class="w-8 h-8 rounded-full object-cover" alt="" loading="eager" fetchpriority="high" decoding="async">
 @else
   <span class="w-8 h-8 rounded-full bg-green-800 text-white flex items-center justify-center font-bold text-sm">{{ strtoupper(substr($u->name, 0, 1)) }}</span>
 @endif
@@ -20,8 +26,6 @@
             <div class="text-xs text-gray-500">{{ $u->email }}</div>
             <span class="inline-block mt-1 text-[11px] bg-green-100 text-green-800 px-2 py-0.5 rounded-full">{{ ucfirst($u->role) }}</span>
           </div>
-
-          @include('partials.notifikasi-link', ['kelas' => 'flex items-center gap-2 px-4 py-2 hover:bg-gray-50'])
 
           @if ($u->role === 'admin')
             <a href="/admin" class="flex items-center gap-2 px-4 py-2 hover:bg-gray-50"><x-ikon nama="alat" class="w-4 h-4 text-gray-500" /> <span>Panel Admin</span></a>

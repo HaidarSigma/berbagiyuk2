@@ -1,43 +1,48 @@
 @extends('admin.layout')
 @section('judul', 'Kelola Pengguna')
 @section('isi')
-  <style>
-    .no-marker summary,
-    .no-marker summary::-webkit-details-marker {
-      list-style: none;
-      display: list-item;
-      list-style-type: none;
-      -webkit-appearance: none;
-    }
-    .no-marker summary::marker {
-      display: none;
-      content: "";
-    }
-  </style>
-
   @php
     $warnaRole = ['admin' => 'bg-purple-100 text-purple-800', 'petugas' => 'bg-blue-100 text-blue-800', 'donatur' => 'bg-green-100 text-green-800', 'penerima' => 'bg-orange-100 text-orange-800'];
+    $tabAktif = request()->query('tab') === 'petugas' ? 'petugas' : 'daftar';
   @endphp
 
   @if ($errors->any())
     <div class="mb-4 bg-red-50 text-red-700 text-sm rounded-lg p-3">@foreach ($errors->all() as $e)<p>{{ $e }}</p>@endforeach</div>
   @endif
 
-  <details class="no-marker bg-white rounded-2xl shadow-sm mb-5 border border-gray-200 overflow-hidden">
-    <summary class="cursor-pointer list-none flex w-full items-center justify-center px-5 py-3 font-semibold text-green-800 bg-green-50 hover:bg-green-100 transition">
-      Tambah akun petugas
-    </summary>
-    <form method="POST" action="/admin/pengguna/petugas" class="p-5 pt-2 grid md:grid-cols-2 gap-3 bg-white">
-      @csrf
-      <input name="name" value="{{ old('name') }}" placeholder="Nama lengkap" class="border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-200" required>
-      <input type="email" name="email" value="{{ old('email') }}" placeholder="Email" class="border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-200" required>
-      <input name="no_hp" value="{{ old('no_hp') }}" placeholder="No. HP" class="border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-200" required>
-      <input type="password" name="password" placeholder="Password awal" class="border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-200" required>
-      <button class="md:col-span-2 bg-green-800 text-white rounded-xl py-2.5 text-sm font-semibold hover:bg-green-900 transition">Buat Akun Petugas</button>
-    </form>
-  </details>
+  <nav aria-label="Bagian kelola pengguna" class="mb-5 flex gap-2 border-b border-gray-200 dark:border-gray-700">
+    <a href="/admin/pengguna?tab=daftar"
+       @if ($tabAktif === 'daftar') aria-current="page" @endif
+       class="border-b-2 px-4 py-2 text-sm font-semibold {{ $tabAktif === 'daftar' ? 'border-green-700 text-green-800 dark:border-green-400 dark:text-green-300' : 'border-transparent text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200' }}">
+      Daftar Pengguna
+    </a>
+    <a href="/admin/pengguna?tab=petugas"
+       @if ($tabAktif === 'petugas') aria-current="page" @endif
+       class="border-b-2 px-4 py-2 text-sm font-semibold {{ $tabAktif === 'petugas' ? 'border-green-700 text-green-800 dark:border-green-400 dark:text-green-300' : 'border-transparent text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200' }}">
+      Tambah Petugas
+    </a>
+  </nav>
 
-  <form method="GET" class="bg-white rounded-2xl shadow-sm p-4 grid sm:grid-cols-4 gap-3 mb-5 border border-gray-200">
+  @if ($tabAktif === 'petugas')
+    <section id="tambah-petugas" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+      <h2 class="mb-1 font-bold text-gray-900 dark:text-gray-100">Tambah akun petugas</h2>
+      <p class="mb-4 text-sm text-gray-500 dark:text-gray-400">Buat akun baru untuk petugas BerbagiYuk.</p>
+      <form method="POST" action="/admin/pengguna/petugas?tab=petugas" enctype="multipart/form-data" class="grid gap-3 md:grid-cols-2">
+      @csrf
+        <input name="name" value="{{ old('name') }}" placeholder="Nama lengkap" class="rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100" required>
+        <input type="email" name="email" value="{{ old('email') }}" placeholder="Email" class="rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100" required>
+        <input name="no_hp" value="{{ old('no_hp') }}" placeholder="No. HP" class="rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100" required>
+        <input type="password" name="password" placeholder="Password awal" class="rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100" required>
+        <label class="text-sm text-gray-600 dark:text-gray-300 md:col-span-2">
+          Foto profil petugas (opsional, JPG/PNG/WEBP, maks. 2 MB)
+          <input type="file" name="foto_profil" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full text-sm">
+        </label>
+        <button class="rounded-xl bg-green-800 py-2.5 text-sm font-semibold text-white transition hover:bg-green-900 md:col-span-2">Buat Akun Petugas</button>
+      </form>
+    </section>
+  @else
+  <form method="GET" action="/admin/pengguna" class="mb-5 grid gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:grid-cols-4 dark:border-gray-700 dark:bg-gray-800">
+    <input type="hidden" name="tab" value="daftar">
     <input name="q" value="{{ request('q') }}" placeholder="Cari nama atau email..." class="sm:col-span-2 border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-200">
     <select name="role" class="border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-200">
       <option value="">Semua peran</option>
@@ -48,7 +53,7 @@
     <button class="bg-green-800 text-white rounded-xl px-4 py-2.5 text-sm font-semibold hover:bg-green-900 transition">Terapkan</button>
   </form>
 
-  <div class="bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-200">
+  <div id="daftar-pengguna" class="bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-200">
     <table class="w-full text-sm">
       <thead class="text-left text-xs text-gray-500 border-b border-gray-200 bg-gray-50">
         <tr>
@@ -97,4 +102,5 @@
     </table>
   </div>
   <div class="mt-4">{{ $pengguna->links() }}</div>
+  @endif
 @endsection

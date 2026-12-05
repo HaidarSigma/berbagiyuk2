@@ -2,14 +2,15 @@
 @section('judul', 'Berita - BerbagiYuk')
 @section('isi')
   <div class="space-y-6">
-    <div>
-      <h1 class="text-3xl font-extrabold flex items-center gap-2.5"><x-ikon nama="berita" class="w-7 h-7 text-green-800" /> Berita Terbaru</h1>
-      <p class="text-gray-600 mt-1">Informasi dan kabar terbaru dari BerbagiYuk.</p>
-    </div>
+    <section class="by-page-banner p-6 md:p-8">
+      <span class="by-hero-badge">Kabar Komunitas</span>
+      <h1 class="mt-3 text-3xl font-extrabold flex items-center gap-2.5 text-gray-900"><x-ikon nama="berita" class="w-7 h-7 text-green-800" /> Berita Terbaru</h1>
+      <p class="text-gray-600 mt-1.5 text-sm md:text-base max-w-2xl">Informasi kegiatan penyaluran, kampanye darurat, dan kabar terbaru dari BerbagiYuk.</p>
+    </section>
 
     <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
       @forelse ($daftar as $b)
-        <a href="/berita/{{ $b->id }}" class="bg-white rounded-2xl shadow-sm overflow-hidden hover:shadow-md transition">
+        <a href="/berita/{{ $b->id }}" class="by-surface-card group overflow-hidden flex flex-col">
           <div class="h-44 bg-green-100 text-green-700 flex items-center justify-center overflow-hidden">
             @if ($b->foto)
               <img src="{{ asset('storage/'.$b->foto) }}" class="w-full h-full object-cover" alt="{{ $b->judul }}">

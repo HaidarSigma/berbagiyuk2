@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\LogAktivitas;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -48,12 +49,13 @@ class PinController extends Controller
     public function buat(Request $r)
     {
         $r->validate(['pin' => 'required|digits:6|confirmed']);
-        $r->user()->forceFill(['pin' => Hash::make($r->pin)])->save();
+        $u = $r->user();
+        $u->forceFill(['pin' => Hash::make($r->pin)])->save();
         $r->session()->put('pin_ok', true);
-        $r->session()->put('sesi_versi', (int) $r->user()->sesi_versi);
-        $this->sambut($r->user(), true);
+        $r->session()->put('sesi_versi', (int) $u->sesi_versi);
+        $this->sambut($u, true);
 
-        return redirect('/');
+        return redirect($this->tujuanSetelahPin($u));
     }
 
     public function formMasuk()
@@ -87,7 +89,7 @@ class PinController extends Controller
             $r->session()->put('sesi_versi', (int) $u->sesi_versi);
             $this->sambut($u);
 
-            return redirect('/');
+            return redirect($this->tujuanSetelahPin($u));
         }
 
         $u->pin_percobaan++;
@@ -108,5 +110,18 @@ class PinController extends Controller
         $sisa = self::BATAS_SALAH - $u->pin_percobaan;
 
         return back()->withErrors(['pin' => "PIN salah. Sisa percobaan: {$sisa}."]);
+    }
+
+    private function tujuanSetelahPin(User $u): string
+    {
+        if ($u->role === 'penerima') {
+            return match ($u->status_penerima) {
+                'menunggu' => '/tunggu-verifikasi',
+                'ditolak' => '/status-penerima',
+                default => '/',
+            };
+        }
+
+        return '/';
     }
 }

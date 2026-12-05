@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Barang;
 use App\Models\LogAktivitas;
+use App\Models\LaporanMasalah;
 use App\Models\Pengambilan;
 use App\Models\PeringatanKeamanan;
 use App\Models\Permintaan;
@@ -32,8 +33,12 @@ class AppServiceProvider extends ServiceProvider
             $view->with('peringatanBaru', $baru);
             $view->with('badge', [
                 '/admin/barang'      => Barang::where('verifikasi', 'menunggu')->where('status', '!=', 'ditarik')->count(),
-                '/admin/penerima'    => User::where('role', 'penerima')->where('status_penerima', 'menunggu')->count(),
+                '/admin/penerima'    => User::where('role', 'penerima')
+                    ->where('status_penerima', 'menunggu')
+                    ->whereNotNull('email_verified_at')
+                    ->count(),
                 '/admin/permintaan'  => Permintaan::where('status', 'menunggu')->count(),
+                '/admin/laporan'    => LaporanMasalah::where('status', 'baru')->count(),
                 '/admin/pengiriman'  => Tugas::where('status', 'baru')->count(),
                 '/admin/peringatan'  => $baru,
                 '/admin/backup' => StatusBackup::basi() ? 1 : 0,
@@ -44,6 +49,7 @@ class AppServiceProvider extends ServiceProvider
             $view->with('badge', [
                 '/petugas/pengambilan' => Pengambilan::where('status', 'baru')->count(),
                 '/petugas/pengiriman'  => Tugas::where('status', 'baru')->count(),
+                '/petugas/laporan'    => LaporanMasalah::where('ditugaskan_ke', auth()->id())->where('status', '!=', 'selesai')->count(),
             ]);
         });
 

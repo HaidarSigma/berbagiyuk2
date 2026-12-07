@@ -74,7 +74,7 @@ html.dark .site-publik > nav.by-navbar {
   font-weight: 700;
 }
 
-.by-nav-link.is-active::after {
+.by-nav-link::after {
   content: "";
   position: absolute;
   left: 0;
@@ -83,6 +83,14 @@ html.dark .site-publik > nav.by-navbar {
   height: 2.5px;
   border-radius: 9999px;
   background: linear-gradient(90deg, #16a34a, #0d9488);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 200ms cubic-bezier(.2, .8, .25, 1);
+}
+
+.by-nav-link:hover::after,
+.by-nav-link.is-active::after {
+  transform: scaleX(1);
 }
 
 html.dark .by-nav-link {
@@ -572,4 +580,40 @@ html.dark .by-stat-box {
   .by-footer-grid {
     grid-template-columns: 1.2fr 1fr 1fr;
   }
+}
+
+/* Gerak lembut pada elemen hero & badge tersedia */
+.by-hero-masuk > * {
+  animation: heroMasukHalus 420ms cubic-bezier(.2, .8, .25, 1) both;
+}
+.by-hero-masuk > *:nth-child(2) { animation-delay: 55ms; }
+.by-hero-masuk > *:nth-child(3) { animation-delay: 110ms; }
+.by-hero-masuk > *:nth-child(4) { animation-delay: 165ms; }
+.by-hero-masuk > *:nth-child(5) { animation-delay: 210ms; }
+
+@keyframes heroMasukHalus {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.by-hero-float {
+  animation: heroApung 5.5s ease-in-out infinite;
+}
+
+.by-hero-float-delay {
+  animation-delay: -2.2s;
+}
+
+@keyframes heroApung {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.by-item-badge-tersedia::before {
+  animation: titikAktifHalus 2.6s ease-in-out infinite;
+}
+
+@keyframes titikAktifHalus {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .55; transform: scale(.85); }
 }

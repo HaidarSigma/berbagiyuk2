@@ -146,10 +146,21 @@ if (pilihanKampanye) {
 }
 
 // Kartu barang menyimpan ikon kategori di belakang foto saat browser masih memuatnya.
-document.querySelectorAll('[data-foto-kartu]').forEach(img => {
-  const sembunyikanFotoRusak = () => img.remove();
-  img.addEventListener('error', sembunyikanFotoRusak, { once: true });
-});
+const pasangFotoKartu = (akar = document) => {
+  akar.querySelectorAll('[data-foto-kartu]').forEach(img => {
+    if (img.dataset.fotoDipasang) return;
+    img.dataset.fotoDipasang = '1';
+    const wadah = img.closest('.foto-kartu-wadah');
+    const selesaiMuat = () => wadah?.classList.remove('sedang-memuat');
+    const sembunyikanFotoRusak = () => { selesaiMuat(); img.remove(); };
+
+    if (!img.complete) {
+      wadah?.classList.add('sedang-memuat');
+      img.addEventListener('load', selesaiMuat, { once: true });
+    }
+    img.addEventListener('error', sembunyikanFotoRusak, { once: true });
+  });
+};
 
 // Pratinjau lampiran lokal sebelum laporan dikirim.
 const bersihkanPratinjauLampiran = (form, jenis) => {
@@ -389,10 +400,16 @@ if (notifikasiLink) {
       });
       while (idDiketahui.size > 250) idDiketahui.delete(idDiketahui.values().next().value);
       tampilkanBerikutnya();
+      const jumlahSebelumnya = jumlahNotifikasi;
       jumlahNotifikasi = jumlahBaru;
       if (lencana) {
         lencana.textContent = String(jumlahNotifikasi);
         lencana.classList.toggle('hidden', jumlahNotifikasi === 0);
+        if (jumlahBaru > jumlahSebelumnya) {
+          lencana.classList.remove('notif-badge-pop');
+          void lencana.offsetWidth;
+          lencana.classList.add('notif-badge-pop');
+        }
       }
       notifikasiLink.setAttribute('aria-label', `Notifikasi, ${jumlahNotifikasi} belum dibaca`);
     } catch (error) {
@@ -558,9 +575,112 @@ const pasangPenghitung = akar => {
 };
 
 const pasangAnimasiGulir = akar => {
+  pasangFotoKartu(akar);
   pasangScrollReveal(akar);
   pasangPenghitung(akar);
 };
+
+// Input PIN 6 kotak: isi otomatis, lompat fokus, hapus mundur, paste 6 digit, dan tombol lihat/sembunyikan.
+const pasangInputPin = (akar = document) => {
+  akar.querySelectorAll('[data-pin-group]').forEach(grup => {
+    if (grup.dataset.pinAktif) return;
+    grup.dataset.pinAktif = '1';
+
+    const kotak = Array.from(grup.querySelectorAll('[data-pin-digit]'));
+    const tersembunyi = grup.querySelector('[data-pin-hidden]');
+    const tombolToggle = grup.querySelector('[data-pin-toggle]');
+    if (!kotak.length || !tersembunyi) return;
+
+    const sinkron = () => {
+      tersembunyi.value = kotak.map(el => el.value).join('');
+      kotak.forEach(el => el.classList.toggle('terisi', el.value !== ''));
+    };
+
+    kotak.forEach((el, idx) => {
+      el.addEventListener('focus', () => el.select());
+
+      el.addEventListener('input', () => {
+        const angka = el.value.replace(/\D/g, '');
+        if (!angka) {
+          el.value = '';
+          sinkron();
+          return;
+        }
+        if (angka.length > 1) {
+          angka.slice(0, kotak.length - idx).split('').forEach((ch, offset) => {
+            if (kotak[idx + offset]) kotak[idx + offset].value = ch;
+          });
+          sinkron();
+          const target = Math.min(idx + angka.length, kotak.length - 1);
+          kotak[target]?.focus();
+          return;
+        }
+        el.value = angka;
+        sinkron();
+        if (idx < kotak.length - 1) kotak[idx + 1].focus();
+      });
+
+      el.addEventListener('keydown', e => {
+        if (e.key === 'Backspace' && !el.value && idx > 0) {
+          e.preventDefault();
+          kotak[idx - 1].value = '';
+          sinkron();
+          kotak[idx - 1].focus();
+        } else if (e.key === 'ArrowLeft' && idx > 0) {
+          e.preventDefault();
+          kotak[idx - 1].focus();
+        } else if (e.key === 'ArrowRight' && idx < kotak.length - 1) {
+          e.preventDefault();
+          kotak[idx + 1].focus();
+        }
+      });
+
+      el.addEventListener('paste', e => {
+        const teks = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+        const angka = teks.replace(/\D/g, '');
+        if (!angka) return;
+        e.preventDefault();
+        const mulai = angka.length >= kotak.length ? 0 : idx;
+        angka.slice(0, kotak.length - mulai).split('').forEach((ch, offset) => {
+          if (kotak[mulai + offset]) kotak[mulai + offset].value = ch;
+        });
+        sinkron();
+        const fokusBerikutnya = Math.min(mulai + angka.length, kotak.length - 1);
+        kotak[fokusBerikutnya]?.focus();
+      });
+    });
+
+    if (tombolToggle) {
+      tombolToggle.addEventListener('click', () => {
+        const tampil = tombolToggle.getAttribute('aria-pressed') === 'true';
+        const tipeBaru = tampil ? 'password' : 'text';
+        kotak.forEach(el => { el.type = tipeBaru; });
+        tombolToggle.setAttribute('aria-pressed', tampil ? 'false' : 'true');
+        tombolToggle.textContent = tampil ? 'Lihat' : 'Sembunyikan';
+      });
+    }
+
+    const form = grup.closest('form');
+    if (form && !form.dataset.pinValidasi) {
+      form.dataset.pinValidasi = '1';
+      form.addEventListener('submit', e => {
+        for (const g of form.querySelectorAll('[data-pin-group]')) {
+          const h = g.querySelector('[data-pin-hidden]');
+          const boxes = Array.from(g.querySelectorAll('[data-pin-digit]'));
+          if (h && !h.disabled && !/^\d{6}$/.test(h.value)) {
+            e.preventDefault();
+            const kosong = boxes.find(b => !b.value) || boxes[0];
+            kosong?.focus();
+            break;
+          }
+        }
+      });
+    }
+
+    sinkron();
+  });
+};
+pasangInputPin(document);
 
 pasangAnimasiGulir(document);
 document.addEventListener('berbagiyuk:beforepagechange', () => {

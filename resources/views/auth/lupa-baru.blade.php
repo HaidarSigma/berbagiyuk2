@@ -7,8 +7,8 @@
   @endif
   <form method="POST" action="/lupa/baru" class="space-y-3">@csrf
     @if ($tujuan === 'pin')
-      <input type="password" name="pin" inputmode="numeric" maxlength="6" placeholder="PIN baru (6 angka)" class="w-full border rounded-lg px-3 py-2 tracking-widest" required>
-      <input type="password" name="pin_confirmation" inputmode="numeric" maxlength="6" placeholder="Ulangi PIN baru" class="w-full border rounded-lg px-3 py-2 tracking-widest" required>
+      <x-pin-input name="pin" label="PIN baru (6 angka)" :autofocus="true" />
+      <x-pin-input name="pin_confirmation" label="Ulangi PIN baru" />
     @else
       <input type="password" name="password" placeholder="Password baru (min. 12 karakter)" class="w-full border rounded-lg px-3 py-2" required>
     @include('partials.syarat-password')

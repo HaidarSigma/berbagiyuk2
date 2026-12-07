@@ -392,6 +392,13 @@ html.dark body.petugas-panel {
   height: var(--bar-height);
   min-height: 2px;
   border-radius: .4rem .4rem 0 0;
+  transform-origin: bottom center;
+  animation: panelBatangTumbuh 480ms cubic-bezier(.2, .8, .25, 1) both;
+}
+
+@keyframes panelBatangTumbuh {
+  from { opacity: .35; transform: scaleY(0); }
+  to { opacity: 1; transform: scaleY(1); }
 }
 
 .panel-chart-legend-dot {

@@ -314,9 +314,9 @@
       @if ($ok('pin')) <div class="bg-green-50 text-green-800 text-sm rounded-lg p-3">{{ $ok('pin') }}</div> @endif
       @foreach ($errors->pin->all() as $e) <p class="text-sm text-red-600">{{ $e }}</p> @endforeach
 
-      <input type="password" name="pin_lama" inputmode="numeric" maxlength="6" placeholder="PIN lama" class="w-full border rounded-lg px-3 py-2 tracking-widest" required>
-      <input type="password" name="pin" inputmode="numeric" maxlength="6" placeholder="PIN baru (6 angka)" class="w-full border rounded-lg px-3 py-2 tracking-widest" required>
-      <input type="password" name="pin_confirmation" inputmode="numeric" maxlength="6" placeholder="Ulangi PIN baru" class="w-full border rounded-lg px-3 py-2 tracking-widest" required>
+      <x-pin-input name="pin_lama" label="PIN lama" />
+      <x-pin-input name="pin" label="PIN baru (6 angka)" />
+      <x-pin-input name="pin_confirmation" label="Ulangi PIN baru" />
 
       <button class="bg-green-800 text-white rounded-lg px-5 py-2 text-sm font-semibold hover:bg-green-900">Ganti PIN</button>
     </form>
@@ -367,7 +367,7 @@
           @foreach ($errors->hapus->all() as $e) <p class="text-sm text-red-600">{{ $e }}</p> @endforeach
 
           <input type="password" name="password_hapus" placeholder="Password" class="w-full border rounded-lg px-3 py-2" required>
-          <input type="password" name="pin_hapus" inputmode="numeric" maxlength="6" placeholder="PIN" class="w-full border rounded-lg px-3 py-2 tracking-widest" required>
+          <x-pin-input name="pin_hapus" label="PIN 6 angka" />
           <input name="konfirmasi" placeholder="Ketik HAPUS untuk konfirmasi" class="w-full border rounded-lg px-3 py-2" autocomplete="off" required>
 
           <button class="bg-red-600 text-white rounded-lg px-5 py-2 text-sm font-semibold hover:bg-red-700 disabled:bg-gray-300" @disabled($halangan)>Hapus Akun Saya</button>

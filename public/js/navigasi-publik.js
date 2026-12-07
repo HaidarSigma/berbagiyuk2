@@ -4,6 +4,36 @@
   const halamanPublik = new Set(['/', '/cari', '/tentang']);
   let permintaanAktif = 0;
 
+  const buatBilahProgres = () => {
+    let bilah = document.querySelector('.by-nav-progress');
+    if (!bilah) {
+      bilah = document.createElement('div');
+      bilah.className = 'by-nav-progress';
+      bilah.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(bilah);
+    }
+    return bilah;
+  };
+
+  const mulaiProgres = () => {
+    const bilah = buatBilahProgres();
+    bilah.classList.add('is-active');
+    bilah.style.transform = 'scaleX(0.28)';
+    requestAnimationFrame(() => {
+      if (bilah.classList.contains('is-active')) bilah.style.transform = 'scaleX(0.78)';
+    });
+  };
+
+  const akhiriProgres = () => {
+    const bilah = document.querySelector('.by-nav-progress');
+    if (!bilah) return;
+    bilah.style.transform = 'scaleX(1)';
+    window.setTimeout(() => {
+      bilah.classList.remove('is-active');
+      bilah.style.transform = 'scaleX(0)';
+    }, 220);
+  };
+
   const urlBisaDinavigasi = url =>
     url.origin === window.location.origin && halamanPublik.has(url.pathname);
 
@@ -49,6 +79,7 @@
 
   const bukaHalaman = async (url, simpanRiwayat = true) => {
     const idPermintaan = ++permintaanAktif;
+    mulaiProgres();
     try {
       const response = await fetch(url.href, {
         credentials: 'same-origin',
@@ -61,8 +92,11 @@
       if (idPermintaan !== permintaanAktif) return;
       if (!urlBisaDinavigasi(urlTujuan) || !tampilkanHalaman(dokumen, url, simpanRiwayat)) {
         window.location.assign(url.href);
+        return;
       }
+      akhiriProgres();
     } catch {
+      akhiriProgres();
       if (idPermintaan === permintaanAktif) window.location.assign(url.href);
     }
   };

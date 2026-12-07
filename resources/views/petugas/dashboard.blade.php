@@ -33,7 +33,7 @@
       <a href="{{ $url }}" class="panel-card panel-card-padding group rounded-2xl bg-white transition hover:-translate-y-0.5 hover:shadow-md">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
-            <div class="panel-stat-number">{{ number_format($angka) }}</div>
+            <div data-count-up="{{ $angka }}" class="panel-stat-number">{{ number_format($angka) }}</div>
             <div class="panel-stat-label">{{ $label }}</div>
           </div>
           <div class="panel-stat-icon flex shrink-0 items-center justify-center rounded-xl {{ $warna }}"><x-ikon :nama="$ic" class="h-5 w-5" /></div>

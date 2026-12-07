@@ -78,9 +78,9 @@
     <div class="absolute -top-10 -right-16 w-72 h-72 rounded-full bg-green-200/60"></div>
     <div class="absolute -bottom-24 right-32 w-64 h-64 rounded-full bg-green-200/60"></div>
     <div class="hidden md:flex absolute top-10 right-10 items-start gap-3">
-      <div class="w-28 h-28 bg-white rounded-2xl shadow-lg flex items-center justify-center text-green-700 -rotate-6"><x-ikon nama="pakaian" class="w-12 h-12" /></div>
-      <div class="w-28 h-28 bg-white rounded-2xl shadow-lg flex items-center justify-center text-green-700 mt-5"><x-ikon nama="paket" class="w-12 h-12" /></div>
-      <div class="w-28 h-28 bg-white rounded-2xl shadow-lg flex items-center justify-center text-green-700 rotate-6"><x-ikon nama="buku" class="w-12 h-12" /></div>
+      <div class="by-hero-float w-28 h-28 bg-white rounded-2xl shadow-lg flex items-center justify-center text-green-700 -rotate-6"><x-ikon nama="pakaian" class="w-12 h-12" /></div>
+      <div class="by-hero-float by-hero-float-delay w-28 h-28 bg-white rounded-2xl shadow-lg flex items-center justify-center text-green-700 mt-5"><x-ikon nama="paket" class="w-12 h-12" /></div>
+      <div class="by-hero-float w-28 h-28 bg-white rounded-2xl shadow-lg flex items-center justify-center text-green-700 rotate-6"><x-ikon nama="buku" class="w-12 h-12" /></div>
     </div>
     <div class="hidden md:block absolute bottom-10 right-12 text-right text-2xl text-green-800 -rotate-6" style="font-family: 'Segoe Script', 'Comic Sans MS', cursive;">
       Sedikit berbagi,<br>banyak kebahagiaan
@@ -88,7 +88,7 @@
   @endif
 
   {{-- Teks hero: tetap diam --}}
-  <div class="relative z-10 px-6 py-12 md:px-14 md:py-20 md:max-w-[52%] space-y-5">
+  <div class="by-hero-masuk relative z-10 px-6 py-12 md:px-14 md:py-20 md:max-w-[52%] space-y-5">
     <span class="inline-flex items-center gap-1.5 bg-white text-green-800 text-xs font-semibold px-3 py-1 rounded-full shadow-sm"><x-ikon nama="tunas" class="w-3.5 h-3.5" /> Berbagi barang, tanpa biaya</span>
     <h1 class="text-4xl md:text-5xl font-extrabold leading-tight text-gray-900">Barang tak terpakai, <span class="text-green-700">manfaat bagi sesama.</span></h1>
     <p class="text-gray-600 max-w-md">Temukan barang gratis atau bagikan barang layak pakai kepada orang yang membutuhkan.</p>

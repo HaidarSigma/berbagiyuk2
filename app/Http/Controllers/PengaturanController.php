@@ -15,15 +15,45 @@ use Illuminate\Support\Facades\DB;
 use App\Support\Wilayah;
 use App\Support\Gambar;
 use Illuminate\Validation\Rule;
+use App\Support\Perangkat;
+use Carbon\Carbon;
 
 class PengaturanController extends Controller
 {
-    public function index()
+    private const ALASAN = [
+    'umum'      => 'Memakai perangkat umum atau pinjaman',
+    'hilang'    => 'Perangkat hilang atau dicuri',
+    'dicurigai' => 'Curiga akun dipakai orang lain',
+    'ganti'     => 'Berganti perangkat',
+    'lainnya'   => 'Alasan lain',
+];
+
+private function sesiAktif(Request $r): array
+{
+    $batas = now()->subMinutes((int) config('session.lifetime'))->timestamp;
+
+    return DB::table('sessions')
+        ->where('user_id', $r->user()->id)
+        ->where('last_activity', '>=', $batas)
+        ->orderByDesc('last_activity')
+        ->get(['id', 'ip_address', 'user_agent', 'last_activity'])
+        ->map(fn ($s) => [
+            'ref'       => hash_hmac('sha256', $s->id, config('app.key')),   // ID sesi asli tidak pernah dikirim ke browser
+            'ini'       => $s->id === $r->session()->getId(),
+            'perangkat' => Perangkat::label($s->user_agent),
+            'seluler'   => Perangkat::seluler($s->user_agent),
+            'ip'        => $s->ip_address,
+            'terakhir'  => Carbon::createFromTimestamp($s->last_activity),
+        ])->all();
+}
+    public function index(Request $r)
     {
         $u = auth()->user();
         $alamatJalan = $u->alamat;
         $kecamatan = $u->kecamatan;
         $desaKelurahan = $u->desa_kelurahan;
+        $sesiAktif  = $this->sesiAktif($r);
+        $alasanSesi = self::ALASAN;
 
         if (in_array($u->role, ['donatur', 'penerima'])) {
             if (! $kecamatan && preg_match('/, Kecamatan ([^,]+), Kabupaten Boyolali, Jawa Tengah$/u', (string) $alamatJalan, $cocok)) {
@@ -35,7 +65,7 @@ class PengaturanController extends Controller
             $alamatJalan = preg_replace('/, (?:Desa\/Kelurahan [^,]+, )?Kecamatan [^,]+, Kabupaten Boyolali, Jawa Tengah$/u', '', (string) $alamatJalan);
         }
 
-        return view('pengaturan', compact('u', 'kecamatan', 'desaKelurahan', 'alamatJalan'));
+        return view('pengaturan', compact('u', 'kecamatan', 'desaKelurahan', 'alamatJalan', 'sesiAktif', 'alasanSesi'));
     }
 
     public function profil(Request $r)
@@ -205,6 +235,7 @@ $fotoVerifikasi = $u->foto_verifikasi;
     $email   = $u->email;
 
     DB::transaction(function () use ($u, $email) {
+        DB::table('sessions')->where('user_id', $u->id)->delete();
         $u->tokens()->delete();
         DB::table('password_reset_tokens')->where('email', $email)->delete();
         ResetKode::where('email', $email)->delete();
@@ -234,9 +265,33 @@ $fotoVerifikasi = $u->foto_verifikasi;
 
 public function keluarSemua(Request $r)
 {
-    $r->user()->putusSesi(true);
-    \App\Models\LogAktivitas::catat('sesi_lain_diputus');
+    $r->validate(['alasan' => 'nullable|in:'.implode(',', array_keys(self::ALASAN))]);
 
-    return back()->with('status', 'Semua perangkat lain sudah dikeluarkan dari akunmu.');
+    $u = $r->user();
+    $u->putusSesi(true);
+    DB::table('sessions')->where('user_id', $u->id)->where('id', '!=', $r->session()->getId())->delete();
+    LogAktivitas::catat('sesi_lain_diputus', $r->alasan ? self::ALASAN[$r->alasan] : null);
+
+    $pesan = 'Semua perangkat lain sudah dikeluarkan dari akunmu.';
+    if (in_array($r->alasan, ['hilang', 'dicurigai'], true)) {
+        $pesan .= ' Sebaiknya segera ganti password dan PIN.';
+    }
+
+    return back()->with('status', $pesan)->with('bagian', 'sesi');
+}
+
+public function keluarkanSesi(Request $r, string $ref)
+{
+    $u = $r->user();
+
+    $target = DB::table('sessions')->where('user_id', $u->id)->get(['id', 'user_agent'])
+        ->first(fn ($s) => hash_equals(hash_hmac('sha256', $s->id, config('app.key')), $ref));
+
+    abort_if(! $target || $target->id === $r->session()->getId(), 404);
+
+    DB::table('sessions')->where('id', $target->id)->where('user_id', $u->id)->delete();
+    LogAktivitas::catat('sesi_dikeluarkan', Perangkat::label($target->user_agent));
+
+    return back()->with('status', 'Perangkat itu sudah dikeluarkan dari akunmu.')->with('bagian', 'sesi');
 }
 }

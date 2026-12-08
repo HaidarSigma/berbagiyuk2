@@ -90,7 +90,7 @@ public function putusSesi(bool $pertahankanSesiIni = false): void
 
     if ($pertahankanSesiIni) {
         session(['sesi_versi' => (int) $this->sesi_versi]);
-        session()->regenerate();
+        session()->regenerate(true);
     }
 }
 }

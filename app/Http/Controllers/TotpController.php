@@ -155,7 +155,7 @@ class TotpController extends Controller
             $u->save();
 
             $r->session()->put('totp_ok', true);
-            $r->session()->regenerate();
+            $r->session()->regenerate(true);
             LogAktivitas::catat($pakaiPulih ? 'totp_pulih_dipakai' : 'totp_berhasil');
 
             $pesan = $pakaiPulih

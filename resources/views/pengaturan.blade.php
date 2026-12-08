@@ -335,8 +335,7 @@
       </div>
     @endif
 
-    <form method="POST" action="/pengaturan/keluar-semua" class="bg-white rounded-2xl shadow-sm p-6 space-y-3"
-          data-konfirmasi="Keluar dari semua perangkat lain?">
+    @include('partials.keamanan-sesi')      data-konfirmasi="Keluar dari semua perangkat lain?">
       @csrf
       <h2 class="font-extrabold">Keamanan Sesi</h2>
       @if (session('status') === 'Semua perangkat lain sudah dikeluarkan dari akunmu.')

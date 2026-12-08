@@ -35,6 +35,24 @@ class PinController extends Controller
 
         LogAktivitas::catat('login_berhasil', null, $u->id);
 
+        if (\App\Support\Perangkat::catatLogin($u, request())) {
+    $label = \App\Support\Perangkat::label(request()->userAgent());
+    $ip    = request()->ip();
+    $email = $u->email;
+
+    // Dikirim setelah respons selesai supaya login tidak tertahan bila SMTP lambat
+    dispatch(function () use ($email, $label, $ip) {
+        try {
+            \Illuminate\Support\Facades\Mail::raw(
+                "Ada login baru ke akun BerbagiYuk-mu.\n\nPerangkat: {$label}\nAlamat IP: {$ip}\nWaktu: ".now()->format('d M Y H:i')
+                ."\n\nKalau ini kamu, abaikan pesan ini. Kalau bukan, buka Pengaturan lalu Keamanan Sesi, keluarkan perangkat itu, dan segera ganti password dan PIN.",
+                fn ($m) => $m->to($email)->subject('Login baru ke akun BerbagiYuk')
+            );
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    })->afterResponse();
+}
         session()->put('selamat', [
             'judul' => $baru ? "Selamat datang di BerbagiYuk, {$nama}!" : "Selamat {$waktu}, {$nama}!",
             'info'  => $info,

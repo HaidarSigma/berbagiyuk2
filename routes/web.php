@@ -134,6 +134,8 @@ Route::middleware(['auth', 'verified', 'pin', 'password.baru', 'totp'])->group(f
     Route::get('/barang-saya/{barang}/label', [DonaturBarangController::class, 'label']);
     Route::get('/donasi/{donasi}/label', [DonaturBarangController::class, 'labelDonasi']);
     Route::get('/media/video/{media}', [MediaController::class, 'video']);
+    Route::post('/pengaturan/sesi/{ref}/keluarkan', [PengaturanController::class, 'keluarkanSesi'])
+    ->where('ref', '[a-f0-9]{64}')->middleware('throttle:10,1,keluarkan-sesi');
 
     // Notifikasi status
     Route::post('/laporan-masalah', [LaporanMasalahController::class, 'store'])->middleware('throttle:5,1,laporan-masalah');

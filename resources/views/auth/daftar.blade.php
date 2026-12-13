@@ -257,7 +257,7 @@
     tombolVerifikasiNikDemo.disabled = true;
     statusNikDemo.textContent = 'Memeriksa data demo...';
     try {
-      const respons = await fetch('{{ route('daftar.verifikasi-nik-demo') }}?nik=' + encodeURIComponent(inputNikDemo.value), {
+      const respons = await fetch('{{ route('daftar.verifikasi-nik-demo', [], false) }}?nik=' + encodeURIComponent(inputNikDemo.value), {
         headers: { 'Accept': 'application/json' },
         credentials: 'same-origin',
       });

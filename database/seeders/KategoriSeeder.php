@@ -13,7 +13,7 @@ class KategoriSeeder extends Seeder
 public function run(): void
 {
     foreach (['Pakaian','Buku & Alat Tulis','Furnitur','Perlengkapan Rumah','Perlengkapan Sekolah','Elektronik','Makanan & Minuman','Lainnya'] as $nama) {
-        \App\Models\Kategori::create(['nama' => $nama]);
+        \App\Models\Kategori::firstOrCreate(['nama' => $nama]);
     }
 }
 }

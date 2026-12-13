@@ -35,7 +35,6 @@ class SecurityHeaders
             "connect-src 'self'",
             "object-src 'none'",
             "base-uri 'self'",
-            "form-action 'self' https:",
             "frame-ancestors 'none'",
             'report-uri /csp-laporan',
         ];

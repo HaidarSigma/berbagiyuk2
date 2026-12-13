@@ -12,7 +12,10 @@ class TrustProxies extends Middleware
      *
      * @var array<int, string>|string|null
      */
-    protected $proxies;
+    // Railway and Wasmer terminate HTTPS at their proxy and forward the
+    // original scheme in X-Forwarded-Proto. Trust that proxy information so
+    // Laravel generates HTTPS form actions and redirects in production.
+    protected $proxies = '*';
 
     /**
      * The headers that should be used to detect proxies.

@@ -7,9 +7,7 @@ use App\Models\DemoNik;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use App\Support\TanggalLahirNIK;
@@ -146,50 +144,6 @@ class AuthController extends Controller
     private function kirimEmailVerifikasi(User $user, bool $baruTerdaftar = false): bool
     {
         try {
-            $apiKeyResend = config('services.resend.key');
-
-            if ($apiKeyResend) {
-                $pengirim = config('mail.from.address');
-                $namaPengirim = config('mail.from.name', 'BerbagiYuk');
-
-                if (! $pengirim || ! $namaPengirim) {
-                    throw new \RuntimeException('Alamat pengirim email belum dikonfigurasi.');
-                }
-
-                $urlVerifikasi = URL::temporarySignedRoute(
-                    'verification.verify',
-                    now()->addMinutes((int) config('auth.verification.expire', 60)),
-                    [
-                        'id' => $user->getKey(),
-                        'hash' => sha1($user->getEmailForVerification()),
-                    ]
-                );
-
-                $namaAman = e($user->name);
-                $urlAman = e($urlVerifikasi);
-                $response = Http::withToken($apiKeyResend)
-                    ->acceptJson()
-                    ->post('https://api.resend.com/emails', [
-                        'from' => "{$namaPengirim} <{$pengirim}>",
-                        'to' => [$user->getEmailForVerification()],
-                        'subject' => 'Verifikasi email BerbagiYuk',
-                        'text' => "Halo {$user->name},\n\nKlik tautan berikut untuk memverifikasi email akun BerbagiYuk kamu:\n{$urlVerifikasi}\n\nTautan ini berlaku selama ".config('auth.verification.expire', 60).' menit. Jika kamu tidak membuat akun, abaikan email ini.',
-                        'html' => "<p>Halo {$namaAman},</p><p>Terima kasih sudah mendaftar di BerbagiYuk. Klik tombol berikut untuk memverifikasi alamat emailmu:</p><p><a href=\"{$urlAman}\">Verifikasi Email</a></p><p>Tautan ini berlaku selama ".(int) config('auth.verification.expire', 60).' menit. Jika kamu tidak membuat akun, abaikan email ini.</p>',
-                    ]);
-
-                if (! $response->successful()) {
-                    Log::warning('Resend menolak email verifikasi.', [
-                        'user_id' => $user->id,
-                        'status' => $response->status(),
-                        'response' => $response->json(),
-                    ]);
-
-                    return false;
-                }
-
-                return true;
-            }
-
             if ($baruTerdaftar) {
                 event(new Registered($user));
             } else {

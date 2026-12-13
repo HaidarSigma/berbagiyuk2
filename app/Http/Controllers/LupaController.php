@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Support\Totp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 
 class LupaController extends Controller
@@ -49,28 +48,7 @@ class LupaController extends Controller
         try {
             $subjek = 'Kode reset '.$data['tujuan'].' BerbagiYuk';
             $isi = "Kode untuk mengatur ulang {$data['tujuan']} akun BerbagiYuk kamu: {$kode}\n\nBerlaku 10 menit dan hanya bisa dipakai sekali. Jangan bagikan kode ini kepada siapa pun. Jika bukan kamu yang meminta, abaikan email ini.";
-            $apiKeyResend = config('services.resend.key');
-
-            if ($apiKeyResend) {
-                $pengirim = config('mail.from.address');
-                $namaPengirim = config('mail.from.name', 'BerbagiYuk');
-
-                if (! $pengirim || ! $namaPengirim) {
-                    throw new \RuntimeException('Alamat pengirim email belum dikonfigurasi.');
-                }
-
-                Http::withToken($apiKeyResend)
-                    ->acceptJson()
-                    ->post('https://api.resend.com/emails', [
-                        'from' => "{$namaPengirim} <{$pengirim}>",
-                        'to' => [$user->email],
-                        'subject' => $subjek,
-                        'text' => $isi,
-                    ])
-                    ->throw();
-            } else {
-                Mail::raw($isi, fn ($m) => $m->to($user->email)->subject($subjek));
-            }
+            Mail::raw($isi, fn ($m) => $m->to($user->email)->subject($subjek));
         } catch (\Throwable $e) {
             report($e);
             ResetKode::where('email', $user->email)->where('tujuan', $data['tujuan'])->whereNull('dipakai_at')->delete();

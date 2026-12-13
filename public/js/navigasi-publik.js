@@ -551,6 +551,47 @@
     return document.querySelector('body > .max-w-3xl, body > form.max-w-2xl, body > form.max-w-xl, main');
   };
 
+  const posisikanElemenPil = (rail, el, target, animasi = true) => {
+    if (!rail || !el) return;
+    if (!target || target.offsetWidth === 0) {
+      el.style.opacity = '0';
+      return;
+    }
+    if (!animasi || gerakDikurangi()) el.classList.add('tanpa-transisi');
+    el.style.width = `${target.offsetWidth}px`;
+    el.style.transform = `translateX(${target.offsetLeft}px)`;
+    el.style.opacity = '1';
+    if (!animasi || gerakDikurangi()) {
+      void el.offsetWidth;
+      el.classList.remove('tanpa-transisi');
+    }
+  };
+
+  const pasangIndikatorNavbar = (akar = document, animasi = false) => {
+    const rail = akar.querySelector('.by-nav-rail');
+    if (!rail) return;
+
+    const indikator = rail.querySelector('.by-nav-indikator');
+    const hover = rail.querySelector('.by-nav-hover');
+    const aktif = rail.querySelector('.by-nav-link.is-active');
+
+    rail.classList.add('has-indikator', 'has-hover');
+    posisikanElemenPil(rail, indikator, aktif, animasi);
+
+    if (!rail.dataset.indikatorAktif) {
+      rail.dataset.indikatorAktif = '1';
+      rail.addEventListener('mouseover', e => {
+        if (!(e.target instanceof Element)) return;
+        const link = e.target.closest('.by-nav-link');
+        if (!link || !rail.contains(link)) return;
+        posisikanElemenPil(rail, hover, link, hover && hover.style.opacity === '1');
+      });
+      rail.addEventListener('mouseleave', () => {
+        if (hover) hover.style.opacity = '0';
+      });
+    }
+  };
+
   const perbaruiNavAktif = url => {
     if (document.body.classList.contains('site-publik')) {
       document.querySelectorAll('.site-publik > nav .by-nav-link, .site-publik > nav .by-mobile-pill').forEach(a => {
@@ -560,6 +601,9 @@
           : url.pathname === linkUrl.pathname || url.pathname.startsWith(linkUrl.pathname + '/');
         a.classList.toggle('is-active', cocok);
       });
+      pasangIndikatorNavbar(document, true);
+      const pillMobile = document.querySelector('.site-publik > nav .by-mobile-pill.is-active');
+      pillMobile?.scrollIntoView({ behavior: gerakDikurangi() ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
     } else if (document.body.classList.contains('admin-panel')) {
       document.querySelectorAll('.panel-sidebar nav a[href]').forEach(a => {
         const linkUrl = new URL(a.href, window.location.href);
@@ -694,6 +738,7 @@
     navLama.replaceWith(navBaru);
     mainLama.replaceWith(mainBaru);
     document.title = dokumen.title || 'BerbagiYuk';
+    pasangIndikatorNavbar(navBaru, false);
 
     if (simpanRiwayat) history.pushState({ navigasiPublik: true }, '', url.href);
     window.scrollTo(0, 0);
@@ -785,6 +830,11 @@
       if (cadanganKonten.className !== null) document.body.className = cadanganKonten.className;
       cadanganKonten.wadah.innerHTML = cadanganKonten.html;
       cadanganKonten = null;
+      pasangIndikatorNavbar(document, false);
     }
   });
+
+  pasangIndikatorNavbar(document, false);
+  window.addEventListener('resize', () => pasangIndikatorNavbar(document, false));
+  document.fonts?.ready?.then(() => pasangIndikatorNavbar(document, false));
 })();

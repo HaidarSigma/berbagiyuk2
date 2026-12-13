@@ -20,6 +20,8 @@
     </a>
 
     <div class="by-nav-rail hidden lg:flex items-center text-sm whitespace-nowrap">
+      <span class="by-nav-hover" aria-hidden="true"></span>
+      <span class="by-nav-indikator" aria-hidden="true"></span>
       <a href="{{ $urlBeranda }}" class="by-nav-link {{ $diBeranda ? 'is-active' : '' }}">Beranda</a>
       <a href="/cari" class="by-nav-link {{ $diCari ? 'is-active' : '' }}">Cari Barang</a>
       @if (! auth()->check() || auth()->user()->role === 'donatur')

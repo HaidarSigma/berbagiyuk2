@@ -93,7 +93,7 @@ nav a, aside a {
   position: relative;
 }
 
-.site-publik > main > :not(.bantuan-page):nth-child(-n+6),
+.site-publik > main > :not(.bantuan-page):not([aria-busy="true"]):nth-child(-n+6),
 .admin-panel main > :nth-child(-n+6),
 .petugas-panel main > :nth-child(-n+6),
 body > .max-w-3xl > :nth-child(-n+6),
@@ -260,44 +260,119 @@ input:focus, select:focus, textarea:focus {
   to { transform: scale(4); opacity: 0; }
 }
 
-/* Garis progres tipis saat berpindah halaman publik */
-.by-nav-progress {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2.5px;
-  z-index: 90;
+/* Skeleton screen monokrom dengan kilau cahaya bergerak */
+.by-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: #e5e7eb;
+  border-radius: .75rem;
+}
+
+.by-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   pointer-events: none;
-  transform-origin: left center;
-  transform: scaleX(0);
-  opacity: 0;
-  background: linear-gradient(90deg, #16a34a, #0d9488, #22c55e);
-  transition: transform 260ms cubic-bezier(.2, .8, .2, 1), opacity 200ms ease;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, .65) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: kartuShimmer 1.35s ease-in-out infinite;
 }
 
-.by-nav-progress.is-active {
-  opacity: 1;
+.by-skeleton-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 1.15rem;
+  overflow: hidden;
 }
 
-/* Shimmer halus di latar area foto kartu barang sebelum gambar selesai dimuat */
+.by-sk-hero { height: 18rem; border-radius: 1.75rem; }
+.by-sk-banner { height: 9.5rem; border-radius: 1.5rem; }
+.by-sk-banner-sm { height: 6.5rem; border-radius: 1.25rem; }
+.by-sk-filter { height: 3.5rem; border-radius: 1rem; }
+.by-sk-tile { height: 5.75rem; border-radius: 1.1rem; }
+.by-sk-img { height: 9rem; border-radius: 0; }
+.by-sk-img-lg { height: 18rem; border-radius: 0; }
+.by-sk-title { height: 1.2rem; width: 12rem; border-radius: 9999px; }
+.by-sk-heading { height: 1.65rem; width: 14rem; border-radius: 9999px; }
+.by-sk-pill { height: 2rem; width: 6.5rem; border-radius: 9999px; }
+.by-sk-btn { height: 2.5rem; width: 8rem; border-radius: .75rem; }
+.by-sk-line { height: .75rem; width: 100%; border-radius: 9999px; }
+.by-sk-line-md { height: .75rem; width: 78%; border-radius: 9999px; }
+.by-sk-line-sm { height: .7rem; width: 52%; border-radius: 9999px; }
+.by-sk-avatar { width: 3rem; height: 3rem; border-radius: 9999px; flex: none; }
+.by-sk-icon { width: 2.5rem; height: 2.5rem; border-radius: .75rem; flex: none; }
+.by-sk-stat { height: 6.25rem; border-radius: 1rem; }
+.by-sk-chart { height: 14rem; border-radius: 1rem; }
+.by-sk-row { height: 4.5rem; border-radius: .95rem; }
+.by-sk-side { height: 6.5rem; border-radius: .95rem; }
+.by-sk-media { height: 10rem; border-radius: .95rem; }
+.by-sk-input { height: 2.65rem; border-radius: .75rem; }
+
+/* Full-page skeleton saat berpindah lintas layout (mis. Admin -> Lihat Situs) */
+.by-sk-shell-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(255, 255, 255, .92);
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.by-sk-shell-sidebar {
+  width: 15rem;
+  min-height: 100vh;
+  background: #e5e7eb;
+  padding: 1rem;
+  flex-shrink: 0;
+}
+
+html.dark .by-sk-shell-nav {
+  background: rgba(15, 23, 42, .92);
+  border-bottom-color: #1f2d45;
+}
+
+html.dark .by-sk-shell-sidebar {
+  background: #111a2c;
+}
+
+html.dark .by-skeleton {
+  background-color: #1e293b;
+}
+
+html.dark .by-skeleton::after {
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, .09) 50%, transparent 80%);
+}
+
+html.dark .by-skeleton-card {
+  background: #111a2c;
+  border-color: #263249;
+}
+
+/* Shimmer monokrom di area foto kartu barang sebelum gambar selesai dimuat */
 .foto-kartu-wadah {
   isolation: isolate;
+}
+
+.foto-kartu-wadah.sedang-memuat {
+  background-color: #e5e7eb !important;
+}
+
+html.dark .foto-kartu-wadah.sedang-memuat {
+  background-color: #1e293b !important;
 }
 
 .foto-kartu-wadah.sedang-memuat::after {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: 15;
   pointer-events: none;
-  background: linear-gradient(105deg, transparent 25%, rgba(255, 255, 255, .38) 50%, transparent 75%);
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, .65) 50%, transparent 80%);
   transform: translateX(-100%);
-  animation: kartuShimmer 1.3s ease-in-out infinite;
+  animation: kartuShimmer 1.35s ease-in-out infinite;
 }
 
 html.dark .foto-kartu-wadah.sedang-memuat::after {
-  background: linear-gradient(105deg, transparent 25%, rgba(255, 255, 255, .10) 50%, transparent 75%);
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, .09) 50%, transparent 80%);
 }
 
 @keyframes kartuShimmer {

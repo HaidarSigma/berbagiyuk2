@@ -335,15 +335,9 @@
       </div>
     @endif
 
-    @include('partials.keamanan-sesi')      data-konfirmasi="Keluar dari semua perangkat lain?">
-      @csrf
-      <h2 class="font-extrabold">Keamanan Sesi</h2>
-      @if (session('status') === 'Semua perangkat lain sudah dikeluarkan dari akunmu.')
-        <div class="bg-green-50 text-green-800 text-sm rounded-lg p-3">{{ session('status') }}</div>
-      @endif
-      <p class="text-sm text-gray-600">Hentikan akses dari perangkat lain yang masih masuk ke akunmu. Sesi pada perangkat ini tetap aktif.</p>
-      <button class="bg-green-800 text-white rounded-lg px-5 py-2 text-sm font-semibold hover:bg-green-900">Keluar dari Semua Perangkat Lain</button>
-    </form>
+    @include('partials.keamanan-sesi')
+
+    {{-- Hapus akun --}}
 
     @if (in_array($u->role, ['donatur', 'penerima']))
       @php $halangan = $u->penghalangHapusAkun(); @endphp

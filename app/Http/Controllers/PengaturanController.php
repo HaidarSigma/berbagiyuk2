@@ -46,6 +46,35 @@ private function sesiAktif(Request $r): array
             'terakhir'  => Carbon::createFromTimestamp($s->last_activity),
         ])->all();
 }
+// Mengembalikan pesan kesalahan, atau null bila PIN benar. Ikut menghitung batas salah PIN dan penguncian.
+private function periksaPin(Request $r): ?string
+{
+    $u = $r->user();
+
+    if ($u->pin_terkunci_sampai && now()->lt($u->pin_terkunci_sampai)) {
+        LogAktivitas::catat('pin_terkunci', 'Percobaan saat terkunci (keamanan sesi)');
+        return 'PIN sedang terkunci karena terlalu banyak salah. Coba lagi nanti.';
+    }
+
+    if (Hash::check((string) $r->pin, (string) $u->pin)) {
+        $u->forceFill(['pin_percobaan' => 0, 'pin_terkunci_sampai' => null])->save();
+        return null;
+    }
+
+    $u->pin_percobaan++;
+    $terkunci = $u->pin_percobaan >= PinController::BATAS_SALAH;
+    if ($terkunci) {
+        $u->pin_percobaan = 0;
+        $u->pin_terkunci_sampai = now()->addMinutes(PinController::MENIT_KUNCI);
+    }
+    $u->save();
+
+    LogAktivitas::catat($terkunci ? 'pin_terkunci' : 'pin_salah', 'Keamanan sesi');
+
+    return $terkunci
+        ? 'PIN salah terlalu sering. PIN dikunci '.PinController::MENIT_KUNCI.' menit.'
+        : 'PIN salah. Sisa percobaan: '.(PinController::BATAS_SALAH - $u->pin_percobaan).'.';
+}
     public function index(Request $r)
     {
         $u = auth()->user();
@@ -265,33 +294,59 @@ $fotoVerifikasi = $u->foto_verifikasi;
 
 public function keluarSemua(Request $r)
 {
-    $r->validate(['alasan' => 'nullable|in:'.implode(',', array_keys(self::ALASAN))]);
+    $r->validateWithBag('sesi', ['pin' => 'required|digits:6'], [
+        'pin.required' => 'Masukkan PIN untuk melanjutkan.',
+        'pin.digits'   => 'PIN terdiri dari 6 angka.',
+    ]);
 
-    $u = $r->user();
-    $u->putusSesi(true);
-    DB::table('sessions')->where('user_id', $u->id)->where('id', '!=', $r->session()->getId())->delete();
-    LogAktivitas::catat('sesi_lain_diputus', $r->alasan ? self::ALASAN[$r->alasan] : null);
-
-    $pesan = 'Semua perangkat lain sudah dikeluarkan dari akunmu.';
-    if (in_array($r->alasan, ['hilang', 'dicurigai'], true)) {
-        $pesan .= ' Sebaiknya segera ganti password dan PIN.';
+    if ($salah = $this->periksaPin($r)) {
+        return back()->withErrors(['pin' => $salah], 'sesi')->with('bagian', 'sesi');
     }
 
-    return back()->with('status', $pesan)->with('bagian', 'sesi');
+    return $this->akhiriSesiDanWajibResetKredensial($r, 'sesi_lain_diputus');
 }
 
 public function keluarkanSesi(Request $r, string $ref)
 {
-    $u = $r->user();
+    $r->validateWithBag('sesi', ['pin' => 'required|digits:6'], [
+        'pin.required' => 'Masukkan PIN untuk melanjutkan.',
+        'pin.digits'   => 'PIN terdiri dari 6 angka.',
+    ]);
 
+    if ($salah = $this->periksaPin($r)) {
+        return back()->withErrors(['pin' => $salah], 'sesi')->with('bagian', 'sesi');
+    }
+
+    $u = $r->user();
     $target = DB::table('sessions')->where('user_id', $u->id)->get(['id', 'user_agent'])
         ->first(fn ($s) => hash_equals(hash_hmac('sha256', $s->id, config('app.key')), $ref));
 
     abort_if(! $target || $target->id === $r->session()->getId(), 404);
+    return $this->akhiriSesiDanWajibResetKredensial(
+        $r,
+        'sesi_dikeluarkan',
+        Perangkat::label($target->user_agent)
+    );
+}
 
-    DB::table('sessions')->where('id', $target->id)->where('user_id', $u->id)->delete();
-    LogAktivitas::catat('sesi_dikeluarkan', Perangkat::label($target->user_agent));
+private function akhiriSesiDanWajibResetKredensial(Request $r, string $aksi, ?string $detail = null)
+{
+    $u = $r->user();
+    $u->forceFill([
+        'pin' => null,
+        'wajib_ganti_password' => true,
+        'remember_token' => \Illuminate\Support\Str::random(60),
+    ])->save();
+    $u->putusSesi(true);
 
-    return back()->with('status', 'Perangkat itu sudah dikeluarkan dari akunmu.')->with('bagian', 'sesi');
+    LogAktivitas::catat($aksi, $detail);
+    DB::table('sessions')->where('user_id', $u->id)
+        ->where('id', '!=', $r->session()->getId())
+        ->delete();
+
+    return redirect('/pin/buat')->with(
+        'status',
+        'Perangkat lain sudah dikeluarkan. Buat PIN baru, lalu ganti password untuk mengamankan akunmu.'
+    );
 }
 }

@@ -388,6 +388,10 @@ if (notifikasiLink) {
         credentials: 'same-origin',
         headers: { Accept: 'application/json' },
       });
+      if (response.redirected && new URL(response.url, window.location.href).pathname === '/masuk') {
+        window.location.assign('/masuk');
+        return;
+      }
       if (!response.ok) throw new Error(`Notifikasi gagal dimuat (${response.status}).`);
 
       const data = await response.json();
@@ -469,7 +473,7 @@ const pasangAnimasiPlaceholder = akar => {
     let timer;
 
     const hapusHuruf = () => {
-      if (input.value || document.activeElement === input) return;
+      if (input.value) return;
       posisi -= 1;
       input.placeholder = saran[indeks].slice(0, posisi);
       if (posisi > 0) timer = setTimeout(hapusHuruf, 35);
@@ -480,7 +484,7 @@ const pasangAnimasiPlaceholder = akar => {
     };
 
     const tulisHuruf = () => {
-      if (input.value || document.activeElement === input) return;
+      if (input.value) return;
       const teks = saran[indeks];
       posisi += 1;
       input.placeholder = teks.slice(0, posisi);
@@ -488,20 +492,20 @@ const pasangAnimasiPlaceholder = akar => {
       else timer = setTimeout(hapusHuruf, 1300);
     };
 
-    const saatFokus = () => {
+    const saatInput = () => {
       clearTimeout(timer);
-      input.placeholder = bawaan;
+      if (input.value) {
+        input.placeholder = bawaan;
+      } else {
+        posisi = 0;
+        tulisHuruf();
+      }
     };
-    const saatLepasFokus = () => {
-      if (!input.value) tulisHuruf();
-    };
-    input.addEventListener('focus', saatFokus);
-    input.addEventListener('blur', saatLepasFokus);
+    input.addEventListener('input', saatInput);
     input.berbagiPlaceholderAktif = true;
     input.berbagiPlaceholderHentikan = () => {
       clearTimeout(timer);
-      input.removeEventListener('focus', saatFokus);
-      input.removeEventListener('blur', saatLepasFokus);
+      input.removeEventListener('input', saatInput);
       input.placeholder = bawaan;
       delete input.berbagiPlaceholderAktif;
       delete input.berbagiPlaceholderHentikan;
@@ -689,3 +693,80 @@ document.addEventListener('berbagiyuk:beforepagechange', () => {
 });
 document.addEventListener('berbagiyuk:pagechange', () => pasangAnimasiGulir(document));
 
+// Pencarian navbar menggeser terbuka saat diklik dan menutup kembali bila kosong.
+(() => {
+  const bukaCari = box => {
+    const input = box.querySelector('[data-cari-input]');
+    const tombol = box.querySelector('[data-cari-tombol]');
+    box.classList.add('is-open');
+    tombol?.setAttribute('aria-expanded', 'true');
+    if (input) window.setTimeout(() => input.focus(), 60);
+  };
+
+  const tutupCari = (box, hapusTeks = false) => {
+    const input = box.querySelector('[data-cari-input]');
+    const tombol = box.querySelector('[data-cari-tombol]');
+    if (hapusTeks && input) input.value = '';
+    box.classList.remove('is-open');
+    tombol?.setAttribute('aria-expanded', 'false');
+    input?.blur();
+  };
+
+  document.addEventListener('click', e => {
+    if (!(e.target instanceof Element)) return;
+
+    const btnTutup = e.target.closest('[data-cari-tutup]');
+    if (btnTutup) {
+      const box = btnTutup.closest('[data-cari-nav]');
+      if (box) tutupCari(box, true);
+      return;
+    }
+
+    const btnBuka = e.target.closest('[data-cari-tombol]');
+    if (btnBuka) {
+      const box = btnBuka.closest('[data-cari-nav]');
+      const input = box?.querySelector('[data-cari-input]');
+      if (!box) return;
+      if (!box.classList.contains('is-open')) {
+        bukaCari(box);
+      } else if (input && input.value.trim()) {
+        if (box.requestSubmit) box.requestSubmit();
+        else box.submit();
+      } else {
+        tutupCari(box);
+      }
+      return;
+    }
+
+    document.querySelectorAll('[data-cari-nav].is-open').forEach(box => {
+      if (box.contains(e.target)) return;
+      const input = box.querySelector('[data-cari-input]');
+      if (input && !input.value.trim()) tutupCari(box);
+    });
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !(e.target instanceof Element)) return;
+    const box = e.target.closest('[data-cari-nav].is-open');
+    if (box) tutupCari(box);
+  });
+})();
+
+// Dialog PIN: <button data-pin-aksi="/url" data-pin-teks="Pertanyaan?"> membuka <dialog id="dialog-pin">
+document.addEventListener('click', e => {
+  const d = document.getElementById('dialog-pin');
+  if (!d) return;
+
+  const tombol = e.target.closest('[data-pin-aksi]');
+  if (tombol) {
+    d.querySelector('form').action = tombol.dataset.pinAksi;
+    d.querySelector('[data-pin-teks]').textContent = tombol.dataset.pinTeks || 'Masukkan PIN untuk melanjutkan.';
+    const isian = d.querySelector('input[name="pin"]');
+    isian.value = '';
+    d.showModal();
+    isian.focus();
+    return;
+  }
+
+  if (e.target.closest('[data-pin-batal]') || e.target === d) d.close();   // Batal, atau klik di luar kotak
+});

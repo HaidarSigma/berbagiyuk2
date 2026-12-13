@@ -170,7 +170,7 @@ Route::middleware(['auth', 'verified', 'pin', 'password.baru', 'totp'])->group(f
     Route::post('/pengaturan/pin', [PengaturanController::class, 'pin'])->middleware('throttle:5,1,ganti-pin');
     Route::post('/pengaturan/foto', [PengaturanController::class, 'foto'])->middleware('throttle:10,1,foto');
     Route::post('/pengaturan/foto/hapus', [PengaturanController::class, 'hapusFoto']);
-    Route::post('/pengaturan/keluar-semua', [PengaturanController::class, 'keluarSemua']);
+    Route::post('/pengaturan/keluar-semua', [PengaturanController::class, 'keluarSemua'])->middleware('throttle:5,1,keluar-semua');
     Route::post('/pengaturan/hapus-akun', [PengaturanController::class, 'hapusAkun'])->middleware('throttle:5,1,hapus-akun');
 
     Route::middleware(['auth', 'verified', 'pin', 'password.baru', 'petugas'])->prefix('petugas')->group(function () {

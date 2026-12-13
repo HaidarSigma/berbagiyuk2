@@ -47,7 +47,8 @@ class BerandaController extends Controller
             ->where('status', 'tersedia')
             ->where('verifikasi', 'disetujui')
             ->whereNull('kebutuhan_mendesak_item_id')
-            ->whereDoesntHave('donasi', fn ($q) => $q->whereNotNull('kebutuhan_mendesak_id'));
+            ->whereDoesntHave('donasi', fn ($q) => $q->whereNotNull('kebutuhan_mendesak_id'))
+            ->whereDoesntHave('permintaan', fn ($q) => $q->where('status', 'menunggu'));
 
         return view('beranda', [
             'hero'     => $this->hero(),

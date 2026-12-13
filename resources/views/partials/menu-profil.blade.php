@@ -1,4 +1,8 @@
-<div id="menuProfilWrap" class="flex items-center gap-3 text-sm whitespace-nowrap">
+<div id="menuProfilWrap"
+     data-session-user="{{ auth()->check() ? auth()->id() : '' }}"
+     data-session-role="{{ auth()->check() ? auth()->user()->role : '' }}"
+     data-session-pin="{{ session('pin_ok') ? '1' : '0' }}"
+     class="flex items-center gap-3 text-sm whitespace-nowrap">
   @include('partials.tombol-tema')
   @if (auth()->check() && auth()->user()->hasVerifiedEmail() && session('pin_ok'))
     @include('partials.notifikasi-link', [

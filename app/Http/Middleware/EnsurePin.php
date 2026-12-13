@@ -5,7 +5,6 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Illuminate\Support\Facades\Auth;
 
 class EnsurePin
 {
@@ -30,14 +29,9 @@ public function handle(Request $request, Closure $next)
     if (! $u->pin) return redirect('/pin/buat');
     if (! $request->session()->get('pin_ok')) return redirect('/pin/masuk');
 
-    // Sesi lama: nomor versi berubah karena password atau PIN diganti
-if ((int) $request->session()->get('sesi_versi', -1) !== (int) $u->sesi_versi) {
-    Auth::logout();
-    $request->session()->invalidate();
-    $request->session()->regenerateToken();
-
-    return redirect('/masuk')->withErrors(['email' => 'Sesimu berakhir karena ada perubahan keamanan pada akunmu. Silakan masuk lagi.']);
-}
+    if ($u->passwordPerluDiganti() && ! $request->is('password/kedaluwarsa')) {
+        return redirect('/password/kedaluwarsa');
+    }
 
 if ($u->role === 'penerima') {
     if ($u->status_penerima === 'menunggu') {

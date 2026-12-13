@@ -38,10 +38,16 @@ class AdminBarangController extends Controller
 
         return view('admin.dashboard', [
             'menunggu' => $this->antrean()->count(),
-            'tersedia' => Barang::where('verifikasi', 'disetujui')->where('status', 'tersedia')->count(),
+            'tersedia' => Barang::where('verifikasi', 'disetujui')->where('status', 'tersedia')
+                ->whereDoesntHave('permintaan', fn ($q) => $q->where('status', 'menunggu'))->count(),
             'ditolak'  => Barang::where('verifikasi', 'ditolak')->count(),
             'donatur'  => User::where('role', 'donatur')->count(),
             'penerima' => User::where('role', 'penerima')->count(),
+            'penerimaMenunggu' => User::where('role', 'penerima')
+                ->where('status_penerima', 'menunggu')
+                ->whereNotNull('email_verified_at')
+                ->whereNotNull('foto_verifikasi')
+                ->count(),
             'laporanBaru' => LaporanMasalah::where('status', 'baru')->count(),
             'laporanTerbaru' => LaporanMasalah::with(['permintaan.barang', 'pelapor'])
                 ->whereIn('status', ['baru', 'ditangani'])->latest()->take(3)->get(),

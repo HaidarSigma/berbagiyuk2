@@ -19,7 +19,7 @@
         @endif
       </div>
       <p class="mt-4 max-w-2xl text-sm md:text-base text-gray-600 leading-relaxed">
-        Barang yang dikirim harus aman, rapi, dan benar-benar layak dipakai. Tujuan utamanya agar proses berbagi tetap bermanfaat, adil, dan tidak mengganggu penerima.
+        Pastikan barang yang disalurkan bersih, aman, dan benar-benar masih nyaman dipakai. Dengan begitu, niat baik Anda tersampaikan dengan layak dan memberi manfaat nyata bagi penerima.
       </p>
     </section>
 
@@ -58,7 +58,7 @@
     <section class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
       <div class="mb-5">
         <h2 class="text-xl font-bold text-gray-900">Kategori yang umum diterima</h2>
-        <p class="mt-1 text-sm text-gray-500">Barang yang masuk kategori ini biasanya lebih cepat diproses jika kondisi fisiknya masih layak dipakai.</p>
+        <p class="mt-1 text-sm text-gray-500">Panduan singkat tiap kategori agar barang yang disalurkan siap pakai dan lebih cepat diproses.</p>
       </div>
 
       @php
@@ -87,7 +87,7 @@
     </section>
 
     <section class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
-      <h2 class="text-xl font-bold text-gray-900">Alur verifikasi</h2>
+      <h2 class="text-xl font-bold text-gray-900">Bagaimana barang diperiksa?</h2>
       <ol class="mt-5 space-y-3">
         @foreach (($aturan['proses'] ?? []) as $index => $item)
           <li class="flex gap-3 items-start">

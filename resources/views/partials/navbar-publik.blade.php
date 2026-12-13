@@ -6,10 +6,11 @@
   $diBerita = request()->is('berita*');
   $diTentang = request()->is('tentang');
   $sembunyikanCari = $sembunyikanCari ?? request()->is('cari*', 'berita*', 'tentang');
+  $adaKataKunci = filled(request('q'));
 @endphp
 
 <nav class="by-navbar sticky top-0 z-30">
-  <div class="max-w-6xl mx-auto flex items-center justify-between gap-4 px-4 py-3">
+  <div class="max-w-6xl mx-auto flex items-center justify-between gap-3 px-4 py-3">
     <a href="{{ $urlBeranda }}" class="flex shrink-0 items-center gap-2.5">
       <img src="{{ asset('img/logo-berbagiyuk.png') }}" alt="Logo BerbagiYuk" class="h-11 w-11 object-contain">
       <span>
@@ -18,7 +19,7 @@
       </span>
     </a>
 
-    <div class="hidden lg:flex items-center gap-6 text-sm whitespace-nowrap">
+    <div class="by-nav-rail hidden lg:flex items-center text-sm whitespace-nowrap">
       <a href="{{ $urlBeranda }}" class="by-nav-link {{ $diBeranda ? 'is-active' : '' }}">Beranda</a>
       <a href="/cari" class="by-nav-link {{ $diCari ? 'is-active' : '' }}">Cari Barang</a>
       @if (! auth()->check() || auth()->user()->role === 'donatur')
@@ -28,14 +29,28 @@
       <a href="/tentang" class="by-nav-link {{ $diTentang ? 'is-active' : '' }}">Tentang Kami</a>
     </div>
 
-    @unless ($sembunyikanCari)
-      <form action="/cari" method="GET" class="by-search-box hidden md:flex items-center rounded-full px-3.5 py-2 w-56 text-sm">
-        <x-ikon nama="cari" class="w-4 h-4 text-gray-400 mr-2 shrink-0" />
-        <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari barang, kategori..." data-placeholder-asli="Cari barang, kategori..." data-placeholder-animasi="Cari pakaian...|Cari buku...|Cari perlengkapan rumah..." class="bg-transparent outline-none focus-visible:outline-none w-full">
-      </form>
-    @endunless
+    <div class="flex items-center gap-2.5 shrink-0">
+      @unless ($sembunyikanCari)
+        <form action="/cari" method="GET"
+              class="by-search-box hidden md:flex items-center {{ $adaKataKunci ? 'is-open' : '' }}"
+              data-cari-nav>
+          <button type="button" class="by-search-trigger" data-cari-tombol aria-label="Cari barang" aria-expanded="{{ $adaKataKunci ? 'true' : 'false' }}">
+            <x-ikon nama="cari" class="w-4 h-4 shrink-0" />
+          </button>
+          <input type="text" name="q" value="{{ request('q') }}"
+                 placeholder="Cari barang, kategori..."
+                 data-cari-input
+                 data-placeholder-asli="Cari barang, kategori..."
+                 data-placeholder-animasi="Cari pakaian...|Cari buku...|Cari perlengkapan rumah..."
+                 class="by-search-input">
+          <button type="button" class="by-search-tutup" data-cari-tutup aria-label="Tutup pencarian">
+            <x-ikon nama="tutup" class="w-3.5 h-3.5" />
+          </button>
+        </form>
+      @endunless
 
-    @include('partials.menu-profil')
+      @include('partials.menu-profil')
+    </div>
   </div>
 
   <div class="by-mobile-nav">

@@ -77,10 +77,16 @@ class AdminPermintaanController extends Controller
     public function tolak(Request $r, Permintaan $permintaan)
     {
         $data = $r->validate(['alasan_tolak' => 'required|string|max:500']);
-        abort_unless($permintaan->status === 'menunggu', 403);
 
-        $permintaan->update(['status' => 'ditolak', 'alasan_tolak' => $data['alasan_tolak']]);
-        $permintaan->loadMissing('penerima', 'barang');
+        $permintaan = DB::transaction(function () use ($permintaan, $data) {
+            Barang::lockForUpdate()->find($permintaan->barang_id);
+            $terkunci = Permintaan::lockForUpdate()->find($permintaan->id);
+            abort_unless($terkunci && $terkunci->status === 'menunggu', 403);
+
+            $terkunci->update(['status' => 'ditolak', 'alasan_tolak' => $data['alasan_tolak']]);
+            return $terkunci->load('penerima', 'barang');
+        });
+
         $permintaan->penerima->notify(new StatusDonasiBerubah(
             'Permintaan tidak disetujui',
             "Permintaan untuk '{$permintaan->barang->judul}' tidak disetujui. Buka Permintaan Saya untuk melihat alasannya.",
@@ -88,6 +94,6 @@ class AdminPermintaanController extends Controller
         ));
         LogAktivitas::catat('permintaan_ditolak', $permintaan->barang->judul.' | '.$data['alasan_tolak']);
 
-        return back()->with('status', 'Permintaan ditolak.');
+        return back()->with('status', 'Permintaan ditolak. Barang kembali tersedia di katalog.');
     }
 }

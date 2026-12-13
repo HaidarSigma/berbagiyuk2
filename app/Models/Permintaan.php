@@ -9,6 +9,8 @@ class Permintaan extends Model
 {
     use HasFactory;
 
+    public const BATAS_JAM_TUNGGU = 24;
+
     protected $table = 'permintaans';
     protected $fillable = ['barang_id', 'penerima_id', 'pesan', 'status', 'alasan_tolak'];
 

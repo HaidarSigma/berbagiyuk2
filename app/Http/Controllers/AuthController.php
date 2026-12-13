@@ -92,6 +92,7 @@ class AuthController extends Controller
         $user = User::create($data);
         $r->session()->forget('nik_demo_terverifikasi');
         Auth::login($user);
+        $r->session()->put('sesi_versi', (int) $user->sesi_versi);
         $emailTerkirim = $this->kirimEmailVerifikasi($user, true);
 
         $response = redirect($user->role === 'penerima'
@@ -117,6 +118,7 @@ class AuthController extends Controller
 
             $r->session()->regenerate();
             $r->session()->forget('pin_ok');
+            $r->session()->put('sesi_versi', (int) Auth::user()->sesi_versi);
             \App\Models\LogAktivitas::catat('login');
 
             $user = Auth::user();

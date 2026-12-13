@@ -91,7 +91,7 @@
   <div class="by-hero-masuk relative z-10 px-6 py-12 md:px-14 md:py-20 md:max-w-[52%] space-y-5">
     <span class="inline-flex items-center gap-1.5 bg-white text-green-800 text-xs font-semibold px-3 py-1 rounded-full shadow-sm"><x-ikon nama="tunas" class="w-3.5 h-3.5" /> Berbagi barang, tanpa biaya</span>
     <h1 class="text-4xl md:text-5xl font-extrabold leading-tight text-gray-900">Barang tak terpakai, <span class="text-green-700">manfaat bagi sesama.</span></h1>
-    <p class="text-gray-600 max-w-md">Temukan barang gratis atau bagikan barang layak pakai kepada orang yang membutuhkan.</p>
+    <p class="text-gray-600 max-w-md">Cari barang yang sedang dibutuhkan atau salurkan barang layak pakai Anda kepada sesama.</p>
 
     <div class="flex flex-wrap gap-3 pt-1">
       @if (! auth()->check() || auth()->user()->role === 'donatur')

@@ -87,7 +87,18 @@
       </div>
 
       <div class="by-surface-card p-5 space-y-3">
-        @if ($boleh && $sudah)
+        @if ($permintaanMenunggu)
+          <div class="bg-yellow-50 text-yellow-800 text-sm rounded-lg p-3">
+            @if (auth()->id() === $permintaanMenunggu->penerima_id)
+              Permintaanmu sedang menunggu verifikasi admin. Barang ini disembunyikan sementara dari katalog.
+            @else
+              Barang ini sedang ditahan sementara karena ada permintaan yang menunggu verifikasi.
+            @endif
+          </div>
+          @if (auth()->id() === $permintaanMenunggu->penerima_id)
+            <a href="/permintaan-saya#permintaan-{{ $permintaanMenunggu->id }}" class="inline-block text-sm text-green-800 font-semibold">Pantau permintaanmu</a>
+          @endif
+        @elseif ($boleh && $sudah)
           <div class="bg-yellow-50 text-yellow-800 text-sm rounded-lg p-3">Kamu sudah mengajukan permintaan untuk barang ini.</div>
           <a href="/permintaan-saya" class="inline-block text-sm text-green-800 font-semibold">Lihat status permintaan →</a>
         @elseif ($boleh && $penuh)

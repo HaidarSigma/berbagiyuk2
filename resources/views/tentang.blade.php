@@ -5,25 +5,25 @@
     $kontak = ['email' => 'ajhaidar92@gmail.com', 'telepon' => '0271-000000', 'alamat' => config('wilayah.nama').', Jawa Tengah'];
 
     $langkah = [
-      ['hadiah', 'Donatur membagikan', 'Donatur mengirim barang beserta foto dan titik pengambilan.'],
-      ['centang-lingkaran', 'Admin memeriksa', 'Setiap barang diperiksa terhadap Aturan Barang sebelum tampil.'],
-      ['cari', 'Penerima mengajukan', 'Penerima terverifikasi mencari barang dan menulis alasan kebutuhannya.'],
-      ['hati-tangan', 'Admin menyetujui', 'Admin memilih permintaan yang paling membutuhkan.'],
-      ['truk', 'Petugas mengantar', 'Petugas mengambil dari donatur lalu mengantar ke penerima.'],
+      ['hadiah', 'Bagikan barang', 'Kirim foto barang layak pakai dan titik penjemputannya.'],
+      ['centang-lingkaran', 'Tim kami periksa', 'Barang dicek dulu kelayakannya sebelum tampil di beranda.'],
+      ['cari', 'Ajukan kebutuhan', 'Penerima terverifikasi memilih barang dan menulis alasannya.'],
+      ['hati-tangan', 'Salurkan yang tepat', 'Tim kami meninjau pengajuan agar bantuan tepat sasaran.'],
+      ['truk', 'Petugas mengantar', 'Petugas menjemput barang lalu mengantarnya ke penerima.'],
     ];
     $peran = [
-      ['Donatur', 'Membagikan barang layak pakai yang sudah tidak terpakai.'],
-      ['Penerima', 'Individu, keluarga, panti, atau korban bencana yang sudah diverifikasi.'],
-      ['Petugas', 'Mengambil dan mengantar barang, dibuktikan dengan foto dan kode serah terima.'],
-      ['Admin', 'Memverifikasi barang, penerima, dan permintaan, serta menjaga keamanan sistem.'],
+      ['Para Donatur', 'Berbagi barang layak pakai yang sudah jarang digunakan di rumah.'],
+      ['Penerima Manfaat', 'Warga, keluarga, panti, atau korban bencana yang sudah terverifikasi.'],
+      ['Petugas Lapangan', 'Menjemput dan mengantar barang langsung dengan bukti serah terima.'],
+      ['Tim BerbagiYuk', 'Menjaga kelayakan barang, memverifikasi penerima, dan merawat kenyamanan platform.'],
     ];
     $komitmen = [
-      'Setiap barang diperiksa kelayakannya sebelum ditampilkan.',
-      'Penerima diverifikasi lewat surat keterangan, yang disimpan terenkripsi dan hanya dilihat admin.',
-      'Alamat dan nomor HP tidak tampil di halaman publik. Petugas baru melihatnya setelah mengambil tugas.',
-      'Akun dilindungi verifikasi email, password kuat, dan PIN.',
-      'Serah terima dikonfirmasi dengan kode dari penerima dan foto bukti.',
-      'Aktivitas penting tercatat dan bisa diaudit.',
+      'Barang dicek kelayakannya dulu sebelum tampil di beranda.',
+      'Surat keterangan penerima dijaga kerahasiaannya oleh tim pemeriksa kami.',
+      'Alamat dan nomor HP tidak dibuka ke publik; hanya terlihat petugas saat bertugas.',
+      'Akun dilindungi verifikasi email, kata sandi kuat, dan PIN pribadi.',
+      'Serah terima disahkan dengan kode konfirmasi penerima dan foto bukti.',
+      'Seluruh penyaluran tercatat rapi agar tetap transparan.',
     ];
   @endphp
 
@@ -31,18 +31,18 @@
     <section class="by-page-banner p-8 md:p-12">
       <span class="by-hero-badge"><x-ikon nama="tunas" class="w-3.5 h-3.5" /> Tentang BerbagiYuk</span>
       <h1 class="mt-4 text-3xl md:text-4xl font-extrabold text-gray-900">Berbagi Sedikit, <span class="text-green-700">Berarti Banyak.</span></h1>
-      <p class="mt-4 text-gray-600 max-w-2xl leading-relaxed">BerbagiYuk mempertemukan orang yang punya barang layak pakai dengan orang yang membutuhkannya di area {{ config('wilayah.nama') }}. Pengambilan dan pengantaran dibantu petugas, dan setiap tahapnya diperiksa supaya barang sampai ke yang berhak.</p>
+      <p class="mt-4 text-gray-600 max-w-2xl leading-relaxed">Barang layak pakai yang jarang terpakai di rumah bisa menemukan pemilik baru yang membutuhkan di sekitar {{ config('wilayah.nama') }}. Penjemputan dan pengantaran dibantu langsung oleh petugas kami agar berbagi terasa mudah dan aman.</p>
     </section>
 
     <section>
       <h2 class="text-xl font-extrabold mb-4">Bagaimana cara kerjanya?</h2>
-      <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
         @foreach ($langkah as $i => [$ic, $judul, $ket])
-          <div class="bg-white rounded-2xl shadow-sm p-4">
+          <div class="bg-white rounded-2xl shadow-sm p-5">
             <div class="w-10 h-10 rounded-xl bg-green-100 text-green-700 flex items-center justify-center"><x-ikon :nama="$ic" class="w-5 h-5" /></div>
             <div class="text-xs text-gray-400 mt-3">Langkah {{ $i + 1 }}</div>
-            <div class="font-bold text-sm">{{ $judul }}</div>
-            <p class="text-xs text-gray-500 mt-1">{{ $ket }}</p>
+            <div class="font-bold text-sm mt-0.5">{{ $judul }}</div>
+            <p class="text-xs text-gray-500 mt-1.5 leading-relaxed">{{ $ket }}</p>
           </div>
         @endforeach
       </div>
@@ -51,17 +51,17 @@
     <section class="grid lg:grid-cols-2 gap-6">
       <div>
         <h2 class="text-xl font-extrabold mb-4">Siapa saja yang terlibat?</h2>
-        <div class="space-y-2">
+        <div class="space-y-2.5">
           @foreach ($peran as [$nama, $ket])
-            <div class="bg-white rounded-xl shadow-sm p-4 text-sm"><b>{{ $nama }}</b><p class="text-gray-500 text-xs mt-0.5">{{ $ket }}</p></div>
+            <div class="bg-white rounded-xl shadow-sm p-4 text-sm"><b>{{ $nama }}</b><p class="text-gray-500 text-xs mt-1 leading-relaxed">{{ $ket }}</p></div>
           @endforeach
         </div>
       </div>
       <div>
         <h2 class="text-xl font-extrabold mb-4">Komitmen keamanan dan privasi</h2>
         <div class="bg-green-50 rounded-2xl p-5">
-          <ul class="space-y-2 text-sm text-gray-700">
-            @foreach ($komitmen as $k)<li class="flex items-start gap-2"><x-ikon nama="cek" class="w-4 h-4 text-green-700 mt-0.5" /><span>{{ $k }}</span></li>@endforeach
+          <ul class="space-y-2.5 text-sm text-gray-700 leading-relaxed">
+            @foreach ($komitmen as $k)<li class="flex items-start gap-2.5"><x-ikon nama="cek" class="w-4 h-4 text-green-700 mt-0.5" /><span>{{ $k }}</span></li>@endforeach
           </ul>
         </div>
       </div>
@@ -69,12 +69,12 @@
 
     <section class="bg-white rounded-2xl shadow-sm p-6">
       <h2 class="text-xl font-extrabold">Wilayah layanan</h2>
-      <p class="text-sm text-gray-600 mt-2">Saat ini BerbagiYuk melayani area<b>{{ config('wilayah.nama') }}</b>. Pengambilan dan pengantaran barang dilakukan di dalam wilayah ini.</p>
+      <p class="text-sm text-gray-600 mt-2 leading-relaxed">Saat ini BerbagiYuk melayani warga di area <b>{{ config('wilayah.nama') }}</b>. Penjemputan dan pengantaran barang dilakukan langsung di wilayah ini.</p>
     </section>
 
     <section class="rounded-2xl border border-green-100 bg-green-50 p-6">
       <h2 class="text-xl font-extrabold">Butuh bantuan?</h2>
-      <p class="mt-2 text-sm text-gray-600">Temukan panduan untuk donatur, penerima, dan petugas di Pusat Bantuan.</p>
+      <p class="mt-2 text-sm text-gray-600 leading-relaxed">Masih bingung cara berbagi atau mengajukan kebutuhan? Yuk, baca panduannya di Pusat Bantuan.</p>
       <a href="/bantuan" class="mt-4 inline-flex rounded-xl bg-green-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-900">Buka Pusat Bantuan</a>
     </section>
 

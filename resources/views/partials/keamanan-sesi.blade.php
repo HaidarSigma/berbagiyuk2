@@ -1,14 +1,20 @@
 <div id="sesi" class="bg-white rounded-2xl shadow-sm p-6 space-y-4">
   <div>
     <h2 class="font-extrabold">Keamanan Sesi</h2>
-    <p class="text-sm text-gray-600">Ini perangkat yang sedang masuk ke akunmu. Kalau ada yang tidak kamu kenali, keluarkan lalu ganti password.</p>
+    <p class="text-sm text-gray-600">Perangkat lain akan kembali ke halaman login. Sesi kamu tetap aktif, tetapi semua perangkat lain dikeluarkan dan kamu harus membuat PIN baru lalu mengganti password. Tindakan ini butuh PIN.</p>
   </div>
+
+  @if ($errors->sesi->any())
+    <div class="text-sm text-red-600 bg-red-50 rounded-lg p-3">{{ $errors->sesi->first() }}</div>
+  @endif
 
   <ul class="divide-y">
     @foreach ($sesiAktif as $s)
       <li class="py-3 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 shrink-0 rounded-xl bg-gray-100 flex items-center justify-center text-lg">{{ $s['seluler'] ? '📱' : '💻' }}</div>
+          <div class="w-10 h-10 shrink-0 rounded-xl bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300 flex items-center justify-center">
+            <x-ikon :nama="$s['seluler'] ? 'ponsel' : 'laptop'" class="w-5 h-5" />
+          </div>
           <div class="min-w-0">
             <div class="font-semibold text-sm">
               {{ $s['perangkat'] }}
@@ -21,34 +27,33 @@
         </div>
 
         @unless ($s['ini'])
-          <form method="POST" action="/pengaturan/sesi/{{ $s['ref'] }}/keluarkan" data-konfirmasi="Keluarkan perangkat ini dari akunmu?">
-            @csrf
-            <button class="text-sm font-semibold text-red-600">Keluarkan</button>
-          </form>
+          <button type="button"
+                  data-pin-aksi="/pengaturan/sesi/{{ $s['ref'] }}/keluarkan"
+                  data-pin-teks="Semua perangkat lain akan dikeluarkan. Kamu tetap di akun ini, tetapi harus membuat PIN baru dan mengganti password. Lanjutkan?"
+                  class="text-sm font-semibold text-red-600">Keluarkan</button>
         @endunless
       </li>
     @endforeach
   </ul>
 
-  <form method="POST" action="/pengaturan/keluar-semua" class="space-y-2 border-t pt-4" data-konfirmasi="Keluarkan semua perangkat lain dari akunmu?">
-    @csrf
-    <label class="text-sm font-semibold" for="alasan-sesi">Alasan <span class="font-normal text-gray-500">(opsional, tercatat di riwayat akunmu)</span></label>
-    <select id="alasan-sesi" name="alasan" class="w-full border rounded-lg px-3 py-2 text-sm bg-white">
-      <option value="">Pilih alasan…</option>
-      @foreach ($alasanSesi as $kode => $teks)
-        <option value="{{ $kode }}">{{ $teks }}</option>
-      @endforeach
-    </select>
-    <button class="bg-green-800 text-white rounded-lg px-5 py-2 text-sm font-semibold hover:bg-green-900">Keluar dari Semua Perangkat Lain</button>
-  </form>
+  <div class="border-t pt-4">
+    <button type="button"
+            data-pin-aksi="/pengaturan/keluar-semua"
+            data-pin-teks="Semua perangkat lain akan dikeluarkan. Kamu tetap di akun ini, tetapi harus membuat PIN baru dan mengganti password. Lanjutkan?"
+            class="bg-green-800 text-white rounded-lg px-5 py-2 text-sm font-semibold hover:bg-green-900">Amankan Akun & Keluarkan Semua Perangkat Lain</button>
+  </div>
 
-  <details class="text-sm text-gray-600">
-    <summary class="cursor-pointer font-semibold">Kapan sebaiknya keluar dari perangkat lain?</summary>
-    <ul class="list-disc ml-5 mt-2 space-y-1">
-      <li>Kamu memakai perangkat umum atau pinjaman (warnet, komputer sekolah) dan lupa keluar.</li>
-      <li>HP atau laptopmu hilang atau dicuri.</li>
-      <li>Ada perangkat di daftar ini yang tidak kamu kenali, atau kamu menerima email "Login baru" yang bukan kamu.</li>
-      <li>Setelah mengganti password atau PIN. Perangkat lain otomatis keluar, tapi daftarnya bagus untuk dicek ulang.</li>
-    </ul>
-  </details>
+  <dialog id="dialog-pin" class="rounded-2xl p-0 w-full max-w-sm shadow-2xl bg-white text-gray-800 backdrop:bg-black/50">
+    <form method="POST" action="#" data-memuat="Memproses…" class="p-6 space-y-3">
+      @csrf
+      <h3 class="font-extrabold text-lg">Konfirmasi dengan PIN</h3>
+      <p class="text-sm text-gray-600" data-pin-teks>Masukkan PIN untuk melanjutkan.</p>
+      <input type="password" name="pin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="PIN 6 angka"
+             class="w-full border rounded-lg px-3 py-2 text-center text-xl tracking-widest" required>
+      <div class="flex gap-2">
+        <button type="button" data-pin-batal class="flex-1 border rounded-lg py-2 text-sm text-gray-700">Batal</button>
+        <button class="flex-1 bg-green-800 text-white rounded-lg py-2 text-sm font-semibold hover:bg-green-900">Konfirmasi</button>
+      </div>
+    </form>
+  </dialog>
 </div>

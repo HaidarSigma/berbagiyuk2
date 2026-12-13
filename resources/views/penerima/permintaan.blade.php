@@ -26,7 +26,7 @@
         $t = $p->tugas;
         if ($p->status === 'menunggu') {
           $statusPersetujuan = 'aktif';
-          $keteranganPersetujuan = 'Tim verifikasi sedang memeriksa permintaanmu.';
+          $keteranganPersetujuan = 'Tim verifikasi sedang memeriksa permintaanmu. Barang ditahan sementara selama maksimal 24 jam.';
         } elseif ($p->status === 'disetujui') {
           $statusPersetujuan = 'selesai';
           $keteranganPersetujuan = 'Permintaan disetujui.';
@@ -62,7 +62,7 @@
               ? 'Tim verifikasi BerbagiYuk'
               : (in_array($p->status, ['ditolak', 'dibatalkan'], true) ? 'Penerima' : null),
             'langkah' => $p->status === 'menunggu'
-              ? 'Tunggu hasil pemeriksaan; kamu belum perlu melakukan apa pun.'
+              ? 'Tunggu hasil pemeriksaan; kamu belum perlu melakukan apa pun. Jika belum diperiksa dalam 24 jam, permintaan berakhir dan barang tersedia lagi.'
               : ($p->status === 'ditolak'
                 ? 'Baca alasan penolakan, lalu ajukan permintaan untuk barang lain bila masih membutuhkan.'
                 : ($p->status === 'dibatalkan' ? 'Permintaan ini sudah berakhir; kamu bisa mengajukan permintaan lain.' : null)),

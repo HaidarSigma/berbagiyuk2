@@ -45,7 +45,7 @@
       ['/admin/barang', 'centang-lingkaran', 'Verifikasi Barang'],
       ['/admin/penerima', 'pengguna', 'Verifikasi Penerima'],
     ]],
-    ['nama' => 'Peringatan Keamanan', 'ikon' => 'perisai', 'badge' => '/admin/peringatan', 'anak' => [
+    ['nama' => 'Keamanan', 'ikon' => 'perisai', 'badge' => '/admin/peringatan', 'anak' => [
       ['/admin/peringatan?bagian=peringatan', 'perisai', 'Daftar Peringatan', 'peringatan'],
       ['/admin/log', 'daftar', 'Log Aktivitas'],
     ]],

@@ -48,7 +48,9 @@ return [
             'url' => env('DATABASE_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '3306'),
-            'database' => env('DB_DATABASE', env('DB_NAME', 'forge')),
+            // Wasmer injects DB_NAME for linked databases. Prefer it over a
+            // stale DB_DATABASE value (often left as "forge" from defaults).
+            'database' => env('DB_NAME', env('DB_DATABASE', 'forge')),
             'username' => env('DB_USERNAME', 'forge'),
             'password' => env('DB_PASSWORD', ''),
             'unix_socket' => env('DB_SOCKET', ''),

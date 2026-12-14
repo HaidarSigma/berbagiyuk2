@@ -4,10 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\DemoNik;
-use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use App\Support\TanggalLahirNIK;
@@ -92,7 +93,7 @@ class AuthController extends Controller
         $r->session()->forget('nik_demo_terverifikasi');
         Auth::login($user);
         $r->session()->put('sesi_versi', (int) $user->sesi_versi);
-        $emailTerkirim = $this->kirimEmailVerifikasi($user, true);
+        $emailTerkirim = $this->kirimEmailVerifikasi($user);
 
         $response = redirect($user->role === 'penerima'
             ? route('penerima.verifikasi-foto')
@@ -141,14 +142,37 @@ class AuthController extends Controller
             : back()->with('email_error', 'Email belum berhasil dikirim. Periksa koneksi email lalu coba lagi.');
     }
 
-    private function kirimEmailVerifikasi(User $user, bool $baruTerdaftar = false): bool
+    private function kirimEmailVerifikasi(User $user): bool
     {
+        $alamatPengirim = config('mail.from.address');
+
+        if (! $alamatPengirim || $alamatPengirim === 'hello@example.com') {
+            Log::warning('Email verifikasi tidak dikirim: MAIL_FROM_ADDRESS belum diatur.', [
+                'user_id' => $user->id,
+            ]);
+
+            return false;
+        }
+
         try {
-            if ($baruTerdaftar) {
-                event(new Registered($user));
-            } else {
-                $user->sendEmailVerificationNotification();
-            }
+            $urlVerifikasi = URL::temporarySignedRoute(
+                'verification.verify',
+                now()->addMinutes(60),
+                [
+                    'id' => $user->getKey(),
+                    'hash' => sha1($user->getEmailForVerification()),
+                ]
+            );
+
+            $teksEmail = "Halo {$user->name},\n\n"
+                ."Terima kasih sudah mendaftar di BerbagiYuk. Buka tautan berikut untuk memverifikasi emailmu:\n\n"
+                .$urlVerifikasi
+                ."\n\nTautan ini berlaku selama 60 menit. Jika kamu tidak merasa membuat akun, abaikan email ini.";
+
+            Mail::raw($teksEmail, function ($message) use ($user) {
+                $message->to($user->email, $user->name)
+                    ->subject('Verifikasi email BerbagiYuk');
+            });
 
             return true;
         } catch (\Throwable $e) {

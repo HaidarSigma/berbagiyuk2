@@ -41,15 +41,42 @@
   <a href="/" aria-label="Kembali ke Beranda" class="fixed left-4 top-4 z-50 inline-flex items-center gap-2 rounded-full border border-green-200 bg-white/90 px-4 py-2 text-sm font-semibold text-green-800 shadow-sm hover:bg-green-50">
     <span aria-hidden="true">←</span><span>Beranda</span>
   </a>
-  <form id="formDaftar" method="POST" action="/daftar" enctype="multipart/form-data" data-memuat="Mendaftar..." class="by-auth-card p-8 w-full max-w-lg space-y-4">
-    @csrf
-    <div class="flex items-center gap-3 pb-3 border-b border-gray-100">
-      <img src="{{ asset('img/logo-berbagiyuk.png') }}" alt="Logo BerbagiYuk" class="h-11 w-11 object-contain">
-      <div>
-        <div class="text-lg font-extrabold text-green-800 leading-none">BerbagiYuk</div>
-        <div class="text-[11px] text-gray-500 mt-0.5">Berbagi Sedikit, Berarti Banyak.</div>
+  <div class="by-auth-card by-auth-split by-auth-split-daftar">
+    <aside class="by-auth-aside">
+      <div class="by-auth-aside-sticky">
+        <div class="flex items-center gap-3">
+          <div class="h-11 w-11 rounded-2xl bg-white p-1.5 shadow-sm flex items-center justify-center shrink-0">
+            <img src="{{ asset('img/logo-berbagiyuk.png') }}" alt="Logo BerbagiYuk" class="h-full w-full object-contain">
+          </div>
+          <div>
+            <div class="text-lg font-extrabold leading-none text-green-900 dark:text-white">BerbagiYuk</div>
+            <div class="text-[11px] mt-0.5 text-gray-600 dark:text-gray-300">Berbagi Sedikit, Berarti Banyak.</div>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <span class="by-auth-aside-badge"><x-ikon nama="tunas" class="w-3.5 h-3.5" /> Gabung Bareng Kami</span>
+          <h2 class="text-2xl font-extrabold leading-snug text-gray-900 dark:text-white">Satu akun untuk mulai berbagi atau minta bantuan.</h2>
+          <p class="text-sm leading-relaxed text-gray-600 dark:text-gray-300">Daftar sebentar saja, setelah itu kamu bisa langsung bagikan barang atau ajukan kebutuhan.</p>
+        </div>
+
+        <ul class="by-auth-aside-list">
+          <li><span class="by-auth-aside-check"><x-ikon nama="cek" class="w-3 h-3" /></span><span>Pakai NIK supaya akun tetap asli dan terpercaya.</span></li>
+          <li><span class="by-auth-aside-check"><x-ikon nama="cek" class="w-3 h-3" /></span><span>Alamat dan nomor HP aman, nggak bakal tampil ke publik.</span></li>
+          <li><span class="by-auth-aside-check"><x-ikon nama="cek" class="w-3 h-3" /></span><span>Setiap barang yang diantar tercatat rapi sampai diterima.</span></li>
+        </ul>
       </div>
-    </div>
+    </aside>
+
+    <form id="formDaftar" method="POST" action="/daftar" enctype="multipart/form-data" data-memuat="Mendaftar..." class="p-8 space-y-4">
+      @csrf
+      <div class="flex md:hidden items-center gap-3 pb-3 border-b border-gray-100">
+        <img src="{{ asset('img/logo-berbagiyuk.png') }}" alt="Logo BerbagiYuk" class="h-11 w-11 object-contain">
+        <div>
+          <div class="text-lg font-extrabold text-green-800 leading-none">BerbagiYuk</div>
+          <div class="text-[11px] text-gray-500 mt-0.5">Berbagi Sedikit, Berarti Banyak.</div>
+        </div>
+      </div>
     <div>
       <h1 class="text-2xl font-extrabold text-gray-900">Daftar Akun Baru</h1>
       <p class="text-xs text-gray-500 mt-1">Bergabung sebagai donatur atau penerima bantuan terverifikasi.</p>
@@ -148,7 +175,8 @@
     <button class="w-full bg-green-800 text-white rounded-lg py-2 font-semibold">Daftar</button>
     <p class="text-xs text-center text-gray-500">Foto profil dapat ditambahkan nanti melalui Pengaturan. Lihat <a href="/privasi" class="text-green-800 underline">Privasi &amp; Keamanan Data</a> untuk mengetahui bagaimana data akun dan dokumen digunakan.</p>
     <p class="text-sm text-center text-gray-500">Sudah punya akun? <a href="/masuk" class="text-green-800">Masuk</a></p>
-  </form>
+    </form>
+  </div>
 
   <script nonce="{{ $cspNonce ?? '' }}">
   const box = document.getElementById('boxPenerima');

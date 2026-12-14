@@ -39,10 +39,17 @@ html.dark .by-hero-scrim {
 
 /* Navbar */
 .site-publik > nav.by-navbar {
-  background: rgba(255, 255, 255, .88);
-  border-bottom: 1px solid rgba(21, 128, 61, .10);
-  box-shadow: 0 4px 24px rgba(15, 23, 42, .045);
+  background: rgba(255, 255, 255, .82);
+  border-bottom: 1px solid rgba(21, 128, 61, .08);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, .03);
   backdrop-filter: blur(14px);
+  transition: background-color 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+
+.site-publik > nav.by-navbar.is-scrolled {
+  background: rgba(255, 255, 255, .94);
+  border-bottom-color: rgba(21, 128, 61, .16);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, .08);
 }
 
 .site-publik > nav.by-navbar::after {
@@ -54,9 +61,15 @@ html.dark .by-hero-scrim {
 }
 
 html.dark .site-publik > nav.by-navbar {
-  background: rgba(15, 23, 42, .88);
+  background: rgba(15, 23, 42, .82);
   border-bottom-color: #1f2d45;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, .28);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .2);
+}
+
+html.dark .site-publik > nav.by-navbar.is-scrolled {
+  background: rgba(15, 23, 42, .95);
+  border-bottom-color: #2c3e5e;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .38);
 }
 
 .by-nav-rail {
@@ -184,12 +197,39 @@ html.dark .by-nav-rail.has-indikator .by-nav-link.is-active {
   background: #ffffff;
   border: 1px solid #d1d5db;
   overflow: hidden;
+  opacity: 1;
+  transform: scale(1);
+  visibility: visible;
   transition:
     width 320ms cubic-bezier(.22, 1, .36, 1),
+    opacity 240ms ease,
+    transform 260ms cubic-bezier(.22, 1, .36, 1),
+    margin 260ms cubic-bezier(.22, 1, .36, 1),
     background-color 180ms ease,
     border-color 180ms ease,
     box-shadow 180ms ease,
-    padding 240ms ease;
+    padding 240ms ease,
+    border-width 240ms ease,
+    visibility 0s linear 0s;
+}
+
+.by-search-box.is-hidden {
+  width: 0 !important;
+  padding: 0 !important;
+  margin-right: -.625rem;
+  border-width: 0;
+  opacity: 0;
+  transform: scale(.75);
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    width 280ms cubic-bezier(.22, 1, .36, 1),
+    opacity 200ms ease,
+    transform 240ms cubic-bezier(.22, 1, .36, 1),
+    margin 260ms cubic-bezier(.22, 1, .36, 1),
+    padding 240ms ease,
+    border-width 240ms ease,
+    visibility 0s linear 280ms;
 }
 
 .by-search-box:hover {
@@ -727,6 +767,122 @@ html.dark .by-auth-card {
   background: rgba(17, 26, 44, .96);
   border-color: #263249;
   box-shadow: 0 24px 54px rgba(0, 0, 0, .42);
+}
+
+.by-auth-split {
+  width: 100%;
+  max-width: 24rem;
+  overflow: hidden;
+}
+
+.by-auth-split-daftar {
+  max-width: 32rem;
+}
+
+.by-auth-aside {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .by-auth-split {
+    display: grid;
+    grid-template-columns: 1.02fr 1fr;
+    max-width: 52rem;
+  }
+
+  .by-auth-split-daftar {
+    grid-template-columns: .78fr 1.22fr;
+    max-width: 60rem;
+  }
+
+  .by-auth-aside {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2rem;
+    padding: 2.25rem;
+    color: #1f2937;
+    border-right: 1px solid rgba(21, 128, 61, .10);
+    background:
+      radial-gradient(circle at 15% 15%, rgba(52, 211, 153, .22), transparent 48%),
+      radial-gradient(circle at 88% 85%, rgba(56, 189, 248, .16), transparent 46%),
+      linear-gradient(155deg, #dcfce7 0%, #ecfdf5 52%, #e0f2fe 100%);
+  }
+
+  html.dark .by-auth-aside {
+    color: #e5e7eb;
+    border-right-color: #263249;
+    background:
+      radial-gradient(circle at 15% 15%, rgba(52, 211, 153, .12), transparent 48%),
+      radial-gradient(circle at 88% 85%, rgba(56, 189, 248, .10), transparent 46%),
+      linear-gradient(155deg, #10241c 0%, #132238 100%);
+  }
+
+  .by-auth-aside-sticky {
+    position: sticky;
+    top: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .by-auth-aside-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    width: max-content;
+    padding: .3rem .75rem;
+    border-radius: 9999px;
+    font-size: .75rem;
+    font-weight: 600;
+    color: #166534;
+    background: rgba(255, 255, 255, .82);
+    border: 1px solid rgba(21, 128, 61, .15);
+  }
+
+  html.dark .by-auth-aside-badge {
+    color: #a7f3d0;
+    background: rgba(17, 26, 44, .75);
+    border-color: rgba(52, 211, 153, .25);
+  }
+
+  .by-auth-aside-list {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    font-size: .84rem;
+    color: #374151;
+  }
+
+  html.dark .by-auth-aside-list {
+    color: #cbd5e1;
+  }
+
+  .by-auth-aside-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+    line-height: 1.45;
+  }
+
+  .by-auth-aside-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    margin-top: .1rem;
+    border-radius: 9999px;
+    background: rgba(21, 128, 61, .12);
+    color: #15803d;
+  }
+
+  html.dark .by-auth-aside-check {
+    background: rgba(52, 211, 153, .16);
+    color: #6ee7b7;
+  }
 }
 
 /* Utilitas & grid tambahan untuk precompiled CSS */

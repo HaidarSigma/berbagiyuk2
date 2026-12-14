@@ -770,3 +770,22 @@ document.addEventListener('click', e => {
 
   if (e.target.closest('[data-pin-batal]') || e.target === d) d.close();   // Batal, atau klik di luar kotak
 });
+
+// Navbar adaptif saat halaman di-scroll & tombol kembali ke atas
+(() => {
+  const perbaruiScrollUI = () => {
+    const y = window.scrollY;
+    const nav = document.querySelector('.by-navbar');
+    if (nav) nav.classList.toggle('is-scrolled', y > 12);
+    const keAtas = document.getElementById('tombol-ke-atas');
+    if (keAtas) keAtas.classList.toggle('is-visible', y > 420);
+  };
+  window.addEventListener('scroll', perbaruiScrollUI, { passive: true });
+  document.addEventListener('berbagiyuk:pagechange', perbaruiScrollUI);
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#tombol-ke-atas')) return;
+    const gerakDikurangi = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: gerakDikurangi ? 'auto' : 'smooth' });
+  });
+  perbaruiScrollUI();
+})();

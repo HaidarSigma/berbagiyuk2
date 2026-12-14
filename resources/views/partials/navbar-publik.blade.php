@@ -32,24 +32,24 @@
     </div>
 
     <div class="flex items-center gap-2.5 shrink-0">
-      @unless ($sembunyikanCari)
-        <form action="/cari" method="GET"
-              class="by-search-box hidden md:flex items-center {{ $adaKataKunci ? 'is-open' : '' }}"
-              data-cari-nav>
-          <button type="button" class="by-search-trigger" data-cari-tombol aria-label="Cari barang" aria-expanded="{{ $adaKataKunci ? 'true' : 'false' }}">
-            <x-ikon nama="cari" class="w-4 h-4 shrink-0" />
-          </button>
-          <input type="text" name="q" value="{{ request('q') }}"
-                 placeholder="Cari barang, kategori..."
-                 data-cari-input
-                 data-placeholder-asli="Cari barang, kategori..."
-                 data-placeholder-animasi="Cari pakaian...|Cari buku...|Cari perlengkapan rumah..."
-                 class="by-search-input">
-          <button type="button" class="by-search-tutup" data-cari-tutup aria-label="Tutup pencarian">
-            <x-ikon nama="tutup" class="w-3.5 h-3.5" />
-          </button>
-        </form>
-      @endunless
+      <form action="/cari" method="GET"
+            class="by-search-box hidden md:flex items-center {{ $adaKataKunci && ! $sembunyikanCari ? 'is-open' : '' }} {{ $sembunyikanCari ? 'is-hidden' : '' }}"
+            aria-hidden="{{ $sembunyikanCari ? 'true' : 'false' }}"
+            @if ($sembunyikanCari) inert @endif
+            data-cari-nav>
+        <button type="button" class="by-search-trigger" data-cari-tombol aria-label="Cari barang" aria-expanded="{{ $adaKataKunci && ! $sembunyikanCari ? 'true' : 'false' }}">
+          <x-ikon nama="cari" class="w-4 h-4 shrink-0" />
+        </button>
+        <input type="text" name="q" value="{{ request('q') }}"
+               placeholder="Cari barang, kategori..."
+               data-cari-input
+               data-placeholder-asli="Cari barang, kategori..."
+               data-placeholder-animasi="Cari pakaian...|Cari buku...|Cari perlengkapan rumah..."
+               class="by-search-input">
+        <button type="button" class="by-search-tutup" data-cari-tutup aria-label="Tutup pencarian">
+          <x-ikon nama="tutup" class="w-3.5 h-3.5" />
+        </button>
+      </form>
 
       @include('partials.menu-profil')
     </div>

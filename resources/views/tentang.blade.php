@@ -38,7 +38,7 @@
       <h2 class="text-xl font-extrabold mb-4">Bagaimana cara kerjanya?</h2>
       <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
         @foreach ($langkah as $i => [$ic, $judul, $ket])
-          <div class="bg-white rounded-2xl shadow-sm p-5">
+          <div data-scroll-reveal style="--reveal-delay: {{ min($i * 55, 220) }}ms" class="bg-white rounded-2xl shadow-sm p-5">
             <div class="w-10 h-10 rounded-xl bg-green-100 text-green-700 flex items-center justify-center"><x-ikon :nama="$ic" class="w-5 h-5" /></div>
             <div class="text-xs text-gray-400 mt-3">Langkah {{ $i + 1 }}</div>
             <div class="font-bold text-sm mt-0.5">{{ $judul }}</div>
@@ -52,14 +52,14 @@
       <div>
         <h2 class="text-xl font-extrabold mb-4">Siapa saja yang terlibat?</h2>
         <div class="space-y-2.5">
-          @foreach ($peran as [$nama, $ket])
-            <div class="bg-white rounded-xl shadow-sm p-4 text-sm"><b>{{ $nama }}</b><p class="text-gray-500 text-xs mt-1 leading-relaxed">{{ $ket }}</p></div>
+          @foreach ($peran as $idx => [$nama, $ket])
+            <div data-scroll-reveal style="--reveal-delay: {{ min($idx * 55, 165) }}ms" class="bg-white rounded-xl shadow-sm p-4 text-sm"><b>{{ $nama }}</b><p class="text-gray-500 text-xs mt-1 leading-relaxed">{{ $ket }}</p></div>
           @endforeach
         </div>
       </div>
       <div>
         <h2 class="text-xl font-extrabold mb-4">Komitmen keamanan dan privasi</h2>
-        <div class="bg-green-50 rounded-2xl p-5">
+        <div data-scroll-reveal style="--reveal-delay: 80ms" class="bg-green-50 rounded-2xl p-5">
           <ul class="space-y-2.5 text-sm text-gray-700 leading-relaxed">
             @foreach ($komitmen as $k)<li class="flex items-start gap-2.5"><x-ikon nama="cek" class="w-4 h-4 text-green-700 mt-0.5" /><span>{{ $k }}</span></li>@endforeach
           </ul>
@@ -67,22 +67,22 @@
       </div>
     </section>
 
-    <section class="bg-white rounded-2xl shadow-sm p-6">
+    <section data-scroll-reveal class="bg-white rounded-2xl shadow-sm p-6">
       <h2 class="text-xl font-extrabold">Wilayah layanan</h2>
       <p class="text-sm text-gray-600 mt-2 leading-relaxed">Saat ini BerbagiYuk melayani warga di area <b>{{ config('wilayah.nama') }}</b>. Penjemputan dan pengantaran barang dilakukan langsung di wilayah ini.</p>
     </section>
 
-    <section class="rounded-2xl border border-green-100 bg-green-50 p-6">
+    <section data-scroll-reveal class="rounded-2xl border border-green-100 bg-green-50 p-6">
       <h2 class="text-xl font-extrabold">Butuh bantuan?</h2>
       <p class="mt-2 text-sm text-gray-600 leading-relaxed">Masih bingung cara berbagi atau mengajukan kebutuhan? Yuk, baca panduannya di Pusat Bantuan.</p>
       <a href="/bantuan" class="mt-4 inline-flex rounded-xl bg-green-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-900">Buka Pusat Bantuan</a>
     </section>
 
-    <section class="bg-green-900 text-green-100 rounded-2xl p-6 text-sm space-y-1.5">
-      <h2 class="text-lg font-extrabold text-white mb-2">Hubungi kami</h2>
-      <div class="flex items-center gap-2"><x-ikon nama="surat" class="w-4 h-4 text-green-300" /> <a href="mailto:{{ $kontak['email'] }}" class="hover:underline">{{ $kontak['email'] }}</a></div>
-      <div class="flex items-center gap-2"><x-ikon nama="telepon" class="w-4 h-4 text-green-300" /> <span>{{ $kontak['telepon'] }}</span></div>
-      <div class="flex items-center gap-2"><x-ikon nama="lokasi" class="w-4 h-4 text-green-300" /> <span>{{ $kontak['alamat'] }}</span></div>
+    <section data-scroll-reveal class="by-page-banner p-6 text-sm space-y-2">
+      <h2 class="text-lg font-extrabold text-gray-900 mb-2">Hubungi kami</h2>
+      <div class="flex items-center gap-2 text-gray-700"><x-ikon nama="surat" class="w-4 h-4 text-green-700" /> <a href="mailto:{{ $kontak['email'] }}" class="hover:underline">{{ $kontak['email'] }}</a></div>
+      <div class="flex items-center gap-2 text-gray-700"><x-ikon nama="telepon" class="w-4 h-4 text-green-700" /> <span>{{ $kontak['telepon'] }}</span></div>
+      <div class="flex items-center gap-2 text-gray-700"><x-ikon nama="lokasi" class="w-4 h-4 text-green-700" /> <span>{{ $kontak['alamat'] }}</span></div>
     </section>
   </div>
 @endsection

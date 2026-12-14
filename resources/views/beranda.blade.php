@@ -280,7 +280,7 @@
       </div>
     </div>
 
-    <div class="by-invite-card p-5">
+    <div class="by-invite-card p-5" data-scroll-reveal>
       <x-ikon nama="hati-tangan" class="absolute -right-4 -bottom-4 w-32 h-32 text-green-700/15 pointer-events-none" />
       <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-green-800 mb-1">Aksi Kebaikan</span>
       <h3 class="relative font-extrabold text-lg text-gray-900 leading-snug">Yuk, jadi bagian dari kebaikan ini!</h3>
@@ -290,7 +290,7 @@
       @endif
     </div>
 
-    <div class="by-surface-card p-4 grid grid-cols-2 gap-4">
+    <div class="by-surface-card p-4 grid grid-cols-2 gap-4" data-scroll-reveal style="--reveal-delay: 80ms">
       <div class="by-stat-box">
         <div class="w-9 h-9 rounded-lg bg-green-100 text-green-700 flex items-center justify-center mb-2">
           <x-ikon nama="hadiah" class="w-5 h-5" />
@@ -359,8 +359,8 @@
     <h2 class="text-xl font-extrabold text-gray-900">Mengapa Berbagi lewat BerbagiYuk?</h2>
   </div>
   <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-    @foreach ($nilai as [$ic, $jd, $ket])
-      <div class="by-surface-card p-4 flex gap-3.5 items-start">
+    @foreach ($nilai as $idx => [$ic, $jd, $ket])
+      <div class="by-surface-card p-4 flex gap-3.5 items-start" data-scroll-reveal style="--reveal-delay: {{ min($idx * 55, 165) }}ms">
         <div class="w-10 h-10 shrink-0 rounded-xl bg-green-700 text-white flex items-center justify-center shadow-sm"><x-ikon :nama="$ic" class="w-5 h-5" /></div>
         <div class="text-sm">
           <b class="text-gray-900">{{ $jd }}</b>

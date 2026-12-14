@@ -10,10 +10,8 @@ body::before {
   position: fixed;
   z-index: -1;
   inset: 0;
-  background-image:
-    linear-gradient(rgba(61, 89, 68, .045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(61, 89, 68, .045) 1px, transparent 1px);
-  background-size: 36px 36px;
+  background-image: radial-gradient(circle, rgba(21, 128, 61, .085) 1.25px, transparent 1.25px);
+  background-size: 24px 24px;
   content: "";
   pointer-events: none;
 }
@@ -37,9 +35,7 @@ html.dark body.bg-green-50 {
 }
 
 html.dark body::before {
-  background-image:
-    linear-gradient(rgba(148, 163, 184, .055) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, .055) 1px, transparent 1px);
+  background-image: radial-gradient(circle, rgba(148, 163, 184, .11) 1.25px, transparent 1.25px);
 }
 
 @keyframes halamanMuncul {
@@ -162,6 +158,28 @@ body > .max-w-md > :nth-child(6) { animation-delay: 225ms; }
   transform: scaleX(0);
   transform-origin: left center;
   animation: progressKebutuhanMuncul 850ms cubic-bezier(.2, .75, .25, 1) 120ms forwards;
+}
+
+.scroll-reveal:not(.is-visible) .progress-kebutuhan-isi {
+  animation: none;
+  transform: scaleX(0);
+}
+
+.by-back-top {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 5rem;
+  z-index: 40;
+  opacity: 0;
+  transform: translateY(10px) scale(.94);
+  pointer-events: none;
+  transition: opacity 220ms ease, transform 220ms cubic-bezier(.2, .75, .25, 1), background-color var(--gerak) ease;
+}
+
+.by-back-top.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
 }
 
 @keyframes progressKebutuhanMuncul {
@@ -481,6 +499,54 @@ html.dark .pin-kotak:disabled {
   .pin-kotak {
     height: 2.75rem;
     font-size: 1.1rem;
+  }
+}
+
+/* Animasi ikon ganti tema (matahari <-> bulan) */
+#tema-toggle:not(.fixed) {
+  position: relative;
+}
+
+#tema-toggle {
+  overflow: hidden;
+}
+
+#tema-toggle .tema-ikon-gelap,
+#tema-toggle .tema-ikon-terang {
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  pointer-events: none;
+  transition: transform 360ms cubic-bezier(.2, .85, .3, 1.15), opacity 240ms ease;
+}
+
+html:not(.dark) #tema-toggle .tema-ikon-gelap {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+html:not(.dark) #tema-toggle .tema-ikon-terang {
+  opacity: 0;
+  transform: rotate(90deg) scale(.35);
+}
+
+html.dark #tema-toggle .tema-ikon-gelap {
+  opacity: 0;
+  transform: rotate(-90deg) scale(.35);
+}
+
+html.dark #tema-toggle .tema-ikon-terang {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+@media (hover: hover) {
+  html:not(.dark) #tema-toggle:hover .tema-ikon-gelap {
+    transform: rotate(-14deg) scale(1.1);
+  }
+  html.dark #tema-toggle:hover .tema-ikon-terang {
+    transform: rotate(28deg) scale(1.1);
   }
 }
 

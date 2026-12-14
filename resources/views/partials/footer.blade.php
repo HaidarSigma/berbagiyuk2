@@ -10,7 +10,7 @@
           </span>
         </a>
         <p class="text-xs leading-relaxed text-gray-500 max-w-xs">
-          Menghubungkan donatur barang layak pakai dengan penerima terverifikasi dan kampanye bantuan darurat di area {{ config('wilayah.nama') }}.
+          Barang yang sudah tak terpakai di rumahmu bisa jadi harapan baru bagi orang lain. Yuk, salurkan kembali agar manfaatnya terus berlanjut untuk sesama.
         </p>
       </div>
 
@@ -74,3 +74,8 @@
   <span class="text-sm font-semibold">Tanya via WhatsApp</span>
 </a>
 @endif
+
+<button type="button" id="tombol-ke-atas" aria-label="Kembali ke atas" title="Kembali ke atas"
+        class="by-back-top flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-green-800 shadow-lg ring-1 ring-green-900/10 backdrop-blur hover:bg-green-50 dark:bg-slate-800/95 dark:text-emerald-300 dark:ring-slate-700 dark:hover:bg-slate-700">
+  <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+</button>

@@ -2,7 +2,7 @@
   $ikon  = ['pakaian','buku','furnitur','rumah','sekolah','laptop','makanan','lainnya'];
   $warna = ['bg-green-100 text-green-700','bg-blue-100 text-blue-700','bg-orange-100 text-orange-700','bg-purple-100 text-purple-700','bg-rose-100 text-rose-700','bg-cyan-100 text-cyan-700','bg-red-100 text-red-700','bg-gray-100 text-gray-600'];
 @endphp
-<a href="/barang/{{ $b->id }}" class="by-surface-card group flex flex-col overflow-hidden">
+<a href="/barang/{{ $b->id }}" data-scroll-reveal style="--reveal-delay: {{ min(($loop->index ?? 0) * 45, 225) }}ms" class="by-surface-card group flex flex-col overflow-hidden">
   <div class="foto-kartu-wadah h-36 relative flex items-center justify-center overflow-hidden {{ $warna[$b->kategori_id - 1] ?? 'bg-gray-100 text-gray-600' }}">
     <x-ikon :nama="$ikon[$b->kategori_id - 1] ?? 'paket'" class="relative z-0 w-11 h-11 group-hover:scale-110 transition" />
     @if ($b->foto)

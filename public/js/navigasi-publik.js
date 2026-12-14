@@ -724,9 +724,13 @@
     const badanBaru = dokumen.querySelector('body.site-publik');
     if (!navLama || !mainLama || !navBaru || !mainBaru || !badanBaru) return false;
 
-    // Pertahankan tombol tema, notifikasi, dan avatar agar tidak dibuat ulang.
+    // Pertahankan tombol tema, notifikasi, pencarian, dan avatar agar transisinya mulus.
     const menuSaatIni = navLama.querySelector('#menuProfilWrap');
     const menuTujuan = navBaru.querySelector('#menuProfilWrap');
+    const cariSaatIni = navLama.querySelector('[data-cari-nav]');
+    const cariTujuan = navBaru.querySelector('[data-cari-nav]');
+    const harusSembunyiCari = cariTujuan ? cariTujuan.classList.contains('is-hidden') : false;
+
     document.dispatchEvent(new CustomEvent('berbagiyuk:beforepagechange'));
     if (menuSaatIni && menuTujuan
       && menuSaatIni.dataset.sessionUser === menuTujuan.dataset.sessionUser
@@ -734,9 +738,20 @@
       && menuSaatIni.dataset.sessionPin === menuTujuan.dataset.sessionPin) {
       menuTujuan.replaceWith(menuSaatIni);
     }
+    if (cariSaatIni && cariTujuan) {
+      cariTujuan.replaceWith(cariSaatIni);
+    }
 
     navLama.replaceWith(navBaru);
     mainLama.replaceWith(mainBaru);
+    if (cariSaatIni && cariTujuan) {
+      window.requestAnimationFrame(() => {
+        cariSaatIni.classList.toggle('is-hidden', harusSembunyiCari);
+        if (harusSembunyiCari) cariSaatIni.classList.remove('is-open');
+        cariSaatIni.setAttribute('aria-hidden', String(harusSembunyiCari));
+        cariSaatIni.inert = harusSembunyiCari;
+      });
+    }
     document.title = dokumen.title || 'BerbagiYuk';
     pasangIndikatorNavbar(navBaru, false);
 

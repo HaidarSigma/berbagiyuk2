@@ -3,10 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Models\LogAktivitas;
+use App\Models\Barang;
+use App\Models\BarangMedia;
+use App\Models\LaporanMasalah;
+use App\Models\Pengambilan;
+use App\Models\Permintaan;
+use App\Models\ResetKode;
+use App\Models\Tugas;
 use App\Models\User;
 use App\Rules\PasswordKuat;
 use App\Support\Gambar;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class AdminPenggunaController extends Controller
 {
@@ -46,6 +55,72 @@ class AdminPenggunaController extends Controller
         LogAktivitas::catat('akun_diaktifkan', $user->email);
 
         return back()->with('status', "Akun {$user->name} diaktifkan kembali.");
+    }
+
+    public function hapus(User $user)
+    {
+        $this->bisaDiatur($user);
+
+        if ($alasan = $user->penghalangHapusAkun()) {
+            return back()->withErrors(['hapus' => $alasan]);
+        }
+
+        if ($user->role === 'petugas') {
+            $adaTugasAktif = Pengambilan::where('petugas_id', $user->id)
+                ->where('status', 'ditugaskan')->exists()
+                || Tugas::where('petugas_id', $user->id)
+                    ->whereIn('status', ['baru', 'ditugaskan'])->exists()
+                || LaporanMasalah::where('ditugaskan_ke', $user->id)
+                    ->whereIn('status', ['baru', 'ditangani'])->exists();
+
+            if ($adaTugasAktif) {
+                return back()->withErrors([
+                    'hapus' => 'Akun petugas masih memiliki tugas atau laporan aktif. Selesaikan atau alihkan tugas tersebut sebelum menghapus akun.',
+                ]);
+            }
+        }
+
+        $barangIds = Barang::where('user_id', $user->id)->pluck('id');
+        $media = BarangMedia::whereIn('barang_id', $barangIds)->get(['jenis', 'path']);
+        $permintaanIds = Permintaan::where('penerima_id', $user->id)
+            ->orWhereIn('barang_id', $barangIds)
+            ->pluck('id');
+        $laporan = LaporanMasalah::where('pelapor_id', $user->id)
+            ->orWhereIn('permintaan_id', $permintaanIds)
+            ->get(['foto_path', 'video_path', 'foto_tindak_lanjut_path']);
+
+        $berkasPublik = Barang::whereIn('id', $barangIds)->pluck('foto')
+            ->merge($media->where('jenis', 'foto')->pluck('path'))
+            ->filter()->unique()->values()->all();
+        if ($user->foto_profil) {
+            $berkasPublik[] = $user->foto_profil;
+        }
+
+        $berkasLokal = $media->where('jenis', 'video')->pluck('path')
+            ->merge([$user->dokumen, $user->foto_verifikasi])
+            ->merge($laporan->pluck('foto_path'))
+            ->merge($laporan->pluck('video_path'))
+            ->merge($laporan->pluck('foto_tindak_lanjut_path'))
+            ->filter()->unique()->values()->all();
+
+        $id = $user->id;
+        $email = $user->email;
+        $nama = $user->name;
+        $peran = $user->role;
+
+        DB::transaction(function () use ($user, $email) {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+            $user->tokens()->delete();
+            DB::table('password_reset_tokens')->where('email', $email)->delete();
+            ResetKode::where('email', $email)->delete();
+            $user->delete();
+        });
+
+        Storage::disk('public')->delete($berkasPublik);
+        Storage::disk('local')->delete($berkasLokal);
+        LogAktivitas::catat('akun_dihapus_admin', "ID {$id} | {$peran} | {$email}");
+
+        return back()->with('status', "Akun {$nama} berhasil dihapus permanen.");
     }
 
     public function buatPetugas(Request $r)

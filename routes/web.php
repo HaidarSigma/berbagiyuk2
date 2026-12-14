@@ -211,6 +211,7 @@ Route::middleware(['auth', 'verified', 'pin', 'password.baru', 'admin', 'totp'])
     Route::post('/pengguna/petugas', [AdminPenggunaController::class, 'buatPetugas']);
     Route::post('/pengguna/{user}/nonaktifkan', [AdminPenggunaController::class, 'nonaktifkan']);
     Route::post('/pengguna/{user}/aktifkan', [AdminPenggunaController::class, 'aktifkan']);
+    Route::delete('/pengguna/{user}', [AdminPenggunaController::class, 'hapus']);
 
     Route::get('/barang', [AdminBarangController::class, 'index']);
     Route::post('/barang/{barang}/setujui', [AdminBarangController::class, 'setujui']);

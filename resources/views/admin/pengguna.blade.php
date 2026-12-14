@@ -83,17 +83,28 @@
             <td class="p-3">
               @if (! $boleh)
                 <span class="text-xs text-gray-400">Diatur atasan</span>
-              @elseif ($p->aktif)
-                <form method="POST" action="/admin/pengguna/{{ $p->id }}/nonaktifkan" class="flex gap-2" data-konfirmasi="Nonaktifkan akun ini?">
-                  @csrf
-                  <input name="alasan_nonaktif" required maxlength="200" placeholder="Alasan" class="border border-gray-200 rounded-lg px-2 py-1.5 text-xs w-40 focus:outline-none focus:ring-2 focus:ring-red-200">
-                  <button class="bg-red-600 text-white rounded-lg px-3 py-1.5 text-xs font-semibold hover:bg-red-700 transition">Nonaktifkan</button>
-                </form>
               @else
-                <form method="POST" action="/admin/pengguna/{{ $p->id }}/aktifkan">
-                  @csrf
-                  <button class="bg-green-700 text-white rounded-lg px-3 py-1.5 text-xs font-semibold hover:bg-green-800 transition">Aktifkan</button>
-                </form>
+                <div class="flex flex-wrap items-center gap-2">
+                  @if ($p->aktif)
+                    <form method="POST" action="/admin/pengguna/{{ $p->id }}/nonaktifkan" class="flex gap-2" data-konfirmasi="Nonaktifkan akun ini?">
+                      @csrf
+                      <input name="alasan_nonaktif" required maxlength="200" placeholder="Alasan" class="border border-gray-200 rounded-lg px-2 py-1.5 text-xs w-40 focus:outline-none focus:ring-2 focus:ring-red-200">
+                      <button class="bg-red-600 text-white rounded-lg px-3 py-1.5 text-xs font-semibold hover:bg-red-700 transition">Nonaktifkan</button>
+                    </form>
+                  @else
+                    <form method="POST" action="/admin/pengguna/{{ $p->id }}/aktifkan">
+                      @csrf
+                      <button class="bg-green-700 text-white rounded-lg px-3 py-1.5 text-xs font-semibold hover:bg-green-800 transition">Aktifkan</button>
+                    </form>
+                  @endif
+
+                  <form method="POST" action="/admin/pengguna/{{ $p->id }}"
+                        data-konfirmasi="Hapus akun {{ $p->name }} secara permanen beserta data terkait? Tindakan ini tidak dapat dibatalkan.">
+                    @csrf
+                    @method('DELETE')
+                    <button class="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:border-red-600 hover:bg-red-50">Hapus Akun</button>
+                  </form>
+                </div>
               @endif
             </td>
           </tr>

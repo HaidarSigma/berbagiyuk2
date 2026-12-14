@@ -7,8 +7,8 @@
 <div class="flex flex-wrap items-center gap-2 text-xs text-gray-500">
   <span class="inline-flex items-center gap-1"><x-ikon nama="gambar" class="h-3.5 w-3.5 text-gray-400" /> {{ $pathFotoBarang->count() }} foto</span>
   @foreach ($pathFotoBarang as $pathFoto)
-    <a target="_blank" rel="noopener" href="{{ asset('storage/'.$pathFoto) }}" aria-label="Lihat foto {{ $loop->iteration }} untuk {{ $barang->judul }}" class="block h-10 w-10 shrink-0 overflow-hidden rounded border border-gray-200 dark:border-gray-700">
-      <img src="{{ asset('storage/'.$pathFoto) }}" alt="Foto {{ $loop->iteration }} {{ $barang->judul }}" loading="lazy" class="h-full w-full object-cover">
+    <a target="_blank" rel="noopener" href="{{ \App\Support\Gambar::url($pathFoto) }}" aria-label="Lihat foto {{ $loop->iteration }} untuk {{ $barang->judul }}" class="block h-10 w-10 shrink-0 overflow-hidden rounded border border-gray-200 dark:border-gray-700">
+      <img src="{{ \App\Support\Gambar::url($pathFoto) }}" alt="Foto {{ $loop->iteration }} {{ $barang->judul }}" loading="lazy" class="h-full w-full object-cover">
     </a>
   @endforeach
   @if ($barang->video)

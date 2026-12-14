@@ -15,7 +15,7 @@
       <img src="{{ asset('img/logo-berbagiyuk.png') }}" alt="Logo BerbagiYuk" class="h-11 w-11 object-contain">
       <span>
         <span class="block text-xl font-extrabold text-green-800 leading-none tracking-tight">BerbagiYuk</span>
-        <span class="block text-[11px] font-medium text-gray-500 mt-0.5">Berbagi Sedikit, Berarti Banyak.</span>
+        <span class="hidden sm:block text-[11px] font-medium text-gray-500 mt-0.5">Berbagi Sedikit, Berarti Banyak.</span>
       </span>
     </a>
 
@@ -53,16 +53,5 @@
 
       @include('partials.menu-profil')
     </div>
-  </div>
-
-  <div class="by-mobile-nav">
-    <a href="{{ $urlBeranda }}" class="by-mobile-pill {{ $diBeranda ? 'is-active' : '' }}">Beranda</a>
-    <a href="/cari" class="by-mobile-pill {{ $diCari ? 'is-active' : '' }}">Cari Barang</a>
-    @if (! auth()->check() || auth()->user()->role === 'donatur')
-      <a href="/berbagi" class="by-mobile-pill {{ $diBerbagi ? 'is-active' : '' }}">Berbagi</a>
-    @endif
-    <a href="/kebutuhan" class="by-mobile-pill {{ request()->is('kebutuhan*') ? 'is-active' : '' }}">Mendesak</a>
-    <a href="/berita" class="by-mobile-pill {{ $diBerita ? 'is-active' : '' }}">Berita</a>
-    <a href="/tentang" class="by-mobile-pill {{ $diTentang ? 'is-active' : '' }}">Tentang</a>
   </div>
 </nav>

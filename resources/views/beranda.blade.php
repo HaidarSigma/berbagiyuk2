@@ -6,7 +6,7 @@
   <title>BerbagiYuk — Berbagi Sedikit, Berarti Banyak</title>
   @include('partials.head-asset')
   @if (auth()->check() && auth()->user()->foto_profil && auth()->user()->hasVerifiedEmail() && session('pin_ok'))
-    <link rel="preload" as="image" href="{{ asset('storage/'.auth()->user()->foto_profil) }}" fetchpriority="high">
+    <link rel="preload" as="image" href="{{ \App\Support\Gambar::url(auth()->user()->foto_profil) }}" fetchpriority="high">
   @endif
 </head>
 <body class="site-publik flex min-h-screen flex-col bg-gray-50 text-gray-800 font-sans">
@@ -28,13 +28,13 @@
       'tanggal'   => $b->tanggal->locale('id')->translatedFormat('l, d F Y'),
       'ringkasan' => $b->ringkasan,
       'isi'       => $b->isi,
-      'foto'      => $b->foto ? asset('storage/'.$b->foto) : null,
+      'foto'      => $b->foto ? \App\Support\Gambar::url($b->foto) : null,
   ])->values();
 
   $slides = collect();
   if ($hero) { $slides->push(['idx' => null, 'foto' => $hero]); }
   foreach ($berita as $k => $b) {
-      if ($b->foto) { $slides->push(['idx' => $k, 'foto' => asset('storage/'.$b->foto), 'judul' => $b->judul]); }
+      if ($b->foto) { $slides->push(['idx' => $k, 'foto' => \App\Support\Gambar::url($b->foto), 'judul' => $b->judul]); }
   }
 @endphp
 
@@ -88,9 +88,9 @@
   @endif
 
   {{-- Teks hero: tetap diam --}}
-  <div class="by-hero-masuk relative z-10 px-6 py-12 md:px-14 md:py-20 md:max-w-[52%] space-y-5">
+  <div class="by-hero-masuk relative z-10 px-5 py-9 md:px-14 md:py-20 md:max-w-[52%] space-y-4 md:space-y-5">
     <span class="inline-flex items-center gap-1.5 bg-white text-green-800 text-xs font-semibold px-3 py-1 rounded-full shadow-sm"><x-ikon nama="tunas" class="w-3.5 h-3.5" /> Berbagi barang, tanpa biaya</span>
-    <h1 class="text-4xl md:text-5xl font-extrabold leading-tight text-gray-900">Barang tak terpakai, <span class="text-green-700">manfaat bagi sesama.</span></h1>
+    <h1 class="text-3xl md:text-5xl font-extrabold leading-tight text-gray-900">Barang tak terpakai, <span class="text-green-700">manfaat bagi sesama.</span></h1>
     <p class="text-gray-600 max-w-md">Cari barang yang sedang dibutuhkan atau salurkan barang layak pakai Anda kepada sesama.</p>
 
     <div class="flex flex-wrap gap-3 pt-1">

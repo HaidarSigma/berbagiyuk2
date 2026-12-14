@@ -862,6 +862,41 @@ html.dark .panel-block-total {
   .panel-stats-grid-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+@media (max-width: 767px) {
+  .admin-sidebar-drawer {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    display: flex !important;
+    width: 16.5rem;
+    max-width: 82vw;
+    height: 100dvh;
+    transform: translateX(-100%);
+    transition: transform 240ms cubic-bezier(.22, 1, .36, 1);
+    box-shadow: 0 20px 45px rgba(0, 0, 0, .28);
+  }
+
+  .admin-sidebar-drawer.is-open {
+    transform: translateX(0);
+  }
+
+  .admin-sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: rgba(15, 23, 42, .45);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms ease;
+  }
+
+  .admin-sidebar-backdrop.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .panel-stat-card { transition: none; }
   .panel-stat-card:hover { transform: none; }

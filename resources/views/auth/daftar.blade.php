@@ -68,7 +68,7 @@
       </div>
     </aside>
 
-    <form id="formDaftar" method="POST" action="/daftar" enctype="multipart/form-data" data-memuat="Mendaftar..." class="p-8 space-y-4">
+    <form id="formDaftar" method="POST" action="/daftar" enctype="multipart/form-data" data-memuat="Mendaftar..." class="p-5 sm:p-8 space-y-4">
       @csrf
       <div class="flex md:hidden items-center gap-3 pb-3 border-b border-gray-100">
         <img src="{{ asset('img/logo-berbagiyuk.png') }}" alt="Logo BerbagiYuk" class="h-11 w-11 object-contain">
@@ -283,14 +283,14 @@
 
   tombolVerifikasiNikDemo.addEventListener('click', async () => {
     tombolVerifikasiNikDemo.disabled = true;
-    statusNikDemo.textContent = 'Memeriksa data demo...';
+    statusNikDemo.textContent = 'Memeriksa data NIK...';
     try {
       const respons = await fetch('{{ route('daftar.verifikasi-nik-demo', [], false) }}?nik=' + encodeURIComponent(inputNikDemo.value), {
         headers: { 'Accept': 'application/json' },
         credentials: 'same-origin',
       });
       const data = await respons.json();
-      if (!respons.ok) throw new Error(data.message || 'NIK demo tidak dapat diverifikasi.');
+      if (!respons.ok) throw new Error(data.message || 'NIK tidak dapat diverifikasi.');
 
       nikSedangTerverifikasi = inputNikDemo.value;
       inputNikTerverifikasi.value = inputNikDemo.value;
@@ -302,9 +302,9 @@
       kecamatan.value = data.kecamatan;
       kecamatan.dispatchEvent(new Event('change', { bubbles: true }));
       desaKelurahan.value = data.desa_kelurahan;
-      statusNikDemo.textContent = 'Data demo terverifikasi dan telah diisikan ke formulir.';
+      statusNikDemo.textContent = 'Data NIK terverifikasi dan telah diisikan ke formulir.';
     } catch (error) {
-      statusNikDemo.textContent = error.message || 'Terjadi kesalahan saat memeriksa NIK demo.';
+      statusNikDemo.textContent = error.message || 'Terjadi kesalahan saat memeriksa NIK.';
     } finally {
       tombolVerifikasiNikDemo.disabled = false;
     }

@@ -5,6 +5,7 @@ namespace App\Support;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 class Gambar
 {
@@ -54,9 +55,37 @@ class Gambar
         imagedestroy($kanvas);
 
         $path = trim($folder, '/').'/'.Str::random(40).'.jpg';
-        Storage::disk($disk)->put($path, $jpeg);
+        if (! Storage::disk($disk)->put($path, $jpeg)) {
+            throw new RuntimeException('Foto gagal disimpan. Periksa penyimpanan aplikasi.');
+        }
 
         return $path;
+    }
+
+    /** URL foto yang tetap berfungsi tanpa symlink public/storage di hosting. */
+    public static function url(?string $path): ?string
+    {
+        if (! is_string($path) || trim($path) === '') {
+            return null;
+        }
+
+        $path = trim($path);
+        if (filter_var($path, FILTER_VALIDATE_URL)) {
+            return in_array(strtolower((string) parse_url($path, PHP_URL_SCHEME)), ['http', 'https'], true)
+                ? $path
+                : null;
+        }
+
+        $path = ltrim(str_replace('\\', '/', $path), '/');
+        if (str_starts_with($path, 'storage/')) {
+            $path = substr($path, strlen('storage/'));
+        }
+
+        if ($path === '' || str_contains($path, "\0") || preg_match('#(^|/)\.\.?(/|$)#', $path)) {
+            return null;
+        }
+
+        return route('media.gambar', ['path' => $path]);
     }
 
     // Untuk berkas lama: ditulis ulang di tempat dengan format yang sama (nama berkas tidak berubah)

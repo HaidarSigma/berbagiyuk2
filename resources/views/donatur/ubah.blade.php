@@ -71,9 +71,9 @@
     <div class="text-sm font-semibold">Foto barang</div>
     <div class="flex gap-2 mt-1">
       @forelse ($barang->fotos as $m)
-        <img src="{{ asset('storage/'.$m->path) }}" class="w-20 h-20 object-cover rounded-lg border" alt="">
+        <img src="{{ \App\Support\Gambar::url($m->path) }}" class="w-20 h-20 object-cover rounded-lg border" alt="">
       @empty
-        @if ($barang->foto)<img src="{{ asset('storage/'.$barang->foto) }}" class="w-20 h-20 object-cover rounded-lg border" alt="">@endif
+        @if ($barang->foto)<img src="{{ \App\Support\Gambar::url($barang->foto) }}" class="w-20 h-20 object-cover rounded-lg border" alt="">@endif
       @endforelse
     </div>
     <p class="text-xs text-gray-500 mt-2">Untuk mengganti foto, pilih <b>ketiga</b> foto baru (wajib 3). Kosongkan semuanya kalau tidak ingin mengganti.</p>

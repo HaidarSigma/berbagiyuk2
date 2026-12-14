@@ -24,8 +24,8 @@
       <div data-galeri-root>
         <div class="h-72 relative flex items-center justify-center overflow-hidden {{ $warna[$barang->kategori_id - 1] ?? 'bg-gray-100 text-gray-600' }}">
           @if ($galeri->isNotEmpty())
-            <a data-galeri-link href="{{ asset('storage/'.$galeri->first()) }}" target="_blank" rel="noopener" aria-label="Buka foto barang ukuran penuh" class="absolute inset-0 cursor-zoom-in">
-              <img data-galeri-utama src="{{ asset('storage/'.$galeri->first()) }}" class="h-full w-full object-cover" alt="Foto {{ $barang->judul }}">
+            <a data-galeri-link href="{{ \App\Support\Gambar::url($galeri->first()) }}" target="_blank" rel="noopener" aria-label="Buka foto barang ukuran penuh" class="absolute inset-0 cursor-zoom-in">
+              <img data-galeri-utama src="{{ \App\Support\Gambar::url($galeri->first()) }}" class="h-full w-full object-cover" alt="Foto {{ $barang->judul }}">
             </a>
             @if ($galeri->count() > 1)
               <button type="button" data-galeri-arah="-1" aria-label="Foto sebelumnya" class="galeri-panah galeri-panah-kiri">‹</button>
@@ -39,7 +39,7 @@
           <div class="flex gap-2 overflow-x-auto p-3 border-b border-gray-100">
             @foreach ($galeri as $f)
               <button type="button" data-galeri-slide="{{ $loop->index }}" aria-label="Tampilkan foto {{ $loop->iteration }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}" class="shrink-0 overflow-hidden rounded-lg border-2 {{ $loop->first ? 'border-green-700' : 'border-transparent' }}">
-                <img src="{{ asset('storage/'.$f) }}" class="h-16 w-20 object-cover" alt="">
+                <img src="{{ \App\Support\Gambar::url($f) }}" class="h-16 w-20 object-cover" alt="">
               </button>
             @endforeach
           </div>

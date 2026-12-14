@@ -93,7 +93,7 @@
       @endphp
       <div id="permintaan-{{ $p->id }}" class="bg-white rounded-2xl shadow-sm p-4 flex gap-4">
         <div class="w-24 h-24 shrink-0 rounded-lg bg-gray-200 overflow-hidden">
-          @if ($p->barang->foto)<img src="{{ asset('storage/'.$p->barang->foto) }}" class="w-full h-full object-cover">@endif
+          @if ($p->barang->foto)<img src="{{ \App\Support\Gambar::url($p->barang->foto) }}" class="w-full h-full object-cover">@endif
         </div>
         <div class="flex-1 space-y-1">
           <div class="flex justify-between items-start gap-2">

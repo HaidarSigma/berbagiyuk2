@@ -53,7 +53,7 @@
     @forelse ($daftar as $k)
       <div class="bg-white rounded-2xl shadow-sm p-4 flex gap-4 border border-gray-200">
         <div class="w-20 h-20 shrink-0 rounded-xl bg-green-100 text-green-700 overflow-hidden flex items-center justify-center">
-          @if ($k->foto)<img src="{{ asset('storage/'.$k->foto) }}" class="w-full h-full object-cover" alt="">@else <x-ikon nama="paket" class="w-8 h-8" /> @endif
+          @if ($k->foto)<img src="{{ \App\Support\Gambar::url($k->foto) }}" class="w-full h-full object-cover" alt="">@else <x-ikon nama="paket" class="w-8 h-8" /> @endif
         </div>
 
         <div class="flex-1 min-w-0 space-y-2">

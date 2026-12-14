@@ -59,8 +59,9 @@
 
 <div class="flex min-h-screen">
 
-  {{-- Sidebar --}}
-  <aside class="panel-sidebar hidden md:flex sticky top-0 h-screen w-60 shrink-0 flex-col overflow-y-auto overscroll-contain bg-green-900 text-green-100 p-4">
+  {{-- Sidebar (laci geser di HP, tetap di samping di desktop) --}}
+  <div id="adminSidebarBackdrop" class="admin-sidebar-backdrop md:hidden" aria-hidden="true"></div>
+  <aside id="adminSidebar" class="panel-sidebar admin-sidebar-drawer md:flex sticky top-0 h-screen w-60 shrink-0 flex-col overflow-y-auto overscroll-contain bg-green-900 text-green-100 p-4">
     <div class="flex items-center gap-2 px-3 py-3 mb-4">
       <img src="{{ asset('img/logo-berbagiyuk.png') }}" alt="" class="h-12 w-12 shrink-0 object-contain">
       <div>
@@ -146,19 +147,22 @@
 
   {{-- Konten --}}
   <div class="flex-1 min-w-0">
-    <header class="panel-topbar sticky top-0 z-10 bg-white dark:bg-gray-800 dark:text-gray-100 border-b dark:border-gray-700 px-4 md:px-6 h-16 flex justify-between items-center">
-      <h1 class="font-extrabold text-lg">@yield('judul')</h1>
-      <div class="flex items-center gap-3 text-sm">
+    <header class="panel-topbar sticky top-0 z-10 bg-white dark:bg-gray-800 dark:text-gray-100 border-b dark:border-gray-700 px-4 md:px-6 h-16 flex justify-between items-center gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button type="button" id="adminSidebarToggle" aria-label="Buka menu admin" aria-controls="adminSidebar" aria-expanded="false"
+                class="md:hidden inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <h1 class="font-extrabold text-base sm:text-lg truncate">@yield('judul')</h1>
+      </div>
+      <div class="flex items-center gap-2 sm:gap-3 text-sm shrink-0">
         @include('partials.tombol-tema')
-        <span class="md:hidden flex gap-3 text-green-800 font-semibold">
-          <a href="/admin">Dashboard</a><a href="/admin/barang">Verifikasi</a>
-        </span>
         @include('partials.notifikasi-link', [
           'ringkas' => true,
           'kelas' => 'relative inline-flex w-9 h-9 items-center justify-center rounded-full border border-gray-200 hover:bg-gray-50',
         ])
         @if (auth()->user()->foto_profil)
-          <img src="{{ asset('storage/'.auth()->user()->foto_profil) }}" class="w-8 h-8 rounded-full object-cover" alt="Foto profil">
+          <img src="{{ \App\Support\Gambar::url(auth()->user()->foto_profil) }}" class="w-8 h-8 rounded-full object-cover" alt="Foto profil">
         @else
           <div class="w-8 h-8 rounded-full bg-green-800 text-white flex items-center justify-center font-bold">
             {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
@@ -185,5 +189,26 @@
 @include('partials.toast')
 @include('partials.interaksi')
 @include('partials.notifikasi-toast')
+<script nonce="{{ $cspNonce ?? '' }}">
+  (() => {
+    const sidebar = document.getElementById('adminSidebar');
+    const backdrop = document.getElementById('adminSidebarBackdrop');
+    const toggle = document.getElementById('adminSidebarToggle');
+    if (!sidebar || !backdrop || !toggle) return;
+
+    const setOpen = buka => {
+      sidebar.classList.toggle('is-open', buka);
+      backdrop.classList.toggle('is-open', buka);
+      toggle.setAttribute('aria-expanded', String(buka));
+      document.body.classList.toggle('overflow-hidden', buka && window.innerWidth < 768);
+    };
+
+    toggle.addEventListener('click', () => setOpen(!sidebar.classList.contains('is-open')));
+    backdrop.addEventListener('click', () => setOpen(false));
+    sidebar.addEventListener('click', e => { if (e.target.closest('a[href]')) setOpen(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+    document.addEventListener('berbagiyuk:pagechange', () => setOpen(false));
+  })();
+</script>
 </body>
 </html>

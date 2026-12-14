@@ -19,7 +19,7 @@
   </div>
   <div class="flex flex-col gap-3 rounded-xl border border-white/80 bg-white/80 p-3 sm:flex-row sm:items-center">
     @if ($petugas->foto_profil)
-      <img src="{{ asset('storage/'.$petugas->foto_profil) }}" alt="Foto profil {{ $petugas->name }}" class="h-16 w-16 shrink-0 rounded-full border-4 border-white object-cover shadow-md">
+      <img src="{{ \App\Support\Gambar::url($petugas->foto_profil) }}" alt="Foto profil {{ $petugas->name }}" class="h-16 w-16 shrink-0 rounded-full border-4 border-white object-cover shadow-md">
     @else
       <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-white bg-blue-700 text-xl font-bold text-white shadow-md" aria-hidden="true">{{ strtoupper(substr($petugas->name, 0, 1)) }}</div>
     @endif

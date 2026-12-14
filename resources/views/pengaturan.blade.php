@@ -82,7 +82,7 @@
   <div class="flex items-start gap-4">
     @if ($u->foto_profil)
       <button type="button" class="rounded-full focus:outline-none focus:ring-2 focus:ring-green-700 focus:ring-offset-2" aria-label="Perbesar foto profil" onclick="document.getElementById('fotoProfilBesar').showModal()">
-        <img src="{{ asset('storage/'.$u->foto_profil) }}" class="w-20 h-20 rounded-full object-cover border" alt="Foto profil">
+        <img src="{{ \App\Support\Gambar::url($u->foto_profil) }}" class="w-20 h-20 rounded-full object-cover border" alt="Foto profil">
       </button>
     @else
       <div class="w-20 h-20 rounded-full bg-green-800 text-white flex items-center justify-center text-3xl font-bold">{{ strtoupper(substr($u->name, 0, 1)) }}</div>
@@ -99,7 +99,7 @@
       </button>
       <div id="panelKameraProfil" class="hidden space-y-2">
         <div id="previewFotoPengaturan">
-          <video id="videoProfilPengaturan" class="hidden" playsinline></video>
+          <video id="videoProfilPengaturan" class="hidden" autoplay muted playsinline></video>
           <canvas id="canvasProfilPengaturan" class="hidden"></canvas>
           <div class="panduan-wajah-profil" aria-hidden="true">
             <div class="bingkai-wajah-profil"></div>
@@ -109,6 +109,7 @@
         <p class="text-xs text-gray-500">Posisikan wajah di dalam bingkai, lalu ambil foto.</p>
         <div class="flex flex-wrap gap-2">
           <button type="button" id="nyalakanKameraProfil" class="rounded-lg bg-green-700 px-3 py-2 text-sm font-semibold text-white hover:bg-green-800">Nyalakan Kamera</button>
+          <button type="button" id="kameraPerangkatProfil" class="hidden rounded-lg border border-green-800 px-3 py-2 text-sm font-semibold text-green-800 hover:bg-green-50 dark:border-green-500 dark:text-green-400 dark:hover:bg-green-900/20">Buka kamera perangkat</button>
           <button type="button" id="ambilFotoProfil" class="hidden rounded-lg bg-green-700 px-3 py-2 text-sm font-semibold text-white hover:bg-green-800">Ambil Foto</button>
           <button type="button" id="ulangiFotoProfil" class="hidden rounded-lg bg-gray-200 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600">Ulangi Foto</button>
           <button type="button" id="tutupKameraProfil" class="rounded-lg px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800">Tutup</button>
@@ -125,7 +126,7 @@
     <dialog id="fotoProfilBesar" class="m-auto max-h-[90vh] max-w-[90vw] rounded-2xl bg-transparent p-0 backdrop:bg-black/75" aria-label="Foto profil ukuran besar" onclick="if (event.target === this) this.close()">
       <div class="relative">
         <button type="button" class="foto-profil-tutup absolute right-2 top-2 px-2 py-1" aria-label="Tutup foto" onclick="document.getElementById('fotoProfilBesar').close()">×</button>
-        <img src="{{ asset('storage/'.$u->foto_profil) }}" class="max-h-[85vh] max-w-[90vw] rounded-2xl object-contain" alt="Foto profil ukuran besar">
+        <img src="{{ \App\Support\Gambar::url($u->foto_profil) }}" class="max-h-[85vh] max-w-[90vw] rounded-2xl object-contain" alt="Foto profil ukuran besar">
       </div>
     </dialog>
   @endif
@@ -140,6 +141,7 @@
   const placeholderFotoPengaturan = document.getElementById('placeholderFotoPengaturan');
   const bukaKameraProfil = document.getElementById('bukaKameraProfil');
   const nyalakanKameraProfil = document.getElementById('nyalakanKameraProfil');
+  const kameraPerangkatProfil = document.getElementById('kameraPerangkatProfil');
   const ambilFotoProfil = document.getElementById('ambilFotoProfil');
   const ulangiFotoProfil = document.getElementById('ulangiFotoProfil');
   const tutupKameraProfil = document.getElementById('tutupKameraProfil');
@@ -154,10 +156,25 @@
   }
 
   async function nyalakanKameraFotoProfil() {
+    hentikanKameraProfil();
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      placeholderFotoPengaturan.textContent = 'Kamera langsung tidak tersedia di browser ini. Gunakan kamera perangkat.';
+      placeholderFotoPengaturan.classList.remove('hidden');
+      kameraPerangkatProfil.classList.remove('hidden');
+      nyalakanKameraProfil.classList.remove('hidden');
+      return;
+    }
+
     try {
-      streamKameraProfil = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }
-      });
+      try {
+        streamKameraProfil = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+      } catch (error) {
+        if (error.name !== 'OverconstrainedError' && error.name !== 'ConstraintNotSatisfiedError') throw error;
+        streamKameraProfil = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
       videoProfilPengaturan.srcObject = streamKameraProfil;
       await videoProfilPengaturan.play();
       placeholderFotoPengaturan.classList.add('hidden');
@@ -165,6 +182,7 @@
       canvasProfilPengaturan.classList.add('hidden');
       previewFotoPengaturan.classList.add('kamera-aktif');
       nyalakanKameraProfil.classList.add('hidden');
+      kameraPerangkatProfil.classList.add('hidden');
       ambilFotoProfil.classList.remove('hidden');
       ulangiFotoProfil.classList.add('hidden');
     } catch (error) {
@@ -172,13 +190,27 @@
       videoProfilPengaturan.classList.add('hidden');
       canvasProfilPengaturan.classList.add('hidden');
       previewFotoPengaturan.classList.remove('kamera-aktif');
-      placeholderFotoPengaturan.textContent = 'Kamera tidak bisa dibuka. Coba lagi atau pilih foto dari perangkat.';
+      const pesanKamera = error.name === 'NotAllowedError' || error.name === 'SecurityError'
+        ? 'Izin kamera belum diberikan. Izinkan kamera untuk situs ini, atau gunakan kamera perangkat.'
+        : error.name === 'NotFoundError'
+          ? 'Kamera tidak ditemukan. Kamu bisa memilih foto dari perangkat.'
+          : error.name === 'NotReadableError'
+            ? 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu atau gunakan kamera perangkat.'
+            : 'Kamera langsung tidak bisa dibuka. Coba lagi atau gunakan kamera perangkat.';
+      placeholderFotoPengaturan.textContent = pesanKamera;
       placeholderFotoPengaturan.classList.remove('hidden');
       nyalakanKameraProfil.classList.remove('hidden');
+      kameraPerangkatProfil.classList.remove('hidden');
       ambilFotoProfil.classList.add('hidden');
-      alert('Tidak dapat mengakses kamera: ' + error.message);
     }
   }
+
+  kameraPerangkatProfil.addEventListener('click', () => {
+    inputFotoProfil.setAttribute('capture', 'user');
+    inputFotoProfil.click();
+  });
+
+  inputFotoProfil.addEventListener('cancel', () => inputFotoProfil.removeAttribute('capture'));
 
   bukaKameraProfil.addEventListener('click', async () => {
     panelKameraProfil.classList.remove('hidden');
@@ -247,9 +279,11 @@
     nyalakanKameraProfil.classList.remove('hidden');
     ambilFotoProfil.classList.add('hidden');
     ulangiFotoProfil.classList.add('hidden');
+    kameraPerangkatProfil.classList.add('hidden');
   });
 
   inputFotoProfil.addEventListener('change', () => {
+    inputFotoProfil.removeAttribute('capture');
     if (!inputFotoProfil.files.length) return;
     hentikanKameraProfil();
     panelKameraProfil.classList.add('hidden');

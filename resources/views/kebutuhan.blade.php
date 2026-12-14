@@ -26,7 +26,7 @@
             @endphp
             <div class="h-36 bg-green-100 text-green-700 flex items-center justify-center relative">
               @if ($k->foto)
-                <img src="{{ asset('storage/'.$k->foto) }}" class="absolute inset-0 w-full h-full object-cover" alt="">
+                <img src="{{ \App\Support\Gambar::url($k->foto) }}" class="absolute inset-0 w-full h-full object-cover" alt="">
               @else
                 <x-ikon nama="paket" class="w-12 h-12" />
               @endif

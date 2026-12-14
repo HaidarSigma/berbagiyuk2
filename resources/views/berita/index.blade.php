@@ -13,7 +13,7 @@
         <a href="/berita/{{ $b->id }}" data-scroll-reveal style="--reveal-delay: {{ min($loop->index * 55, 220) }}ms" class="by-surface-card group overflow-hidden flex flex-col">
           <div class="h-44 bg-green-100 text-green-700 flex items-center justify-center overflow-hidden">
             @if ($b->foto)
-              <img src="{{ asset('storage/'.$b->foto) }}" class="foto-kartu-animasi w-full h-full object-cover" alt="{{ $b->judul }}">
+              <img src="{{ \App\Support\Gambar::url($b->foto) }}" class="foto-kartu-animasi w-full h-full object-cover" alt="{{ $b->judul }}">
             @else
               <x-ikon nama="berita" class="w-14 h-14 group-hover:scale-110 transition" />
             @endif

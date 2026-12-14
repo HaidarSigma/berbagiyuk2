@@ -3,7 +3,7 @@
 @section('preload')
   @foreach ($barang->take(4) as $itemAwal)
     @if ($itemAwal->foto)
-      <link rel="preload" as="image" href="{{ asset('storage/'.$itemAwal->foto) }}" fetchpriority="high">
+      <link rel="preload" as="image" href="{{ \App\Support\Gambar::url($itemAwal->foto) }}" fetchpriority="high">
     @endif
   @endforeach
 @endsection

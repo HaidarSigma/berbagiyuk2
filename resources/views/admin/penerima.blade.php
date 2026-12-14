@@ -21,8 +21,8 @@
         <div class="flex-1 space-y-1">
           <div class="flex items-center gap-4">
             @if ($u->foto_profil)
-              <a href="{{ asset('storage/'.$u->foto_profil) }}" target="_blank" rel="noopener" aria-label="Buka foto profil {{ $u->name }} ukuran penuh" title="Klik untuk membuka foto ukuran penuh" class="block h-16 w-16 shrink-0 cursor-zoom-in">
-                <img src="{{ asset('storage/'.$u->foto_profil) }}" class="h-full w-full rounded-full border border-gray-200 object-cover" alt="Foto profil {{ $u->name }}">
+              <a href="{{ \App\Support\Gambar::url($u->foto_profil) }}" target="_blank" rel="noopener" aria-label="Buka foto profil {{ $u->name }} ukuran penuh" title="Klik untuk membuka foto ukuran penuh" class="block h-16 w-16 shrink-0 cursor-zoom-in">
+                <img src="{{ \App\Support\Gambar::url($u->foto_profil) }}" class="h-full w-full rounded-full border border-gray-200 object-cover" alt="Foto profil {{ $u->name }}">
               </a>
             @else
               <div class="w-16 h-16 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center font-bold text-gray-600 dark:text-gray-400 text-lg">{{ strtoupper(substr($u->name, 0, 1)) }}</div>

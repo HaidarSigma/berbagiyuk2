@@ -594,7 +594,7 @@
 
   const perbaruiNavAktif = url => {
     if (document.body.classList.contains('site-publik')) {
-      document.querySelectorAll('.site-publik > nav .by-nav-link, .site-publik > nav .by-mobile-pill').forEach(a => {
+      document.querySelectorAll('.site-publik > nav .by-nav-link, .site-publik > nav .by-mobile-pill, .by-bottom-nav .by-bottom-item').forEach(a => {
         const linkUrl = new URL(a.href, window.location.href);
         const cocok = linkUrl.pathname === '/'
           ? url.pathname === '/'
@@ -756,6 +756,7 @@
     pasangIndikatorNavbar(navBaru, false);
 
     if (simpanRiwayat) history.pushState({ navigasiPublik: true }, '', url.href);
+    perbaruiNavAktif(url);
     window.scrollTo(0, 0);
     jalankanSkripHalaman(mainBaru);
     document.dispatchEvent(new CustomEvent('berbagiyuk:pagechange'));

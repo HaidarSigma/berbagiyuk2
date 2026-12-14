@@ -6,7 +6,7 @@
   <div class="foto-kartu-wadah h-36 relative flex items-center justify-center overflow-hidden {{ $warna[$b->kategori_id - 1] ?? 'bg-gray-100 text-gray-600' }}">
     <x-ikon :nama="$ikon[$b->kategori_id - 1] ?? 'paket'" class="relative z-0 w-11 h-11 group-hover:scale-110 transition" />
     @if ($b->foto)
-      <img data-foto-kartu src="{{ asset('storage/'.$b->foto) }}" alt="Foto {{ $b->judul }}" loading="eager" decoding="async" @if (($loop->iteration ?? 99) <= 4) fetchpriority="high" @else fetchpriority="low" @endif class="foto-kartu-animasi absolute inset-0 z-10 w-full h-full object-cover">
+      <img data-foto-kartu src="{{ \App\Support\Gambar::url($b->foto) }}" alt="Foto {{ $b->judul }}" loading="eager" decoding="async" @if (($loop->iteration ?? 99) <= 4) fetchpriority="high" @else fetchpriority="low" @endif class="foto-kartu-animasi absolute inset-0 z-10 w-full h-full object-cover">
     @endif
     <span class="by-item-badge-tersedia absolute bottom-2 left-2 z-20">Tersedia</span>
   </div>

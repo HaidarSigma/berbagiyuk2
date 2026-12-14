@@ -70,7 +70,7 @@
           'kelas' => 'relative inline-flex w-9 h-9 items-center justify-center rounded-full border border-gray-200 hover:bg-gray-50',
         ])
         @if (auth()->user()->foto_profil)
-          <img src="{{ asset('storage/'.auth()->user()->foto_profil) }}" class="w-8 h-8 rounded-full object-cover" alt="">
+          <img src="{{ \App\Support\Gambar::url(auth()->user()->foto_profil) }}" class="w-8 h-8 rounded-full object-cover" alt="">
         @else
           <div class="w-8 h-8 rounded-full bg-blue-700 text-white flex items-center justify-center font-bold">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
         @endif

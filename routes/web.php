@@ -53,6 +53,7 @@ Route::get('/cari', [BarangController::class, 'index']);
 Route::get('/barang/{barang}', [BarangController::class, 'show']);
 Route::get('/berita', [BeritaController::class, 'index']);
 Route::get('/berita/{berita}', [BeritaController::class, 'show']);
+Route::get('/media/gambar', [MediaController::class, 'gambar'])->name('media.gambar');
 
 // ---------- Akun ----------
 Route::get('/daftar', [AuthController::class, 'formDaftar']);

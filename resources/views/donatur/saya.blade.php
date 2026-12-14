@@ -54,7 +54,7 @@
     @forelse ($barang as $b)
       <div id="barang-{{ $b->id }}" class="bg-white rounded-xl p-4 shadow-sm flex gap-4">
         <div class="w-24 h-24 shrink-0 rounded-lg bg-gray-200 overflow-hidden">
-          @if ($b->foto)<img src="{{ asset('storage/'.$b->foto) }}" class="w-full h-full object-cover">@endif
+          @if ($b->foto)<img src="{{ \App\Support\Gambar::url($b->foto) }}" class="w-full h-full object-cover">@endif
         </div>
         <div class="flex-1">
           <div class="flex justify-between items-start gap-2">

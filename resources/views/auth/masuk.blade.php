@@ -34,7 +34,7 @@
       </ul>
     </aside>
 
-    <form method="POST" action="/masuk" class="p-8 space-y-4">
+    <form method="POST" action="/masuk" class="p-5 sm:p-8 space-y-4">
       @csrf
       <div class="flex md:hidden items-center gap-3 pb-3 border-b border-gray-100">
         <img src="{{ asset('img/logo-berbagiyuk.png') }}" alt="Logo BerbagiYuk" class="h-11 w-11 object-contain">

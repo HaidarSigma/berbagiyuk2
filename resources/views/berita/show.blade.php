@@ -8,7 +8,7 @@
     <p class="text-lg text-gray-600">{{ $berita->ringkasan }}</p>
 
     @if ($berita->foto)
-      <img src="{{ asset('storage/'.$berita->foto) }}" class="mx-auto max-h-[280px] md:max-h-[360px] max-w-full object-contain rounded-2xl" alt="{{ $berita->judul }}">
+      <img src="{{ \App\Support\Gambar::url($berita->foto) }}" class="mx-auto max-h-[280px] md:max-h-[360px] max-w-full object-contain rounded-2xl" alt="{{ $berita->judul }}">
     @endif
 
     @if ($berita->isi)

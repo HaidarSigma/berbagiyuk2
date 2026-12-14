@@ -6,7 +6,7 @@
   <title>@yield('judul', 'BerbagiYuk')</title>
   @include('partials.head-asset')
   @if (auth()->check() && auth()->user()->foto_profil && auth()->user()->hasVerifiedEmail() && session('pin_ok'))
-    <link rel="preload" as="image" href="{{ asset('storage/'.auth()->user()->foto_profil) }}" fetchpriority="high">
+    <link rel="preload" as="image" href="{{ \App\Support\Gambar::url(auth()->user()->foto_profil) }}" fetchpriority="high">
   @endif
   @yield('preload')
 </head>

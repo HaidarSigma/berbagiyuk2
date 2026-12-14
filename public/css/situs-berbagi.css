@@ -402,9 +402,93 @@ html.dark .by-mobile-pill.is-active {
 }
 
 @media (min-width: 1024px) {
-  .by-mobile-nav {
+  .by-mobile-nav,
+  .by-bottom-nav {
     display: none;
   }
+}
+
+/* Navigasi bawah khusus tampilan seluler (< 1024px) */
+@media (max-width: 1023px) {
+  body.site-publik {
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .by-wa-float {
+    right: 1rem !important;
+    bottom: calc(5rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+.by-bottom-nav {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 45;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  padding: .4rem .5rem calc(.45rem + env(safe-area-inset-bottom, 0px));
+  background: rgba(255, 255, 255, .92);
+  border-top: 1px solid rgba(21, 128, 61, .12);
+  box-shadow: 0 -8px 26px rgba(15, 23, 42, .07);
+  backdrop-filter: blur(16px);
+}
+
+html.dark .by-bottom-nav {
+  background: rgba(15, 23, 42, .94);
+  border-top-color: #1f2d45;
+  box-shadow: 0 -8px 26px rgba(0, 0, 0, .35);
+}
+
+.by-bottom-item {
+  flex: 1 1 0%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .18rem;
+  padding: .25rem .2rem;
+  font-size: .68rem;
+  font-weight: 600;
+  color: #64748b;
+  border-radius: .75rem;
+  transition: color 180ms ease, transform 180ms ease;
+}
+
+html.dark .by-bottom-item {
+  color: #94a3b8;
+}
+
+.by-bottom-item.is-active {
+  color: #15803d;
+}
+
+html.dark .by-bottom-item.is-active {
+  color: #4ade80;
+}
+
+.by-bottom-item-cta {
+  color: #15803d;
+}
+
+.by-bottom-cta-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  margin-top: -.85rem;
+  border-radius: 9999px;
+  color: #ffffff;
+  background: linear-gradient(135deg, #16a34a 0%, #0f766e 100%);
+  box-shadow: 0 6px 16px rgba(21, 128, 61, .32);
+}
+
+.by-bottom-item-cta.is-active .by-bottom-cta-pill {
+  box-shadow: 0 8px 20px rgba(21, 128, 61, .45);
+  transform: translateY(-1px);
 }
 
 /* Hero Beranda */

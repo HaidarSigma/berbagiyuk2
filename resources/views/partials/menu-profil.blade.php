@@ -16,7 +16,7 @@
       <details class="relative" id="menuProfil">
         <summary class="list-none cursor-pointer flex items-center gap-2 select-none [&::-webkit-details-marker]:hidden">
           @if ($u->foto_profil)
-  <img src="{{ asset('storage/'.$u->foto_profil) }}" class="w-8 h-8 rounded-full object-cover" alt="" loading="eager" fetchpriority="high" decoding="async">
+  <img src="{{ \App\Support\Gambar::url($u->foto_profil) }}" class="w-8 h-8 rounded-full object-cover" alt="" loading="eager" fetchpriority="high" decoding="async">
 @else
   <span class="w-8 h-8 rounded-full bg-green-800 text-white flex items-center justify-center font-bold text-sm">{{ strtoupper(substr($u->name, 0, 1)) }}</span>
 @endif

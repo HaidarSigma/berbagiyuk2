@@ -68,7 +68,7 @@ class DemoNikController extends Controller
             fwrite($keluaran, "\xEF\xBB\xBF");
             fputcsv($keluaran, self::CSV_HEADERS, ';', '"', '\\');
             fclose($keluaran);
-        }, 'template-nik-demo.csv', [
+        }, 'template-nik.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
@@ -84,7 +84,7 @@ class DemoNikController extends Controller
         $identitas = DemoNik::where('nik', $data['nik'])->first();
         if (! $identitas) {
             $request->session()->forget('nik_demo_terverifikasi');
-            return response()->json(['message' => 'NIK demo tidak ditemukan.'], 404);
+            return response()->json(['message' => 'Data NIK tidak ditemukan.'], 404);
         }
 
         $request->session()->put('nik_demo_terverifikasi', $data['nik']);
@@ -105,9 +105,9 @@ class DemoNikController extends Controller
         ]);
         $this->pastikanTanggalLahirSesuaiNik($data);
         DemoNik::create($data);
-        LogAktivitas::catat('nik_demo_ditambah', 'Satu data NIK demo ditambahkan.');
+        LogAktivitas::catat('nik_demo_ditambah', 'Satu data NIK ditambahkan.');
 
-        return back()->with('status', 'Data NIK demo berhasil ditambahkan.');
+        return back()->with('status', 'Data NIK berhasil ditambahkan.');
     }
 
     public function update(Request $request, DemoNik $demoNik)
@@ -117,17 +117,17 @@ class DemoNikController extends Controller
         ]);
         $this->pastikanTanggalLahirSesuaiNik($data);
         $demoNik->update($data);
-        LogAktivitas::catat('nik_demo_diubah', 'Satu data NIK demo diperbarui.');
+        LogAktivitas::catat('nik_demo_diubah', 'Satu data NIK diperbarui.');
 
-        return back()->with('status', 'Data NIK demo berhasil diperbarui.');
+        return back()->with('status', 'Data NIK berhasil diperbarui.');
     }
 
     public function destroy(DemoNik $demoNik)
     {
         $demoNik->delete();
-        LogAktivitas::catat('nik_demo_dihapus', 'Satu data NIK demo dihapus.');
+        LogAktivitas::catat('nik_demo_dihapus', 'Satu data NIK dihapus.');
 
-        return back()->with('status', 'Data NIK demo berhasil dihapus.');
+        return back()->with('status', 'Data NIK berhasil dihapus.');
     }
 
     public function pratinjau(Request $request)
@@ -191,9 +191,9 @@ class DemoNikController extends Controller
         DB::transaction(fn () => DemoNik::insert($rekaman));
         $jumlah = count($rekaman);
         $this->hapusPratinjauTersimpan();
-        LogAktivitas::catat('nik_demo_diimpor', "{$jumlah} data NIK demo diimpor.");
+        LogAktivitas::catat('nik_demo_diimpor', "{$jumlah} data NIK diimpor.");
 
-        return redirect('/admin/nik-demo')->with('status', "{$jumlah} data NIK demo berhasil diimpor.");
+        return redirect('/admin/nik-demo')->with('status', "{$jumlah} data NIK berhasil diimpor.");
     }
 
     public function batalPratinjau()
@@ -408,7 +408,7 @@ class DemoNikController extends Controller
         $kesalahan = [];
         foreach ($baris as $item) {
             if (in_array($item['nik'], $nikYangAda, true)) {
-                $kesalahan[] = "Baris {$item['baris']}: NIK demo sudah terdaftar.";
+                $kesalahan[] = "Baris {$item['baris']}: NIK sudah terdaftar.";
             }
         }
 

@@ -15,7 +15,7 @@
       <div class="bg-white rounded-2xl shadow-sm p-4 flex flex-col lg:flex-row gap-4">
         <div class="lg:w-56 shrink-0 flex gap-3 lg:block">
           <div class="w-20 h-20 lg:w-full lg:h-32 rounded-xl bg-gray-200 overflow-hidden">
-            @if ($p->barang->foto)<img src="{{ asset('storage/'.$p->barang->foto) }}" class="w-full h-full object-cover">@endif
+            @if ($p->barang->foto)<img src="{{ \App\Support\Gambar::url($p->barang->foto) }}" class="w-full h-full object-cover">@endif
           </div>
           <div class="lg:mt-2">
             <div class="font-bold text-sm">{{ $p->barang->judul }}</div>

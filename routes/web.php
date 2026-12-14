@@ -215,6 +215,7 @@ Route::middleware(['auth', 'verified', 'pin', 'password.baru', 'admin', 'totp'])
     Route::delete('/pengguna/{user}', [AdminPenggunaController::class, 'hapus']);
 
     Route::get('/barang', [AdminBarangController::class, 'index']);
+    Route::delete('/barang/{barang}/foto/{foto}', [AdminBarangController::class, 'hapusFoto']);
     Route::post('/barang/{barang}/setujui', [AdminBarangController::class, 'setujui']);
     Route::post('/barang/{barang}/tolak', [AdminBarangController::class, 'tolak']);
 

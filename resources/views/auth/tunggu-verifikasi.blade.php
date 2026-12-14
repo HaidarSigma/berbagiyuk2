@@ -1,7 +1,7 @@
 @extends('auth.layout')
 @section('judul', 'Tunggu Verifikasi Admin')
 @section('head')
-  <meta http-equiv="refresh" content="15">
+  <meta http-equiv="refresh" content="600">
 @endsection
 @section('isi')
   <div class="bg-white rounded-2xl shadow-sm p-8 w-full max-w-md text-center">

@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Barang;
+use App\Models\BarangMedia;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use App\Models\Pengambilan;
 use App\Models\LogAktivitas;
 use App\Models\LaporanMasalah;
@@ -61,6 +64,79 @@ class AdminBarangController extends Controller
     public function index()
     {
         return view('admin.barang', ['barang' => $this->antrean()->latest()->get()]);
+    }
+
+    public function hapusFoto(Request $request, Barang $barang, BarangMedia $foto)
+    {
+        $pathDihapus = null;
+        $fotoTidakBisaDihapus = false;
+
+        DB::transaction(function () use ($barang, $foto, &$pathDihapus, &$fotoTidakBisaDihapus) {
+            $barangTerkunci = Barang::query()
+                ->whereKey($barang->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($barangTerkunci->verifikasi !== 'menunggu' || $barangTerkunci->status === 'ditarik') {
+                abort(404);
+            }
+
+            $fotoTerkunci = BarangMedia::query()
+                ->whereKey($foto->getKey())
+                ->where('barang_id', $barangTerkunci->getKey())
+                ->where('jenis', 'foto')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $jumlahFoto = BarangMedia::query()
+                ->where('barang_id', $barangTerkunci->getKey())
+                ->where('jenis', 'foto')
+                ->count();
+
+            if ($jumlahFoto <= 1) {
+                $fotoTidakBisaDihapus = true;
+                return;
+            }
+
+            $pathDihapus = $fotoTerkunci->path;
+            $fotoTerkunci->delete();
+
+            $fotoTersisa = BarangMedia::query()
+                ->where('barang_id', $barangTerkunci->getKey())
+                ->where('jenis', 'foto')
+                ->orderBy('urutan')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($fotoTersisa as $index => $media) {
+                if ((int) $media->urutan !== $index + 1) {
+                    $media->urutan = $index + 1;
+                    $media->save();
+                }
+            }
+
+            $barangTerkunci->foto = $fotoTersisa->first()->path;
+            $barangTerkunci->save();
+        });
+
+        if ($fotoTidakBisaDihapus) {
+            return back()->with('error', 'Setiap barang harus menyisakan minimal satu foto.');
+        }
+
+        if ($pathDihapus &&
+            ! BarangMedia::query()->where('path', $pathDihapus)->exists() &&
+            ! Barang::query()->where('foto', $pathDihapus)->exists()) {
+            Storage::disk('public')->delete($pathDihapus);
+        }
+
+        LogAktivitas::catat(
+            'barang_foto_dihapus',
+            "Foto donasi '{$barang->judul}' dihapus oleh admin.",
+            auth()->id()
+        );
+
+        return back()->with('status', 'Foto berhasil dihapus dari donasi.');
     }
 
 public function setujui(Barang $barang)

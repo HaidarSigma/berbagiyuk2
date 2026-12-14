@@ -402,8 +402,7 @@ html.dark .by-mobile-pill.is-active {
 }
 
 @media (min-width: 1024px) {
-  .by-mobile-nav,
-  .by-bottom-nav {
+  .by-mobile-nav {
     display: none;
   }
 }
@@ -434,6 +433,12 @@ html.dark .by-mobile-pill.is-active {
   border-top: 1px solid rgba(21, 128, 61, .12);
   box-shadow: 0 -8px 26px rgba(15, 23, 42, .07);
   backdrop-filter: blur(16px);
+}
+
+@media (min-width: 1024px) {
+  .by-bottom-nav {
+    display: none;
+  }
 }
 
 html.dark .by-bottom-nav {

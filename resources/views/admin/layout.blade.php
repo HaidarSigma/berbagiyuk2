@@ -176,6 +176,9 @@
       @if (session('status'))
         <div class="mb-4 bg-green-50 text-green-800 text-sm rounded-lg p-3">{{ session('status') }}</div>
       @endif
+@if (session('error'))
+  <div class="mb-4 bg-red-50 text-red-800 text-sm rounded-lg p-3">{{ session('error') }}</div>
+@endif
       @if (($peringatanBaru ?? 0) > 0 && ! request()->is('admin/peringatan'))
         <a href="/admin/peringatan?bagian=peringatan" class="mb-4 flex items-center gap-2 bg-red-600 text-white text-sm rounded-lg px-4 py-2 font-semibold hover:bg-red-700">
           <x-ikon nama="peringatan" class="w-4 h-4" />

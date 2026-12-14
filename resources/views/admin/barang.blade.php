@@ -18,7 +18,7 @@
     @forelse ($barang as $b)
       <div class="bg-white rounded-2xl shadow-sm p-4 flex flex-col lg:flex-row gap-4">
        <div class="lg:w-64 shrink-0 space-y-2">
-          @include('partials.media-barang', ['barang' => $b])
+                @include('partials.media-barang', ['barang' => $b, 'bolehHapusFoto' => true])
 </div>
 
         <div class="flex-1 space-y-1">

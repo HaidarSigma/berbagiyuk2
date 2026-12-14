@@ -133,7 +133,7 @@
           const d = await r.json();
           if (!d.berjalan) { clearInterval(t); location.reload(); }
         } catch (e) {}
-      }, 3000);
+      }, 600000);
     </script>
   @endif
 @endsection

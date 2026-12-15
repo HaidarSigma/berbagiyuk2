@@ -1,6 +1,13 @@
 @extends('admin.layout')
 @section('judul', 'Verifikasi Barang')
 @section('isi')
+  @if (session('status'))
+    <div role="status" class="mb-4 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800 dark:border-green-900 dark:bg-green-950/30 dark:text-green-200">{{ session('status') }}</div>
+  @endif
+  @if (session('error'))
+    <div role="alert" class="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">{{ session('error') }}</div>
+  @endif
+
   <div class="bg-green-50 rounded-2xl p-4 text-sm mb-5">
     <div class="font-semibold mb-1">Aturan barang yang boleh dibagikan</div>
     <ul class="list-disc ml-5 text-gray-600 space-y-0.5">

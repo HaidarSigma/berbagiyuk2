@@ -8,20 +8,28 @@
 <div class="flex flex-wrap items-center gap-2 text-xs text-gray-500">
   <span class="inline-flex items-center gap-1"><x-ikon nama="gambar" class="h-3.5 w-3.5 text-gray-400" /> {{ $fotoBarang->count() }} foto</span>
   @foreach ($fotoBarang as $fotoBarangMedia)
-    <span class="relative block h-10 w-10 shrink-0">
-      <a target="_blank" rel="noopener" href="{{ \App\Support\Gambar::url($fotoBarangMedia->path) }}" aria-label="Lihat foto {{ $loop->iteration }} untuk {{ $barang->judul }}" class="block h-full w-full overflow-hidden rounded border border-gray-200 dark:border-gray-700">
-        <img src="{{ \App\Support\Gambar::url($fotoBarangMedia->path) }}" alt="Foto {{ $loop->iteration }} {{ $barang->judul }}" loading="lazy" class="h-full w-full object-cover">
-      </a>
-      @if ($bolehHapusFoto && $fotoBarangMedia->id && $fotoBarang->count() > 1)
-        <form method="POST" action="{{ url('/admin/barang/'.$barang->id.'/foto/'.$fotoBarangMedia->id) }}" class="absolute -right-1.5 -top-1.5 z-10" onsubmit="return confirm('Hapus foto ini dari donasi? Foto lainnya tetap tersimpan.')">
-          @csrf
-          @method('DELETE')
-          <button type="submit" aria-label="Hapus foto {{ $loop->iteration }}" title="Hapus foto ini" class="flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-white shadow hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400">
-            <x-ikon nama="tutup" class="h-3 w-3" />
-          </button>
-        </form>
-      @endif
-    </span>
+    @if ($bolehHapusFoto)
+      <span class="flex w-16 shrink-0 flex-col gap-1">
+        <a target="_blank" rel="noopener" href="{{ \App\Support\Gambar::url($fotoBarangMedia->path) }}" aria-label="Lihat foto {{ $loop->iteration }} untuk {{ $barang->judul }}" class="block h-14 w-16 overflow-hidden rounded border border-gray-200 dark:border-gray-700">
+          <img src="{{ \App\Support\Gambar::url($fotoBarangMedia->path) }}" alt="Foto {{ $loop->iteration }} {{ $barang->judul }}" loading="lazy" class="h-full w-full object-cover">
+        </a>
+        @if ($fotoBarangMedia->id && $fotoBarang->count() > 1)
+          <form method="POST" action="{{ url('/admin/barang/'.$barang->id.'/foto/'.$fotoBarangMedia->id) }}" onsubmit="return confirm('Hapus foto ini dari donasi? Foto lainnya tetap tersimpan.')">
+            @csrf
+            @method('DELETE')
+            <button type="submit" aria-label="Hapus foto {{ $loop->iteration }}" class="w-full rounded bg-red-50 px-1 py-0.5 text-[10px] font-semibold text-red-700 hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-400 dark:bg-red-950 dark:text-red-300 dark:hover:bg-red-900">
+              Hapus foto
+            </button>
+          </form>
+        @endif
+      </span>
+    @else
+      <span class="block h-10 w-10 shrink-0">
+        <a target="_blank" rel="noopener" href="{{ \App\Support\Gambar::url($fotoBarangMedia->path) }}" aria-label="Lihat foto {{ $loop->iteration }} untuk {{ $barang->judul }}" class="block h-full w-full overflow-hidden rounded border border-gray-200 dark:border-gray-700">
+          <img src="{{ \App\Support\Gambar::url($fotoBarangMedia->path) }}" alt="Foto {{ $loop->iteration }} {{ $barang->judul }}" loading="lazy" class="h-full w-full object-cover">
+        </a>
+      </span>
+    @endif
   @endforeach
   @if ($barang->video)
     <span class="inline-flex items-center gap-1">

@@ -148,7 +148,7 @@
           chip.classList.remove('hidden');
         }
       };
-      const mulai = () => { clearInterval(t); if (s.length > 1) t = setInterval(() => tampil(i + 1), 6000); };
+      const mulai = () => { clearInterval(t); if (s.length > 1) t = setInterval(() => tampil(i + 1), 3000); };
 
       const buka = k => {
         const b = data[k];

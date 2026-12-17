@@ -122,6 +122,12 @@ class AuthController extends Controller
             \App\Models\LogAktivitas::catat('login');
 
             $user = Auth::user();
+            if ($user->role === 'penerima'
+                && $user->status_penerima === 'menunggu'
+                && (! $user->foto_verifikasi || ! $user->foto_ktp_verifikasi)) {
+                return redirect()->route('penerima.verifikasi-foto');
+            }
+
             if (! $user->hasVerifiedEmail()) {
                 return redirect()->route('verification.notice');
             }

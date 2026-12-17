@@ -259,6 +259,7 @@ if ($u->foto_profil) {
 }
     $dokumen = $u->dokumen;
 $fotoVerifikasi = $u->foto_verifikasi;
+$fotoKtpVerifikasi = $u->foto_ktp_verifikasi;
     $id      = $u->id;
     $peran   = $u->role;
     $email   = $u->email;
@@ -274,7 +275,7 @@ $fotoVerifikasi = $u->foto_verifikasi;
 
     Storage::disk('public')->delete($berkasPublik);
     Storage::disk('local')->delete($berkasVideo);
-    Storage::disk('local')->delete(array_filter([$dokumen, $fotoVerifikasi]));
+    Storage::disk('local')->delete(array_filter([$dokumen, $fotoVerifikasi, $fotoKtpVerifikasi]));
 
     try {
         Mail::raw('Akun BerbagiYuk kamu telah dihapus atas permintaanmu sendiri. Jika bukan kamu yang melakukannya, segera hubungi admin.',

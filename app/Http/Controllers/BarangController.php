@@ -12,6 +12,7 @@ class BarangController extends Controller
     {
         $query = Barang::with('kategori', 'donasi.kebutuhanMendesak')
             ->where('status', 'tersedia')->where('verifikasi', 'disetujui')
+            ->belumKedaluwarsaMakanan()
             ->whereNull('kebutuhan_mendesak_item_id')
             ->whereDoesntHave('donasi', fn ($q) => $q->whereNotNull('kebutuhan_mendesak_id'))
             ->whereDoesntHave('permintaan', fn ($q) => $q->where('status', 'menunggu'));
@@ -30,6 +31,8 @@ class BarangController extends Controller
 
     public function show(Barang $barang)
     {
+        $barang->loadMissing('kategori');
+        abort_if($barang->sudahKedaluwarsa(), 404);
         abort_unless($barang->status === 'tersedia' && $barang->verifikasi === 'disetujui', 404);
         $permintaanMenunggu = $barang->permintaan()->where('status', 'menunggu')->first();
         if ($permintaanMenunggu) {

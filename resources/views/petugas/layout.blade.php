@@ -65,6 +65,7 @@
       <h1 class="font-extrabold text-lg">@yield('judul')</h1>
       <div class="flex items-center gap-3 text-sm">
         @include('partials.tombol-tema')
+        @include('partials.notifikasi-suara')
         @include('partials.notifikasi-link', [
           'ringkas' => true,
           'kelas' => 'relative inline-flex w-9 h-9 items-center justify-center rounded-full border border-gray-200 hover:bg-gray-50',

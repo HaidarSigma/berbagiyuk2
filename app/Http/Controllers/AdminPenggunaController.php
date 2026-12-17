@@ -15,6 +15,7 @@ use App\Rules\PasswordKuat;
 use App\Support\Gambar;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 class AdminPenggunaController extends Controller
@@ -32,6 +33,20 @@ class AdminPenggunaController extends Controller
                 ->where('name', 'like', "%{$k}%")
                 ->orWhere('email', 'like', "%{$k}%")))
             ->latest()->paginate(20)->withQueryString();
+
+        $aktivitasSesi = Schema::hasTable('sessions')
+            ? DB::table('sessions')
+                ->whereIn('user_id', $pengguna->getCollection()->pluck('id'))
+                ->select('user_id', DB::raw('MAX(last_activity) as terakhir_aktif'))
+                ->groupBy('user_id')
+                ->pluck('terakhir_aktif', 'user_id')
+            : collect();
+
+        $pengguna->getCollection()->each(function (User $user) use ($aktivitasSesi) {
+            $timestamp = $aktivitasSesi->get($user->id);
+            $user->setAttribute('sedang_online', $timestamp !== null && (int) $timestamp >= now()->subMinutes(5)->timestamp);
+            $user->setAttribute('terakhir_online', $timestamp ? \Illuminate\Support\Carbon::createFromTimestamp((int) $timestamp) : null);
+        });
 
         return view('admin.pengguna', ['pengguna' => $pengguna]);
     }
@@ -97,7 +112,7 @@ class AdminPenggunaController extends Controller
         }
 
         $berkasLokal = $media->where('jenis', 'video')->pluck('path')
-            ->merge([$user->dokumen, $user->foto_verifikasi])
+            ->merge([$user->dokumen, $user->foto_verifikasi, $user->foto_ktp_verifikasi])
             ->merge($laporan->pluck('foto_path'))
             ->merge($laporan->pluck('video_path'))
             ->merge($laporan->pluck('foto_tindak_lanjut_path'))

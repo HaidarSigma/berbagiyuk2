@@ -59,7 +59,7 @@
         <div class="flex-1">
           <div class="flex justify-between items-start gap-2">
             <div class="font-semibold">{{ $b->judul }}</div>
-             @if ($b->donasi_id)<span class="text-[11px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">Donasi #{{ $b->donasi_id }}</span>@endif
+             @if ($b->donasi_id)<span class="text-[11px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{{ $b->donasi?->barangs?->count() ?? 1 }} barang dalam donasi</span>@endif
             @if ($b->status === 'ditarik')
               <span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">Ditarik</span>
             @else
@@ -87,7 +87,7 @@
             if ($b->status === 'ditarik') {
               $statusTahapan = [
                 ['judul' => 'Donasi dikirim', 'keterangan' => 'Barang berhasil diajukan.', 'status' => 'selesai'],
-                ['judul' => 'Donasi ditarik', 'keterangan' => 'Donatur menarik barang ini dari proses donasi.', 'status' => 'dibatalkan', 'oleh' => 'Donatur', 'langkah' => 'Proses donasi untuk barang ini sudah berakhir.'],
+                ['judul' => 'Donasi ditarik', 'keterangan' => $b->alasan_ditarik ?: 'Barang ditarik dari proses donasi.', 'status' => 'dibatalkan', 'oleh' => 'Donatur atau admin', 'langkah' => 'Proses donasi untuk barang ini sudah berakhir.'],
               ];
             } elseif ($b->verifikasi === 'ditolak') {
               $statusTahapan = [
@@ -103,6 +103,7 @@
               $tugasPengantaran = $permintaanDisetujui?->tugas;
               $petugasMengantar = $tugasPengantaran?->status === 'ditugaskan';
               $menungguPetugasPengantaran = $tugasPengantaran?->status === 'baru';
+              $kampanyeMendesak = $b->donasi?->kebutuhanMendesak;
 
               $statusTahapan = [
                 ['judul' => 'Donasi dikirim', 'keterangan' => 'Barang berhasil diajukan.', 'status' => 'selesai'],
@@ -160,6 +161,22 @@
                             : ($b->status === 'tersedia' ? 'Menunggu penerima mengajukan permintaan barang.' : null))))),
                 ],
               ];
+
+              if ($kampanyeMendesak) {
+                $statusTahapan[3] = [
+                  'judul' => 'Dukungan kampanye mendesak',
+                  'keterangan' => ! $disetujui
+                    ? 'Barang akan dihitung sebagai dukungan setelah disetujui.'
+                    : ($kampanyeMendesak->status === 'selesai'
+                      ? 'Target kampanye sudah terpenuhi.'
+                      : 'Barangmu sudah tercatat sebagai dukungan untuk kampanye '.$kampanyeMendesak->judul.'.'),
+                  'status' => $disetujui ? 'selesai' : 'menunggu',
+                  'oleh' => $disetujui ? null : 'Tim verifikasi BerbagiYuk',
+                  'langkah' => $disetujui
+                    ? 'Donasi ini menambah progres kampanye dan tidak menunggu permintaan penerima.'
+                    : 'Tunggu hasil pemeriksaan agar dukunganmu dapat dihitung dalam progres kampanye.',
+                ];
+              }
             }
             $tahapRingkasan = collect($statusTahapan)->first(fn ($tahap) => $tahap['status'] !== 'selesai')
               ?? collect($statusTahapan)->last();
@@ -226,7 +243,7 @@
             @if ($b->verifikasi === 'disetujui' && $b->status === 'menunggu_ambil')
   <a href="/barang-saya/{{ $b->id }}/label" target="_blank" class="inline-flex items-center gap-1 text-green-800 font-semibold"><x-ikon nama="tag" class="w-3.5 h-3.5" /> Label QR</a>
   @if ($b->donasi_id)
-    <a href="/donasi/{{ $b->donasi_id }}/label" target="_blank" class="inline-flex items-center gap-1 text-green-800 font-semibold"><x-ikon nama="tag" class="w-3.5 h-3.5" /> Semua label donasi #{{ $b->donasi_id }}</a>
+    <a href="/donasi/{{ $b->donasi_id }}/label" target="_blank" class="inline-flex items-center gap-1 text-green-800 font-semibold"><x-ikon nama="tag" class="w-3.5 h-3.5" /> Semua label barang dalam donasi ini</a>
   @endif
 @endif
             @if ($b->status !== 'ditarik' && in_array($b->verifikasi, ['menunggu', 'ditolak']))

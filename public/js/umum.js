@@ -334,7 +334,69 @@ const notifikasiLink = document.querySelector('[data-notifikasi-poll]');
 if (notifikasiLink) {
   const lencana = notifikasiLink.querySelector('[data-notifikasi-badge]');
   const toastNotifikasi = document.querySelector('[data-notifikasi-toast]');
+  const tombolSuara = document.querySelector('[data-notifikasi-suara-toggle]');
   let jumlahNotifikasi = Number(notifikasiLink.dataset.jumlah || 0);
+  let idNotifikasiTerakhir = notifikasiLink.dataset.terbaru || '';
+  let suaraAktif = false;
+  let konteksSuara = null;
+  const kunciPreferensiSuara = `berbagiyuk:notifikasi-suara:${tombolSuara?.dataset.pengguna || 'anonim'}`;
+  try { suaraAktif = tombolSuara && localStorage.getItem(kunciPreferensiSuara) === 'aktif'; } catch (error) {}
+
+  const perbaruiTombolSuara = () => {
+    if (!tombolSuara) return;
+    tombolSuara.setAttribute('aria-pressed', String(suaraAktif));
+    tombolSuara.setAttribute('aria-label', suaraAktif ? 'Matikan suara notifikasi' : 'Aktifkan suara notifikasi');
+    tombolSuara.title = suaraAktif ? 'Matikan suara notifikasi' : 'Aktifkan suara notifikasi';
+    tombolSuara.querySelector('[data-suara-aktif]')?.classList.toggle('hidden', !suaraAktif);
+    tombolSuara.querySelector('[data-suara-mati]')?.classList.toggle('hidden', suaraAktif);
+    tombolSuara.classList.toggle('bg-blue-50', suaraAktif);
+    tombolSuara.classList.toggle('text-blue-700', suaraAktif);
+    tombolSuara.classList.toggle('dark:bg-blue-950', suaraAktif);
+  };
+
+  const bunyikanNotifikasi = async () => {
+    if (!suaraAktif || !tombolSuara) return;
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+
+    try {
+      konteksSuara ||= new AudioContext();
+      if (konteksSuara.state === 'suspended') await konteksSuara.resume();
+      const awal = konteksSuara.currentTime;
+      [880, 1174].forEach((frekuensi, indeks) => {
+        const osilator = konteksSuara.createOscillator();
+        const volume = konteksSuara.createGain();
+        const mulai = awal + indeks * 0.13;
+        osilator.frequency.setValueAtTime(frekuensi, mulai);
+        volume.gain.setValueAtTime(0.0001, mulai);
+        volume.gain.exponentialRampToValueAtTime(0.045, mulai + 0.015);
+        volume.gain.exponentialRampToValueAtTime(0.0001, mulai + 0.11);
+        osilator.connect(volume);
+        volume.connect(konteksSuara.destination);
+        osilator.start(mulai);
+        osilator.stop(mulai + 0.12);
+      });
+    } catch (error) {
+      // Browser mungkin belum mengizinkan audio sampai pengguna menekan tombol suara.
+    }
+  };
+
+  if (tombolSuara) {
+    perbaruiTombolSuara();
+    tombolSuara.addEventListener('click', async () => {
+      if (suaraAktif && konteksSuara?.state === 'running') {
+        suaraAktif = false;
+        try { localStorage.setItem(kunciPreferensiSuara, 'mati'); } catch (error) {}
+        perbaruiTombolSuara();
+        return;
+      }
+
+      suaraAktif = true;
+      try { localStorage.setItem(kunciPreferensiSuara, 'aktif'); } catch (error) {}
+      perbaruiTombolSuara();
+      await bunyikanNotifikasi();
+    });
+  }
   const kunciNotifikasiDiketahui = `berbagiyuk:notifikasi-toast:${notifikasiLink.dataset.pengguna || 'anonim'}`;
   let idTersimpan = [];
   try {
@@ -397,6 +459,9 @@ if (notifikasiLink) {
       const data = await response.json();
       const jumlahBaru = Number(data.jumlah) || 0;
       const daftar = Array.isArray(data.notifikasi) ? data.notifikasi : [];
+      const idTerbaru = typeof data.terbaru === 'string' ? data.terbaru : '';
+      if (idTerbaru && idTerbaru !== idNotifikasiTerakhir) bunyikanNotifikasi();
+      if (idTerbaru) idNotifikasiTerakhir = idTerbaru;
       daftar.reverse().forEach(notifikasi => {
         if (!notifikasi.id || idDiketahui.has(notifikasi.id) || !notifikasi.belum_dibaca) return;
         idDiketahui.add(notifikasi.id);
@@ -696,9 +761,11 @@ document.addEventListener('berbagiyuk:pagechange', () => pasangAnimasiGulir(docu
 // Pencarian navbar menggeser terbuka saat diklik dan menutup kembali bila kosong.
 (() => {
   const bukaCari = box => {
+    if (Date.now() - Number(box.dataset.tutupPada || 0) < 350) return;
     const input = box.querySelector('[data-cari-input]');
     const tombol = box.querySelector('[data-cari-tombol]');
     box.classList.add('is-open');
+    box.closest('.by-navbar')?.classList.add('is-search-open');
     tombol?.setAttribute('aria-expanded', 'true');
     if (input) window.setTimeout(() => input.focus(), 60);
   };
@@ -707,7 +774,9 @@ document.addEventListener('berbagiyuk:pagechange', () => pasangAnimasiGulir(docu
     const input = box.querySelector('[data-cari-input]');
     const tombol = box.querySelector('[data-cari-tombol]');
     if (hapusTeks && input) input.value = '';
+    box.dataset.tutupPada = String(Date.now());
     box.classList.remove('is-open');
+    box.closest('.by-navbar')?.classList.remove('is-search-open');
     tombol?.setAttribute('aria-expanded', 'false');
     input?.blur();
   };
@@ -717,6 +786,8 @@ document.addEventListener('berbagiyuk:pagechange', () => pasangAnimasiGulir(docu
 
     const btnTutup = e.target.closest('[data-cari-tutup]');
     if (btnTutup) {
+      e.preventDefault();
+      e.stopPropagation();
       const box = btnTutup.closest('[data-cari-nav]');
       if (box) tutupCari(box, true);
       return;

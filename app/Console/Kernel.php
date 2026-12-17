@@ -19,6 +19,12 @@ class Kernel extends ConsoleKernel
         $schedule->command('permintaan:lepaskan-kedaluwarsa')
             ->everyTenMinutes()
             ->withoutOverlapping();
+        $schedule->command('barang:tarik-makanan-kedaluwarsa')
+            ->everyTenMinutes()
+            ->withoutOverlapping();
+        $schedule->command('pengambilan:ingatkan-terlambat')
+            ->everyTenMinutes()
+            ->withoutOverlapping();
     }
 
     /**

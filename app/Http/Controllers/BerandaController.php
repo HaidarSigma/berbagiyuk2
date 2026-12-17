@@ -45,6 +45,7 @@ class BerandaController extends Controller
 
         $barangTerbaru = Barang::with('kategori', 'donasi.kebutuhanMendesak')
             ->where('status', 'tersedia')
+            ->belumKedaluwarsaMakanan()
             ->where('verifikasi', 'disetujui')
             ->whereNull('kebutuhan_mendesak_item_id')
             ->whereDoesntHave('donasi', fn ($q) => $q->whereNotNull('kebutuhan_mendesak_id'))

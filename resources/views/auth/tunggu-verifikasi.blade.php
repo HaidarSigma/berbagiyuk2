@@ -21,7 +21,7 @@
         </svg>
         <div>
           <div class="font-medium">Verifikasi admin</div>
-          <div class="text-xs">Admin sedang memeriksa foto verifikasi dan dokumenmu. Halaman ini akan diperbarui otomatis saat status akun berubah.</div>
+          <div class="text-xs">Admin sedang memeriksa foto KTP, foto wajah bersama KTP, dan dokumenmu. Halaman ini akan diperbarui otomatis saat status akun berubah.</div>
         </div>
       </div>
     </div>

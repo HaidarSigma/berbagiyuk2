@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\LogAktivitas;
+use App\Models\Pengambilan;
 use App\Models\Tugas;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class AdminPengirimanController extends Controller
     {
         $tgl = $tab === 'selesai' ? 'selesai_at' : 'created_at';
 
-        return Tugas::with('permintaan.barang.kategori', 'permintaan.barang.user', 'permintaan.barang.donasi.kebutuhanMendesak', 'permintaan.penerima', 'petugas')
+        return Tugas::with('permintaan.barang.kategori', 'permintaan.barang.user', 'permintaan.barang.pengambilan', 'permintaan.barang.donasi.kebutuhanMendesak', 'permintaan.penerima', 'petugas')
             ->when($tab === 'selesai', fn ($q) => $q->where('status', 'selesai'), fn ($q) => $q->where('status', '!=', 'selesai'))
             ->when($r->filled('petugas'), fn ($q) => $q->where('petugas_id', $r->petugas))
             ->when($r->filled('dari'), fn ($q) => $q->whereDate($tgl, '>=', $r->dari))
@@ -41,12 +42,52 @@ class AdminPengirimanController extends Controller
     public function index(Request $r)
     {
         $this->validasi($r);
-        $tab     = $r->query('tab') === 'berlangsung' ? 'berlangsung' : 'selesai';
+        $tab     = in_array($r->query('tab'), ['pengambilan', 'ditinjau', 'berlangsung', 'terlambat'], true) ? $r->query('tab') : 'selesai';
         $selesai = fn () => Tugas::where('status', 'selesai');
+
+        $daftar = $tab === 'terlambat'
+            ? Pengambilan::with('barang.kategori', 'barang.user', 'petugas')
+                ->where('status', 'ditugaskan')->where('perlu_pemeriksaan', false)
+                ->whereNotNull('petugas_id')
+                ->whereNotNull('ditugaskan_at')->where('ditugaskan_at', '<=', now()->subHours(2))
+                ->when($r->filled('petugas'), fn ($q) => $q->where('petugas_id', $r->petugas))
+                ->when($r->filled('q'), fn ($q) => $q->whereHas('barang', fn ($b) => $b->where('judul', 'like', '%'.$r->q.'%')->orWhereHas('user', fn ($u) => $u->where('name', 'like', '%'.$r->q.'%'))))
+                ->oldest('ditugaskan_at')->paginate(20)->withQueryString()
+            : ($tab === 'pengambilan'
+            ? Pengambilan::with('barang.kategori', 'barang.user', 'petugas')
+                ->where('status', 'selesai')->whereNotNull('foto_ambil')
+                ->when($r->filled('petugas'), fn ($q) => $q->where('petugas_id', $r->petugas))
+                ->when($r->filled('dari'), fn ($q) => $q->whereDate('diambil_at', '>=', $r->dari))
+                ->when($r->filled('sampai'), fn ($q) => $q->whereDate('diambil_at', '<=', $r->sampai))
+                ->when($r->filled('q'), function ($q) use ($r) {
+                    $k = $r->q;
+                    $q->where(fn ($w) => $w
+                        ->whereHas('barang', fn ($b) => $b
+                            ->where('judul', 'like', "%{$k}%")
+                            ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$k}%")))
+                        ->orWhereHas('petugas', fn ($u) => $u->where('name', 'like', "%{$k}%")));
+                })
+                ->latest('diambil_at')->paginate(20)->withQueryString()
+            : ($tab === 'ditinjau'
+                ? Pengambilan::with('barang.kategori', 'barang.user', 'petugas')
+                    ->where('perlu_pemeriksaan', true)
+                    ->when($r->filled('petugas'), fn ($q) => $q->where('petugas_id', $r->petugas))
+                    ->when($r->filled('dari'), fn ($q) => $q->whereDate('dilaporkan_at', '>=', $r->dari))
+                    ->when($r->filled('sampai'), fn ($q) => $q->whereDate('dilaporkan_at', '<=', $r->sampai))
+                    ->when($r->filled('q'), function ($q) use ($r) {
+                        $k = $r->q;
+                        $q->where(fn ($w) => $w
+                            ->whereHas('barang', fn ($b) => $b
+                                ->where('judul', 'like', "%{$k}%")
+                                ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$k}%")))
+                            ->orWhereHas('petugas', fn ($u) => $u->where('name', 'like', "%{$k}%")));
+                    })
+                    ->latest('dilaporkan_at')->paginate(20)->withQueryString()
+                : $this->kueri($r, $tab)->paginate(20)->withQueryString()));
 
         return view('admin.pengiriman', [
             'tab'         => $tab,
-            'daftar'      => $this->kueri($r, $tab)->paginate(20)->withQueryString(),
+            'daftar'      => $daftar,
             'petugas'     => User::where('role', 'petugas')->orderBy('name')->get(['id', 'name']),
             'total'       => $selesai()->count(),
             'bulanIni'    => $selesai()->whereMonth('selesai_at', now()->month)->whereYear('selesai_at', now()->year)->count(),
@@ -54,6 +95,59 @@ class AdminPengirimanController extends Controller
                                 ->selectRaw('AVG(TIMESTAMPDIFF(MINUTE, ditugaskan_at, selesai_at)) as m')->value('m'),
             'berlangsung' => Tugas::where('status', '!=', 'selesai')->count(),
         ]);
+    }
+
+    public function hubungiPetugas(Pengambilan $pengambilan)
+    {
+        abort_unless($pengambilan->status === 'ditugaskan' && ! $pengambilan->perlu_pemeriksaan && $pengambilan->ditugaskan_at?->lte(now()->subHours(2)), 404);
+        abort_unless($pengambilan->petugas_id, 404);
+        abort_if($pengambilan->status_pengalihan === 'menunggu', 409);
+
+        $pengambilan->update(['admin_dihubungi_at' => now(), 'status_pengalihan' => null, 'pengalihan_diminta_at' => null]);
+        LogAktivitas::catat('admin_menghubungi_petugas_pengambilan', 'Pengambilan #'.$pengambilan->id);
+
+        return back()->with('status', 'Waktu admin menghubungi petugas dicatat. Permintaan pengalihan tersedia setelah 30 menit.');
+    }
+
+    public function ajukanPengalihan(Pengambilan $pengambilan)
+    {
+        abort_unless(
+            $pengambilan->status === 'ditugaskan'
+                && ! $pengambilan->perlu_pemeriksaan
+                && $pengambilan->ditugaskan_at?->lte(now()->subHours(2))
+                && $pengambilan->petugas_id
+                && $pengambilan->admin_dihubungi_at?->lte(now()->subMinutes(30))
+                && $pengambilan->status_pengalihan !== 'menunggu',
+            404
+        );
+
+        $pengambilan->update(['status_pengalihan' => 'menunggu', 'pengalihan_diminta_at' => now()]);
+        $pengambilan->petugas->notify(new \App\Notifications\StatusDonasiBerubah(
+            'Konfirmasi pengalihan tugas',
+            'Admin meminta konfirmasi apakah tugas penjemputan barang "'.$pengambilan->barang->judul.'" boleh dialihkan. Pilih setuju atau tolak di halaman Pengambilan.',
+            '/petugas/pengambilan'
+        ));
+        LogAktivitas::catat('admin_meminta_pengalihan_pengambilan', 'Pengambilan #'.$pengambilan->id);
+
+        return back()->with('status', 'Permintaan pengalihan dikirim. Petugas harus menyetujuinya sebelum tugas masuk kembali ke antrean.');
+    }
+
+    public function lanjutkanPengambilan(Pengambilan $pengambilan)
+    {
+        abort_unless($pengambilan->perlu_pemeriksaan && $pengambilan->status === 'ditugaskan', 404);
+
+        $pengambilan->update([
+            'status' => 'baru',
+            'petugas_id' => null,
+            'ditugaskan_at' => null,
+            'perlu_pemeriksaan' => false,
+            'alasan_pemeriksaan' => null,
+            'dilaporkan_at' => null,
+        ]);
+
+        LogAktivitas::catat('pengambilan_dikembalikan_ke_antrean', 'Pengambilan #'.$pengambilan->id);
+
+        return back()->with('status', 'Pengambilan dikembalikan ke antrean setelah ditinjau.');
     }
 
     public function ekspor(Request $r)

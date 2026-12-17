@@ -24,13 +24,16 @@
           @foreach ($daftar as $p)
             @php $b = $p->barang; $s = $stat[$b->status] ?? ['-', 'bg-gray-100 text-gray-600']; @endphp
             <div class="bg-white rounded-xl shadow-sm p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm">
+              @if ($b->foto)
+                <img src="{{ \App\Support\Gambar::url($b->foto) }}" alt="Foto barang {{ $b->judul }} dari donatur" loading="lazy" class="h-16 w-16 rounded-lg border border-gray-200 object-cover">
+              @endif
               <div>
                 <div class="font-semibold">{{ $b->judul }}</div>
                 <div class="text-xs text-gray-500">{{ $b->kategori->nama }}@if ($b->jumlahLabel()) · {{ $b->jumlahLabel() }}@endif · dari {{ $b->user->name }} ({{ $b->lokasi }}) · pukul {{ $p->diambil_at->format('H:i') }}</div>
               </div>
               <div class="flex items-center gap-3">
                 <span class="text-xs px-2 py-0.5 rounded-full {{ $s[1] }}">{{ $s[0] }}</span>
-                <a target="_blank" href="/bukti-pengambilan/{{ $p->id }}" class="inline-flex items-center gap-1 text-xs font-semibold text-blue-700"><x-ikon nama="kamera" class="w-3.5 h-3.5" /> Bukti</a>
+                <a target="_blank" rel="noopener" href="/bukti-pengambilan/{{ $p->id }}" class="flex items-center gap-2 text-xs font-semibold text-blue-700"><img src="/bukti-pengambilan/{{ $p->id }}" alt="Foto bukti petugas mengambil {{ $b->judul }}" loading="lazy" class="h-16 w-16 rounded-lg border border-blue-200 object-cover"><span><x-ikon nama="kamera" class="h-3.5 w-3.5" /> Bukti pengambilan</span></a>
               </div>
             </div>
           @endforeach
@@ -44,12 +47,15 @@
       @forelse ($data as $t)
         @php $b = $t->permintaan->barang; @endphp
         <div class="bg-white rounded-2xl shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          @if ($b->foto)
+            <img src="{{ \App\Support\Gambar::url($b->foto) }}" alt="Foto barang {{ $b->judul }} dari donatur" loading="lazy" class="h-16 w-16 rounded-lg border border-gray-200 object-cover">
+          @endif
           <div>
             <div class="font-bold">{{ $b->judul }}</div>
             <div class="text-xs text-gray-500">{{ $b->kategori->nama }}@if ($b->jumlahLabel()) · {{ $b->jumlahLabel() }}@endif · untuk {{ $t->permintaan->penerima->name }} · selesai {{ $t->selesai_at->locale('id')->translatedFormat('d M Y, H:i') }}</div>
             @if ($t->catatan)<div class="text-xs text-gray-600 mt-1">Catatan: {{ $t->catatan }}</div>@endif
           </div>
-          <a target="_blank" href="/bukti/{{ $t->id }}/serah" class="inline-flex items-center gap-1 text-sm font-semibold text-blue-700"><x-ikon nama="kamera" class="w-4 h-4" /> Bukti serah</a>
+          <a target="_blank" rel="noopener" href="/bukti/{{ $t->id }}/serah" class="flex items-center gap-2 text-sm font-semibold text-blue-700"><img src="/bukti/{{ $t->id }}/serah" alt="Foto bukti serah terima {{ $b->judul }}" loading="lazy" class="h-16 w-16 rounded-lg border border-blue-200 object-cover"><span><x-ikon nama="kamera" class="h-4 w-4" /> Bukti serah</span></a>
         </div>
       @empty
         <p class="text-gray-500">Belum ada pengantaran yang selesai.</p>

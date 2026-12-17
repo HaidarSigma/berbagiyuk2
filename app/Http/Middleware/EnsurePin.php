@@ -25,6 +25,12 @@ public function handle(Request $request, Closure $next)
         return redirect('/masuk')->withErrors(['email' => 'Akun ini dinonaktifkan. Hubungi admin.']);
     }
 
+    if ($u->role === 'penerima'
+        && $u->status_penerima === 'menunggu'
+        && (! $u->foto_verifikasi || ! $u->foto_ktp_verifikasi)) {
+        return redirect()->route('penerima.verifikasi-foto');
+    }
+
     if (! $u->hasVerifiedEmail()) return redirect()->route('verification.notice');
     if (! $u->pin) return redirect('/pin/buat');
     if (! $request->session()->get('pin_ok')) return redirect('/pin/masuk');
@@ -35,10 +41,6 @@ public function handle(Request $request, Closure $next)
 
 if ($u->role === 'penerima') {
     if ($u->status_penerima === 'menunggu') {
-        if (! $u->foto_verifikasi) {
-            return redirect()->route('penerima.verifikasi-foto');
-        }
-
         if (! $request->is('tunggu-verifikasi')) {
             return redirect('/tunggu-verifikasi');
         }

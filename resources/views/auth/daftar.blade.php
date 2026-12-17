@@ -168,6 +168,7 @@
     <div>
       <p class="text-sm text-gray-600 mb-1">Klik peta untuk menandai lokasimu</p>
       <div id="map" class="h-64 rounded-lg z-0"></div>
+      <p id="status-peta-wilayah" class="mt-1 text-xs text-gray-500" aria-live="polite">Pilih desa dan kecamatan untuk mengarahkan peta ke area tersebut, lalu tandai titik lokasimu.</p>
       <input type="hidden" name="latitude" id="lat" value="{{ old('latitude') }}">
       <input type="hidden" name="longitude" id="lng" value="{{ old('longitude') }}">
     </div>

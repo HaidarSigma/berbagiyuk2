@@ -238,7 +238,7 @@ html.dark .by-nav-rail.has-indikator .by-nav-link.is-active {
 }
 
 .by-search-box.is-open {
-  width: 12.5rem;
+  width: 11.5rem;
   padding-right: .35rem;
   background: #ffffff;
   border-color: #22c55e;
@@ -247,8 +247,24 @@ html.dark .by-nav-rail.has-indikator .by-nav-link.is-active {
 
 @media (min-width: 1152px) {
   .by-search-box.is-open {
-    width: 15.5rem;
+    width: 14rem;
   }
+}
+
+.by-profil-nama {
+  max-width: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 1;
+  transition: max-width 260ms cubic-bezier(.22, 1, .36, 1), opacity 200ms ease, margin 260ms ease;
+}
+
+.by-navbar:has(.by-search-box.is-open) .by-profil-nama,
+.by-navbar.is-search-open .by-profil-nama {
+  max-width: 0;
+  opacity: 0;
+  margin-left: -.5rem;
 }
 
 .by-search-trigger {

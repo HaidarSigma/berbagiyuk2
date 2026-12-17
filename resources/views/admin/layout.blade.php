@@ -31,15 +31,25 @@
   $menuAktif = function ($url) {
     $path = parse_url($url, PHP_URL_PATH) ?: $url;
 
-    return $path === '/admin'
-      ? request()->is('admin')
-      : request()->is(trim($path, '/')) || request()->is(trim($path, '/').'/*');
+    if ($path === '/admin') {
+      return request()->is('admin');
+    }
+
+    // Halaman Verifikasi Barang harus cocok persis; halaman Kelola dan Arsip
+    // berada di bawah /admin/barang tetapi merupakan menu yang berbeda.
+    if ($path === '/admin/barang') {
+      return request()->is('admin/barang');
+    }
+
+    return request()->is(trim($path, '/')) || request()->is(trim($path, '/').'/*');
   };
   $menu = [
     ['url' => '/admin', 'ikon' => 'grafik', 'nama' => 'Dashboard'],
     ['nama' => 'Donatur', 'ikon' => 'orang', 'anak' => [
       ['/admin/permintaan', 'surat', 'Permintaan Masuk'],
       ['/admin/pengiriman', 'truk', 'Riwayat Pengiriman'],
+      ['/admin/barang/kelola', 'paket', 'Kelola Barang'],
+      ['/admin/barang/arsip', 'arsip', 'Arsip Barang'],
     ]],
     ['nama' => 'Verifikasi', 'ikon' => 'centang-lingkaran', 'anak' => [
       ['/admin/barang', 'centang-lingkaran', 'Verifikasi Barang'],
@@ -157,6 +167,7 @@
       </div>
       <div class="flex items-center gap-2 sm:gap-3 text-sm shrink-0">
         @include('partials.tombol-tema')
+        @include('partials.notifikasi-suara')
         @include('partials.notifikasi-link', [
           'ringkas' => true,
           'kelas' => 'relative inline-flex w-9 h-9 items-center justify-center rounded-full border border-gray-200 hover:bg-gray-50',

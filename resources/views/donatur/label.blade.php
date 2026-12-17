@@ -31,7 +31,12 @@
         @if ($b->jumlahLabel())
           <div class="text-[11px] font-semibold">{{ $b->jumlahLabel() }}</div>
         @endif
-        <code class="block text-[10px] break-all bg-gray-100 rounded p-1">{{ $b->token }}</code>
+        <div class="no-print flex items-center justify-center gap-2">
+          <code class="text-[10px] break-all bg-gray-100 rounded p-1">{{ $b->token }}</code>
+          <button type="button" data-salin="{{ $b->token }}" aria-label="Salin ID label {{ $b->judul }}" title="Salin ID label" class="shrink-0 rounded-lg border border-gray-300 p-2 text-gray-600 hover:bg-gray-100">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
+          </button>
+        </div>
       </div>
     @endforeach
   </div>

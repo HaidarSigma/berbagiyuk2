@@ -27,7 +27,8 @@ class AdminPermintaanController extends Controller
             $barang = Barang::lockForUpdate()->find($permintaan->barang_id);
             $p      = Permintaan::lockForUpdate()->find($permintaan->id);
 
-            if (! $barang || $p->status !== 'menunggu' || $barang->status !== 'tersedia') {
+            if (! $barang || $p->status !== 'menunggu' || $barang->status !== 'tersedia'
+                || $barang->loadMissing('kategori')->sudahKedaluwarsa()) {
                 return false;
             }
 

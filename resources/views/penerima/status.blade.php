@@ -4,7 +4,7 @@
   @php
     $u = auth()->user();
     $info = [
-      'menunggu'  => ['jam', 'Sedang diperiksa', 'bg-yellow-100 text-yellow-800', 'Admin sedang memeriksa foto verifikasi dan surat keteranganmu. Kamu sudah bisa melihat barang, tapi belum bisa mengajukan permintaan.'],
+      'menunggu'  => ['jam', 'Sedang diperiksa', 'bg-yellow-100 text-yellow-800', 'Admin sedang memeriksa foto KTP, foto wajah bersama KTP, dan surat keteranganmu. Kamu sudah bisa melihat barang, tapi belum bisa mengajukan permintaan.'],
       'disetujui' => ['centang-lingkaran', 'Terverifikasi', 'bg-green-100 text-green-800', 'Akunmu sudah diverifikasi. Kamu bisa mengajukan permintaan barang.'],
       'ditolak'   => ['silang-lingkaran', 'Ditolak', 'bg-red-100 text-red-700', 'Verifikasi belum berhasil. Perbaiki sesuai alasan di bawah, lalu ajukan ulang.'],
     ][$u->status_penerima] ?? ['', '-', 'bg-gray-100 text-gray-600', ''];
@@ -29,14 +29,14 @@
 
     @if ($u->status_penerima === 'ditolak')
       <div class="bg-white rounded-2xl shadow-sm p-6 space-y-3">
-        <h2 class="font-extrabold">Foto verifikasi wajah dan kartu</h2>
-        <p class="text-sm text-gray-600">Admin akan memeriksa foto wajah dan kartu identitas dalam satu gambar. Kamu bisa memperbarui foto sebelum mengirim ulang.</p>
+        <h2 class="font-extrabold">Dua foto verifikasi</h2>
+        <p class="text-sm text-gray-600">Kirim foto KTP yang jelas dan foto wajah sambil memegang KTP. Kamu bisa memperbarui keduanya sebelum mengirim ulang.</p>
         <a href="{{ route('penerima.verifikasi-foto') }}" class="inline-flex rounded-lg bg-green-800 px-4 py-2 text-sm font-semibold text-white hover:bg-green-900">
-          {{ $u->foto_verifikasi ? 'Perbarui Foto' : 'Ambil Foto' }}
+          {{ $u->foto_verifikasi && $u->foto_ktp_verifikasi ? 'Perbarui Foto' : 'Lengkapi Foto' }}
         </a>
       </div>
 
-      @if ($u->foto_verifikasi)
+      @if ($u->foto_verifikasi && $u->foto_ktp_verifikasi)
       <form method="POST" action="/status-penerima/ajukan-ulang" enctype="multipart/form-data" class="bg-white rounded-2xl shadow-sm p-6 space-y-3">
         @csrf
         <h2 class="font-extrabold">Ajukan ulang verifikasi</h2>

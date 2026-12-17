@@ -35,7 +35,7 @@
           $keteranganPersetujuan = $p->alasan_tolak ?: 'Permintaan tidak disetujui.';
         } else {
           $statusPersetujuan = 'dibatalkan';
-          $keteranganPersetujuan = 'Permintaan dibatalkan.';
+          $keteranganPersetujuan = $p->alasan_tolak ?: 'Permintaan dibatalkan.';
         }
 
         $pengantaranSelesai = $p->status === 'disetujui' && $t && $t->status === 'selesai';
@@ -60,7 +60,11 @@
             'status' => $statusPersetujuan,
             'oleh' => $p->status === 'menunggu'
               ? 'Tim verifikasi BerbagiYuk'
-              : (in_array($p->status, ['ditolak', 'dibatalkan'], true) ? 'Penerima' : null),
+              : ($p->status === 'ditolak'
+                ? 'Tim verifikasi BerbagiYuk'
+                : ($p->status === 'dibatalkan'
+                  ? ($p->barang->status === 'ditarik' ? 'Admin atau donatur' : 'Penerima')
+                  : null)),
             'langkah' => $p->status === 'menunggu'
               ? 'Tunggu hasil pemeriksaan; kamu belum perlu melakukan apa pun. Jika belum diperiksa dalam 24 jam, permintaan berakhir dan barang tersedia lagi.'
               : ($p->status === 'ditolak'
@@ -110,8 +114,8 @@
           </div>
           <p class="text-sm text-gray-600">“{{ $p->pesan }}”</p>
           <div class="mt-2">@include('partials.media-barang', ['barang' => $p->barang])</div>
-          @if ($p->status === 'ditolak' && $p->alasan_tolak)
-            <p class="text-sm text-red-600"><b>Alasan:</b> {{ $p->alasan_tolak }}</p>
+          @if (in_array($p->status, ['ditolak', 'dibatalkan'], true) && $p->alasan_tolak)
+            <p class="text-sm {{ $p->status === 'ditolak' ? 'text-red-600' : 'text-gray-600' }}"><b>{{ $p->status === 'ditolak' ? 'Alasan penolakan:' : 'Alasan pembatalan:' }}</b> {{ $p->alasan_tolak }}</p>
           @endif
           @include('partials.timeline-status', ['statusTahapan' => $statusTahapan])
           @if ($t?->petugas)
@@ -134,12 +138,18 @@
 @endif
           <div class="flex gap-4 text-xs text-gray-400 items-center pt-1">
             <span>diajukan {{ $p->created_at->locale('id')->diffForHumans() }}</span>
-            @if ($p->status === 'menunggu')
-              <form method="POST" action="/permintaan-saya/{{ $p->id }}/batal" data-konfirmasi="Batalkan permintaan ini?">@csrf
-                <button class="text-red-600 font-semibold">Batalkan</button>
-              </form>
-            @endif
           </div>
+          @if ($p->status === 'menunggu')
+            <details class="pt-1 text-red-600" @if ($errors->has('alasan_batal')) open @endif>
+              <summary class="w-fit cursor-pointer text-xs font-semibold">Batalkan permintaan</summary>
+              <form method="POST" action="/permintaan-saya/{{ $p->id }}/batal" class="mt-2 max-w-xl space-y-2" data-konfirmasi="Batalkan permintaan ini?">@csrf
+                <label for="alasan-batal-{{ $p->id }}" class="block text-xs font-medium text-gray-600">Alasan pembatalan wajib diisi</label>
+                <textarea id="alasan-batal-{{ $p->id }}" name="alasan_batal" rows="2" minlength="5" maxlength="500" required placeholder="Contoh: sudah mendapatkan barang dari tempat lain" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-800">{{ old('alasan_batal') }}</textarea>
+                @error('alasan_batal') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+                <button class="rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white">Kirim alasan & batalkan</button>
+              </form>
+            </details>
+          @endif
         </div>
       </div>
     @empty

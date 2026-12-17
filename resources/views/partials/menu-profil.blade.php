@@ -20,7 +20,7 @@
 @else
   <span class="w-8 h-8 rounded-full bg-green-800 text-white flex items-center justify-center font-bold text-sm">{{ strtoupper(substr($u->name, 0, 1)) }}</span>
 @endif
-          <span class="hidden sm:block font-semibold">{{ \Illuminate\Support\Str::before($u->name, ' ') }}</span>
+          <span class="by-profil-nama hidden sm:block font-semibold">{{ \Illuminate\Support\Str::before($u->name, ' ') }}</span>
           <x-ikon nama="panah-bawah" class="w-3.5 h-3.5 text-gray-400" />
         </summary>
 

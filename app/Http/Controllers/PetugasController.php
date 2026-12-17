@@ -71,9 +71,11 @@ class PetugasController extends Controller
     {
         return view('petugas.pengambilan', [
             'kelompok' => $this->kelompok(Pengambilan::with(self::REL_AMBIL)
-                ->where('petugas_id', auth()->id())->where('status', 'ditugaskan')->latest('ditugaskan_at')->get()),
+                ->where('petugas_id', auth()->id())->where('status', 'ditugaskan')->where('perlu_pemeriksaan', false)
+                ->whereHas('barang', fn ($q) => $q->belumKedaluwarsaMakanan())->latest('ditugaskan_at')->get()),
             'tersedia' => $this->kelompok(Pengambilan::with(self::REL_AMBIL)
-                ->where('status', 'baru')->oldest()->get()),
+                ->where('status', 'baru')->where('perlu_pemeriksaan', false)
+                ->whereHas('barang', fn ($q) => $q->belumKedaluwarsaMakanan())->oldest()->get()),
         ]);
     }
 
@@ -83,8 +85,13 @@ class PetugasController extends Controller
 
         $jumlah = DB::transaction(function () use ($r) {
             $n = 0;
-            foreach (Pengambilan::with('barang.user')->whereIn('id', $r->id)->where('status', 'baru')->lockForUpdate()->get() as $p) {
-                $p->update(['status' => 'ditugaskan', 'petugas_id' => auth()->id(), 'ditugaskan_at' => now()]);
+            foreach (Pengambilan::with('barang.user')->whereIn('id', $r->id)->where('status', 'baru')
+                ->whereHas('barang', fn ($q) => $q->belumKedaluwarsaMakanan())->lockForUpdate()->get() as $p) {
+                $p->update([
+                    'status' => 'ditugaskan', 'petugas_id' => auth()->id(), 'ditugaskan_at' => now(),
+                    'terlambat_diberitahu_at' => null, 'admin_dihubungi_at' => null,
+                    'status_pengalihan' => null, 'pengalihan_diminta_at' => null,
+                ]);
                 $p->barang->user->notify(new StatusDonasiBerubah(
                     'Petugas ditugaskan menjemput barang',
                     "Petugas mulai menangani penjemputan '{$p->barang->judul}'.",
@@ -106,12 +113,77 @@ class PetugasController extends Controller
 
     public function lepasPengambilan(Pengambilan $pengambilan)
     {
-        abort_unless($pengambilan->petugas_id === auth()->id() && $pengambilan->status === 'ditugaskan', 403);
+        abort_unless($pengambilan->petugas_id === auth()->id() && $pengambilan->status === 'ditugaskan' && ! $pengambilan->perlu_pemeriksaan, 403);
 
         $pengambilan->update(['status' => 'baru', 'petugas_id' => null, 'ditugaskan_at' => null]);
         LogAktivitas::catat('pengambilan_dilepas', 'Pengambilan #'.$pengambilan->id);
 
         return back()->with('status', 'Tugas dilepas dan kembali ke daftar tersedia.');
+    }
+
+    public function tanggapiPengalihan(Request $request, Pengambilan $pengambilan)
+    {
+        $data = $request->validate(['keputusan' => 'required|in:setuju,tolak']);
+
+        return DB::transaction(function () use ($pengambilan, $data) {
+            $p = Pengambilan::with('barang.user')->lockForUpdate()->findOrFail($pengambilan->id);
+            abort_unless(
+                $p->petugas_id === auth()->id()
+                    && $p->status === 'ditugaskan'
+                    && $p->status_pengalihan === 'menunggu',
+                404
+            );
+
+            if ($data['keputusan'] === 'setuju') {
+                $p->update([
+                    'status' => 'baru', 'petugas_id' => null, 'ditugaskan_at' => null,
+                    'status_pengalihan' => 'disetujui', 'pengalihan_diminta_at' => null,
+                    'admin_dihubungi_at' => null, 'terlambat_diberitahu_at' => null,
+                ]);
+                $pesan = 'Kamu menyetujui pengalihan tugas. Tugas sekarang tersedia di antrean dan petugas lain dapat mengambilnya.';
+                NotifikasiAdmin::kirim('Petugas menyetujui pengalihan', auth()->user()->name.' melepas tugas pengambilan #'.$p->id.' setelah menyetujui pengalihan.', '/admin/pengiriman?tab=terlambat');
+                LogAktivitas::catat('pengalihan_pengambilan_disetujui_petugas', 'Pengambilan #'.$p->id);
+            } else {
+                $p->update(['status_pengalihan' => 'ditolak', 'pengalihan_diminta_at' => null, 'admin_dihubungi_at' => null]);
+                $pesan = 'Kamu menolak pengalihan. Tugas pengambilan tetap menjadi tanggung jawabmu.';
+                NotifikasiAdmin::kirim('Petugas menolak pengalihan', auth()->user()->name.' menolak pengalihan tugas pengambilan #'.$p->id.'.', '/admin/pengiriman?tab=terlambat');
+                LogAktivitas::catat('pengalihan_pengambilan_ditolak_petugas', 'Pengambilan #'.$p->id);
+            }
+
+            return back()->with('status', $pesan);
+        });
+    }
+
+    public function laporkanPengambilan(Request $request, Pengambilan $pengambilan)
+    {
+        abort_unless(
+            $pengambilan->petugas_id === auth()->id()
+                && $pengambilan->status === 'ditugaskan'
+                && ! $pengambilan->perlu_pemeriksaan,
+            404
+        );
+
+        $data = $request->validate([
+            'alasan_pemeriksaan' => 'required|string|max:500',
+        ], [
+            'alasan_pemeriksaan.required' => 'Jelaskan alasan pengambilan dihentikan.',
+            'alasan_pemeriksaan.max' => 'Alasan maksimal 500 karakter.',
+        ]);
+
+        $pengambilan->update([
+            'perlu_pemeriksaan' => true,
+            'alasan_pemeriksaan' => $data['alasan_pemeriksaan'],
+            'dilaporkan_at' => now(),
+        ]);
+
+        LogAktivitas::catat('pengambilan_dihentikan_petugas', 'Pengambilan #'.$pengambilan->id.' | '.$data['alasan_pemeriksaan']);
+        NotifikasiAdmin::kirim(
+            'Pengambilan donasi perlu ditinjau',
+            auth()->user()->name.' menghentikan pengambilan #'.$pengambilan->id.' dan meminta pemeriksaan: '.$data['alasan_pemeriksaan'],
+            '/admin/pengiriman?tab=ditinjau'
+        );
+
+        return back()->with('status', 'Pengambilan dihentikan dan dilaporkan ke admin. Barang tidak akan muncul di antrean petugas sampai ditinjau.');
     }
 
     // Satu kunjungan: beberapa barang diambil sekaligus, tiap barang dikonfirmasi lewat label QR
@@ -120,21 +192,42 @@ class PetugasController extends Controller
         $r->validate([
             'pengambilan_id'   => 'required|array|min:1',
             'pengambilan_id.*' => 'integer',
-            'token_barang'     => 'required|array|min:1',
+            'token_barang'     => 'nullable|array',
             'token_barang.*'   => 'string|max:60',
-            'foto'             => 'required|image|mimes:jpg,jpeg,png,webp|max:4096',
+            'token_manual'     => 'nullable|string|max:60',
         ], [
             'pengambilan_id.required' => 'Centang minimal satu barang yang diambil.',
-            'token_barang.required'   => 'Pindai label QR pada setiap barang yang diambil.',
         ]);
+
+        $tokenBarang = array_values(array_filter(array_merge(
+            $r->input('token_barang', []),
+            [$r->input('token_manual')]
+        ), fn ($token) => is_string($token) && trim($token) !== ''));
+
+        if ($tokenBarang === []) {
+            return back()->withErrors(['token_barang' => 'Pindai label QR atau masukkan ID label, lalu tekan Tambah sebelum menyelesaikan pengambilan.']);
+        }
 
         $ids    = array_unique($r->pengambilan_id);
         $daftar = Pengambilan::with('barang.user')->whereIn('id', $ids)
-            ->where('petugas_id', auth()->id())->where('status', 'ditugaskan')->get();
+            ->where('petugas_id', auth()->id())->where('status', 'ditugaskan')->where('perlu_pemeriksaan', false)
+            ->whereHas('barang', fn ($q) => $q->belumKedaluwarsaMakanan())->get();
 
         abort_if($daftar->count() !== count($ids), 403);
 
-        $dipindai = array_map(fn ($t) => Str::upper(trim($t)), $r->token_barang);
+        $aturanFoto = [];
+        $pesanFoto = [];
+        foreach ($daftar as $pengambilan) {
+            $kunciFoto = 'foto_pengambilan.'.$pengambilan->id;
+            $aturanFoto[$kunciFoto] = 'required|image|mimes:jpg,jpeg,png,webp|max:4096';
+            $pesanFoto[$kunciFoto.'.required'] = 'Unggah foto bukti untuk barang '.$pengambilan->barang->judul.'.';
+            $pesanFoto[$kunciFoto.'.image'] = 'Foto bukti untuk barang '.$pengambilan->barang->judul.' harus berupa gambar.';
+            $pesanFoto[$kunciFoto.'.mimes'] = 'Foto bukti untuk barang '.$pengambilan->barang->judul.' harus JPG, PNG, atau WEBP.';
+            $pesanFoto[$kunciFoto.'.max'] = 'Ukuran foto bukti setiap barang maksimal 4 MB.';
+        }
+        $r->validate($aturanFoto, $pesanFoto);
+
+        $dipindai = array_map(fn ($t) => Str::upper(trim($t)), $tokenBarang);
 
         $belum = $daftar->filter(function ($p) use ($dipindai) {
             foreach ($dipindai as $x) {
@@ -153,19 +246,31 @@ class PetugasController extends Controller
             ]);
         }
 
-        $path = $r->file('foto')->store('bukti');
-
-        DB::transaction(function () use ($daftar, $path) {
+        $fotoPaths = [];
+        try {
             foreach ($daftar as $p) {
-                $p->update(['status' => 'selesai', 'foto_ambil' => $path, 'diambil_at' => now()]);
-                $p->barang->update(['status' => 'tersedia']);   // sekarang tersimpan di posko dan tampil untuk penerima
-                $p->barang->user->notify(new StatusDonasiBerubah(
-                    'Barang sudah dijemput',
-                    "'{$p->barang->judul}' sudah dijemput petugas dan disimpan di posko.",
-                    '/barang-saya#barang-'.$p->barang_id
-                ));
+                $path = $r->file('foto_pengambilan.'.$p->id)->store('bukti', 'local');
+                if (! $path) {
+                    throw new \RuntimeException('Foto bukti pengambilan gagal disimpan.');
+                }
+                $fotoPaths[$p->id] = $path;
             }
-        });
+
+            DB::transaction(function () use ($daftar, $fotoPaths) {
+                foreach ($daftar as $p) {
+                    $p->update(['status' => 'selesai', 'foto_ambil' => $fotoPaths[$p->id], 'diambil_at' => now()]);
+                    $p->barang->update(['status' => 'tersedia']);   // sekarang tersimpan di posko dan tampil untuk penerima
+                    $p->barang->user->notify(new StatusDonasiBerubah(
+                        'Barang sudah dijemput',
+                        "'{$p->barang->judul}' sudah dijemput petugas dan disimpan di posko.",
+                        '/barang-saya#barang-'.$p->barang_id
+                    ));
+                }
+            });
+        } catch (\Throwable $e) {
+            Storage::disk('local')->delete(array_values($fotoPaths));
+            throw $e;
+        }
 
         LogAktivitas::catat('barang_diambil', $daftar->count().' barang | Pengambilan #'.$daftar->pluck('id')->implode(', #'));
         NotifikasiAdmin::kirim(
@@ -184,8 +289,10 @@ class PetugasController extends Controller
     public function pengiriman()
     {
         return view('petugas.pengiriman', [
-            'saya'     => Tugas::with(self::REL_KIRIM)->where('petugas_id', auth()->id())->where('status', 'ditugaskan')->oldest('ditugaskan_at')->get(),
-            'tersedia' => Tugas::with(self::REL_KIRIM)->where('status', 'baru')->oldest()->get(),
+            'saya'     => Tugas::with(self::REL_KIRIM)->where('petugas_id', auth()->id())->where('status', 'ditugaskan')
+                ->whereHas('permintaan.barang', fn ($q) => $q->belumKedaluwarsaMakanan())->oldest('ditugaskan_at')->get(),
+            'tersedia' => Tugas::with(self::REL_KIRIM)->where('status', 'baru')
+                ->whereHas('permintaan.barang', fn ($q) => $q->belumKedaluwarsaMakanan())->oldest()->get(),
         ]);
     }
 
@@ -193,7 +300,8 @@ class PetugasController extends Controller
     {
         $ok = DB::transaction(function () use ($tugas) {
             $t = Tugas::lockForUpdate()->find($tugas->id);
-            if (! $t || $t->status !== 'baru') {
+            if (! $t || $t->status !== 'baru'
+                || ! $t->permintaan()->whereHas('barang', fn ($q) => $q->belumKedaluwarsaMakanan())->exists()) {
                 return false;
             }
             $t->update(['status' => 'ditugaskan', 'petugas_id' => auth()->id(), 'ditugaskan_at' => now()]);
@@ -229,6 +337,7 @@ class PetugasController extends Controller
     public function selesaiPengiriman(Request $r, Tugas $tugas)
     {
         abort_unless($tugas->petugas_id === auth()->id() && $tugas->status === 'ditugaskan', 403);
+        abort_unless($tugas->permintaan()->whereHas('barang', fn ($q) => $q->belumKedaluwarsaMakanan())->exists(), 404);
 
         $r->validate([
             'kode'    => 'required|digits:6',

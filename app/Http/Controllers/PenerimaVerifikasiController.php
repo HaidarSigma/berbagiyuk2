@@ -23,7 +23,7 @@ class PenerimaVerifikasiController extends Controller
             403
         );
 
-        if ($user->status_penerima === 'menunggu' && $user->foto_verifikasi) {
+        if ($user->status_penerima === 'menunggu' && $user->foto_verifikasi && $user->foto_ktp_verifikasi) {
             return redirect($user->hasVerifiedEmail() ? '/tunggu-verifikasi' : route('verification.notice'))
                 ->with('status', 'Foto verifikasi sudah terkirim. Silakan lanjutkan verifikasi email.');
         }
@@ -41,38 +41,45 @@ class PenerimaVerifikasiController extends Controller
         );
 
         $request->validate([
+            'foto_ktp_verifikasi' => 'required|image|mimes:jpg,jpeg,png|max:3072',
             'foto_verifikasi' => 'required|image|mimes:jpg,jpeg,png|max:3072',
         ], [
-            'foto_verifikasi.required' => 'Ambil foto wajah bersama kartu menggunakan kamera.',
-            'foto_verifikasi.image' => 'Foto tidak terbaca sebagai gambar. Silakan ambil ulang.',
-            'foto_verifikasi.mimes' => 'Foto harus berformat JPG atau PNG.',
-            'foto_verifikasi.max' => 'Ukuran foto maksimal 3 MB.',
+            'foto_ktp_verifikasi.required' => 'Ambil foto KTP dengan tulisan yang jelas.',
+            'foto_ktp_verifikasi.image' => 'Foto KTP tidak terbaca sebagai gambar.',
+            'foto_ktp_verifikasi.mimes' => 'Foto KTP harus berformat JPG atau PNG.',
+            'foto_ktp_verifikasi.max' => 'Ukuran foto KTP maksimal 3 MB.',
+            'foto_verifikasi.required' => 'Ambil foto wajah sambil memegang KTP.',
+            'foto_verifikasi.image' => 'Foto wajah bersama KTP tidak terbaca sebagai gambar.',
+            'foto_verifikasi.mimes' => 'Foto wajah bersama KTP harus berformat JPG atau PNG.',
+            'foto_verifikasi.max' => 'Ukuran foto wajah bersama KTP maksimal 3 MB.',
         ]);
 
-        $file = $request->file('foto_verifikasi');
-        $mime = $file->getMimeType();
-        $ekstensi = ['image/jpeg' => 'jpg', 'image/png' => 'png'][$mime] ?? null;
-        if (! $ekstensi) {
-            return back()->withErrors(['foto_verifikasi' => 'Foto harus berformat JPG atau PNG.']);
+        $pathKtp = $this->simpanFotoEnkripsi($request->file('foto_ktp_verifikasi'), 'ktp');
+        try {
+            $pathWajah = $this->simpanFotoEnkripsi($request->file('foto_verifikasi'), 'wajah');
+        } catch (\Throwable $e) {
+            Storage::disk('local')->delete($pathKtp);
+            throw $e;
         }
 
-        $path = 'foto-verifikasi-penerima/'.Str::uuid().'.'.$ekstensi.'.enc';
-        $isi = Crypt::encrypt(file_get_contents($file->getRealPath()));
-        if (! Storage::disk('local')->put($path, $isi)) {
-            throw new \RuntimeException('Foto verifikasi penerima gagal disimpan.');
+        $fotoKtpLama = $user->foto_ktp_verifikasi;
+        $fotoWajahLama = $user->foto_verifikasi;
+        try {
+            $user->forceFill([
+                'foto_ktp_verifikasi' => $pathKtp,
+                'foto_verifikasi' => $pathWajah,
+            ])->save();
+        } catch (\Throwable $e) {
+            Storage::disk('local')->delete([$pathKtp, $pathWajah]);
+            throw $e;
         }
-
-        $fotoLama = $user->foto_verifikasi;
-        $user->forceFill(['foto_verifikasi' => $path])->save();
-        if ($fotoLama) {
-            Storage::disk('local')->delete($fotoLama);
-        }
+        Storage::disk('local')->delete(array_filter([$fotoKtpLama, $fotoWajahLama]));
 
         LogAktivitas::catat('foto_verifikasi_penerima_disimpan');
         if ($user->status_penerima === 'menunggu' && $user->hasVerifiedEmail()) {
             NotifikasiAdmin::kirim(
                 'Penerima baru menunggu verifikasi',
-                $user->name.' mengirim foto verifikasi dan menunggu pemeriksaan.',
+                $user->name.' mengirim foto KTP dan foto wajah bersama KTP untuk diperiksa.',
                 '/admin/penerima'
             );
         }
@@ -82,32 +89,52 @@ class PenerimaVerifikasiController extends Controller
                 ? redirect('/tunggu-verifikasi')
                 : redirect()->route('verification.notice');
 
-            return $redirect->with('status', 'Foto verifikasi berhasil dikirim. Silakan lanjutkan verifikasi email.');
+            return $redirect->with('status', 'Kedua foto verifikasi berhasil dikirim. Silakan lanjutkan verifikasi email.');
         }
 
         return redirect('/status-penerima')
-            ->with('status', 'Foto verifikasi berhasil diperbarui. Kamu bisa mengirim ulang pengajuan.');
+            ->with('status', 'Kedua foto verifikasi berhasil diperbarui. Kamu bisa mengirim ulang pengajuan.');
     }
 
-    public function fotoUntukAdmin(User $user)
+    private function simpanFotoEnkripsi(\Illuminate\Http\UploadedFile $file, string $jenis): string
     {
+        $ekstensi = ['image/jpeg' => 'jpg', 'image/png' => 'png'][$file->getMimeType()] ?? null;
+        if (! $ekstensi) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                ($jenis === 'ktp' ? 'foto_ktp_verifikasi' : 'foto_verifikasi') => 'Foto harus berformat JPG atau PNG.',
+            ]);
+        }
+
+        $path = 'foto-verifikasi-penerima/'.$jenis.'/'.Str::uuid().'.'.$ekstensi.'.enc';
+        $isi = Crypt::encrypt(file_get_contents($file->getRealPath()));
+        if (! Storage::disk('local')->put($path, $isi)) {
+            throw new \RuntimeException('Foto verifikasi penerima gagal disimpan.');
+        }
+
+        return $path;
+    }
+
+    public function fotoUntukAdmin(User $user, string $jenis = 'wajah')
+    {
+        abort_unless(in_array($jenis, ['ktp', 'wajah'], true), 404);
+        $path = $jenis === 'ktp' ? $user->foto_ktp_verifikasi : $user->foto_verifikasi;
         abort_unless(
             $user->role === 'penerima'
                 && $user->status_penerima === 'menunggu'
                 && $user->hasVerifiedEmail()
-                && $user->foto_verifikasi,
+                && $path,
             404
         );
 
         try {
-            $isi = Crypt::decrypt(Storage::disk('local')->get($user->foto_verifikasi));
+            $isi = Crypt::decrypt(Storage::disk('local')->get($path));
         } catch (DecryptException|FileNotFoundException|\League\Flysystem\UnableToReadFile $e) {
             abort(404, 'Foto verifikasi tidak dapat dibaca.');
         }
 
-        LogAktivitas::catat('foto_verifikasi_penerima_dibuka', 'Penerima: '.$user->name);
+        LogAktivitas::catat('foto_verifikasi_penerima_dibuka', 'Foto '.$jenis.' | Penerima: '.$user->name);
 
-        $ekstensi = pathinfo(substr($user->foto_verifikasi, 0, -4), PATHINFO_EXTENSION);
+        $ekstensi = pathinfo(substr($path, 0, -4), PATHINFO_EXTENSION);
         $mime = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png'][$ekstensi] ?? 'application/octet-stream';
 
         return response($isi, 200, [

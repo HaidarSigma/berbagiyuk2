@@ -102,6 +102,7 @@ class DonaturBarangController extends Controller
 
    $campaignId = $r->input('kebutuhan_mendesak_id');
    $aturan = [
+        'pernyataan_kepemilikan' => 'accepted',
         'lokasi'            => 'required|string|max:100',
         ...Wilayah::aturan(),
         'kebutuhan_mendesak_id' => [
@@ -150,6 +151,7 @@ class DonaturBarangController extends Controller
    }
 
    $data = $r->validate($aturan, [
+        'pernyataan_kepemilikan.accepted' => 'Centang pernyataan bahwa kamu pemilik barang atau berhak menyumbangkannya.',
         'latitude.required'             => 'Tandai titik pengambilan di peta.',
         'kebutuhan_mendesak_id.exists' => 'Kampanye bantuan ini sudah tidak aktif. Pilih kampanye lain atau kirim sebagai donasi umum.',
         'barang.required'               => 'Tambahkan minimal satu barang.',
@@ -213,6 +215,7 @@ class DonaturBarangController extends Controller
                 'lokasi'    => $data['lokasi'],
                 'latitude'  => $data['latitude'],
                 'longitude' => $data['longitude'],
+                'pernyataan_kepemilikan_at' => now(),
             ]);
 
             foreach ($data['barang'] as $b) {
@@ -352,7 +355,7 @@ public function update(Request $r, Barang $barang)
     $this->izin();
 
     $tanggal = $r->validate(['tanggal' => 'nullable|date_format:Y-m-d'])['tanggal'] ?? null;
-    $query = Barang::with('kategori', 'fotos', 'video', 'pengambilan.petugas', 'permintaan.tugas.petugas', 'permintaan.laporanMasalah', 'donasi.kebutuhanMendesak')
+    $query = Barang::with('kategori', 'fotos', 'video', 'pengambilan.petugas', 'permintaan.tugas.petugas', 'permintaan.laporanMasalah', 'donasi.kebutuhanMendesak', 'donasi.barangs:id,donasi_id')
         ->where('user_id', auth()->id());
     if ($tanggal) $query->whereDate('created_at', $tanggal);
 
@@ -376,7 +379,7 @@ public function update(Request $r, Barang $barang)
     abort_unless($barang->status === 'menunggu_ambil', 403);   // setelah diambil petugas tidak bisa ditarik
 
     Pengambilan::where('barang_id', $barang->id)->whereIn('status', ['baru', 'ditugaskan'])->delete();
-    $barang->update(['status' => 'ditarik']);
+    $barang->update(['status' => 'ditarik', 'alasan_ditarik' => 'Ditarik oleh donatur.']);
     $barang->loadMissing('kebutuhanMendesakItem.kebutuhanMendesak');
     $barang->kebutuhanMendesakItem?->kebutuhanMendesak?->perbaruiStatusProgres();
     \App\Models\LogAktivitas::catat('barang_ditarik', $barang->judul);
@@ -411,9 +414,11 @@ public function labelDonasi(Donasi $donasi)
     $this->izin();
     abort_unless($donasi->user_id === auth()->id(), 403);
 
+    $barangs = $this->layakLabel($donasi->barangs()->with('kategori')->get());
+
     return view('donatur.label', [
-        'barangs' => $this->layakLabel($donasi->barangs()->with('kategori')->get()),
-        'judul'   => 'Donasi #'.$donasi->id,
+        'barangs' => $barangs,
+        'judul'   => 'Label '.$barangs->count().' barang',
     ]);
 }
 }

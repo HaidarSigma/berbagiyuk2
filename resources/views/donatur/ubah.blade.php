@@ -106,8 +106,12 @@
 </div>
 
     <div>
-      <label class="text-sm text-gray-600">Area (tampil di publik)</label>
-      <input name="lokasi" value="{{ old('lokasi', $barang->lokasi) }}" placeholder="Contoh: {{ config('wilayah.contoh') }}" class="w-full border rounded-lg px-3 py-2 mt-1" required>
+      <label for="area-lokasi" class="text-sm text-gray-600">Area (tampil di publik)</label>
+      <div class="mt-1 flex gap-2">
+        <input id="area-lokasi" name="lokasi" value="{{ old('lokasi', $barang->lokasi) }}" placeholder="Contoh: Boyolali, Penggung" class="min-w-0 flex-1 border rounded-lg px-3 py-2" required>
+        <button type="button" data-cari-lokasi class="shrink-0 rounded-lg border border-green-700 px-3 py-2 text-sm font-semibold text-green-800 hover:bg-green-50">Cari di peta</button>
+      </div>
+      <p data-status-lokasi class="text-xs text-gray-500" aria-live="polite">Isi area lalu pilih Cari di peta; setelah itu klik titik pengambilan yang tepat.</p>
     </div>
 
     <div>

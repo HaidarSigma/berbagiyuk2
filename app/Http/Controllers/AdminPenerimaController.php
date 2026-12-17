@@ -5,17 +5,35 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class AdminPenerimaController extends Controller
 {
     public function index()
     {
+        $penerima = User::where('role', 'penerima')
+            ->where('status_penerima', 'menunggu')
+            ->whereNotNull('email_verified_at')
+            ->latest()
+            ->get();
+
+        $aktivitasSesi = Schema::hasTable('sessions')
+            ? DB::table('sessions')
+                ->whereIn('user_id', $penerima->pluck('id'))
+                ->select('user_id', DB::raw('MAX(last_activity) as terakhir_aktif'))
+                ->groupBy('user_id')
+                ->pluck('terakhir_aktif', 'user_id')
+            : collect();
+
+        $penerima->each(function (User $user) use ($aktivitasSesi) {
+            $timestamp = $aktivitasSesi->get($user->id);
+            $user->setAttribute('sedang_online', $timestamp !== null && (int) $timestamp >= now()->subMinutes(5)->timestamp);
+            $user->setAttribute('terakhir_online', $timestamp ? \Illuminate\Support\Carbon::createFromTimestamp((int) $timestamp) : null);
+        });
+
         return view('admin.penerima', [
-            'penerima' => User::where('role', 'penerima')
-                ->where('status_penerima', 'menunggu')
-                ->whereNotNull('email_verified_at')
-                ->latest()
-                ->get(),
+            'penerima' => $penerima,
         ]);
     }
 
@@ -42,17 +60,21 @@ class AdminPenerimaController extends Controller
             $user->role === 'penerima'
                 && $user->status_penerima === 'menunggu'
                 && $user->hasVerifiedEmail()
-                && $user->foto_verifikasi,
+                && $user->foto_verifikasi
+                && $user->foto_ktp_verifikasi,
             404
         );
 
         $fotoVerifikasi = $user->foto_verifikasi;
+        $fotoKtpVerifikasi = $user->foto_ktp_verifikasi;
         $user->forceFill([
             'status_penerima' => 'disetujui',
             'alasan_tolak_penerima' => null,
             'foto_verifikasi' => null,
+            'foto_ktp_verifikasi' => null,
         ])->save();
         $this->hapusFotoVerifikasi($fotoVerifikasi);
+        $this->hapusFotoVerifikasi($fotoKtpVerifikasi);
 
         return back()->with('status', "Penerima '{$user->name}' disetujui.");
     }
@@ -63,18 +85,22 @@ class AdminPenerimaController extends Controller
             $user->role === 'penerima'
                 && $user->status_penerima === 'menunggu'
                 && $user->hasVerifiedEmail()
-                && $user->foto_verifikasi,
+                && $user->foto_verifikasi
+                && $user->foto_ktp_verifikasi,
             404
         );
 
         $data = $r->validate(['alasan_tolak_penerima' => 'required|string|max:500']);
         $fotoVerifikasi = $user->foto_verifikasi;
+        $fotoKtpVerifikasi = $user->foto_ktp_verifikasi;
         $user->forceFill([
             'status_penerima' => 'ditolak',
             'alasan_tolak_penerima' => $data['alasan_tolak_penerima'],
             'foto_verifikasi' => null,
+            'foto_ktp_verifikasi' => null,
         ])->save();
         $this->hapusFotoVerifikasi($fotoVerifikasi);
+        $this->hapusFotoVerifikasi($fotoKtpVerifikasi);
 
         return back()->with('status', "Penerima '{$user->name}' ditolak.");
     }

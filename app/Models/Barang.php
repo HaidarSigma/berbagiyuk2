@@ -17,7 +17,7 @@ class Barang extends Model
         'pelajar'               => 'Pelajar',
     ];
 
-    protected $fillable = ['user_id', 'kategori_id', 'judul', 'deskripsi', 'kondisi', 'jumlah', 'satuan', 'tanggal_kedaluwarsa', 'cara_penyimpanan', 'syarat_penerima', 'lokasi', 'latitude', 'longitude', 'foto', 'status', 'verifikasi', 'alasan_tolak', 'donasi_id', 'kebutuhan_mendesak_item_id'];
+    protected $fillable = ['user_id', 'kategori_id', 'judul', 'deskripsi', 'kondisi', 'jumlah', 'satuan', 'tanggal_kedaluwarsa', 'cara_penyimpanan', 'syarat_penerima', 'lokasi', 'latitude', 'longitude', 'foto', 'status', 'verifikasi', 'alasan_tolak', 'alasan_ditarik', 'donasi_id', 'kebutuhan_mendesak_item_id'];
 
     public function donasi() { return $this->belongsTo(Donasi::class); }
     public function kebutuhanMendesakItem() { return $this->belongsTo(KebutuhanMendesakItem::class); }
@@ -38,6 +38,22 @@ class Barang extends Model
     public function isMakanan(): bool
     {
         return $this->kategori?->nama === 'Makanan & Minuman';
+    }
+
+    public function sudahKedaluwarsa(): bool
+    {
+        return $this->isMakanan()
+            && (! $this->tanggal_kedaluwarsa || $this->tanggal_kedaluwarsa->lt(today()));
+    }
+
+    public function scopeBelumKedaluwarsaMakanan($query)
+    {
+        return $query->where(function ($barang) {
+            $barang->whereDoesntHave('kategori', fn ($kategori) => $kategori->where('nama', 'Makanan & Minuman'))
+                ->orWhereHas('kategori', fn ($kategori) => $kategori
+                    ->where('nama', 'Makanan & Minuman')
+                    ->whereDate('barangs.tanggal_kedaluwarsa', '>=', today()));
+        });
     }
 
     public function labelKondisi(): string

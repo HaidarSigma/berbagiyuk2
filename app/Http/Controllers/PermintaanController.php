@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Barang;
+use App\Models\LogAktivitas;
 use App\Models\Permintaan;
 use App\Support\NotifikasiAdmin;
 use Illuminate\Http\Request;
@@ -22,7 +23,8 @@ class PermintaanController extends Controller
             $barangTerkunci = Barang::whereKey($barang->id)->lockForUpdate()->first();
             if (! $barangTerkunci
                 || $barangTerkunci->status !== 'tersedia'
-                || $barangTerkunci->verifikasi !== 'disetujui') {
+                || $barangTerkunci->verifikasi !== 'disetujui'
+                || $barangTerkunci->loadMissing('kategori')->sudahKedaluwarsa()) {
                 return [false, 'Barang ini sudah tidak tersedia.'];
             }
 
@@ -79,9 +81,17 @@ class PermintaanController extends Controller
         ]);
     }
 
-    public function batal(Permintaan $permintaan)
+    public function batal(Request $request, Permintaan $permintaan)
     {
-        DB::transaction(function () use ($permintaan) {
+        $data = $request->validate([
+            'alasan_batal' => 'required|string|min:5|max:500',
+        ], [
+            'alasan_batal.required' => 'Alasan pembatalan wajib diisi.',
+            'alasan_batal.min' => 'Jelaskan alasan pembatalan minimal 5 karakter.',
+            'alasan_batal.max' => 'Alasan pembatalan maksimal 500 karakter.',
+        ]);
+
+        $permintaan = DB::transaction(function () use ($permintaan, $data) {
             Barang::whereKey($permintaan->barang_id)->lockForUpdate()->first();
             $terkunci = Permintaan::whereKey($permintaan->id)->lockForUpdate()->first();
             abort_unless(
@@ -90,9 +100,26 @@ class PermintaanController extends Controller
                     && $terkunci->status === 'menunggu',
                 403
             );
-            $terkunci->update(['status' => 'dibatalkan']);
+            $terkunci->update([
+                'status' => 'dibatalkan',
+                // Gunakan kolom alasan_tolak yang sudah ada agar tidak perlu menambah kolom baru.
+                'alasan_tolak' => $data['alasan_batal'],
+            ]);
+
+            return $terkunci->load('barang', 'penerima');
         });
 
-        return back()->with('status', 'Permintaan dibatalkan. Barang kembali tersedia di katalog.');
+        LogAktivitas::catat(
+            'permintaan_dibatalkan_penerima',
+            'Permintaan #'.$permintaan->id.' untuk '.$permintaan->barang->judul.' | Alasan: '.$data['alasan_batal'],
+            $permintaan->penerima_id
+        );
+        NotifikasiAdmin::kirim(
+            'Permintaan dibatalkan penerima',
+            $permintaan->penerima->name.' membatalkan permintaan "'.$permintaan->barang->judul.'". Alasan: '.$data['alasan_batal'],
+            '/admin/log'
+        );
+
+        return back()->with('status', 'Permintaan dibatalkan. Alasanmu tersimpan dan barang kembali tersedia di katalog.');
     }
 }

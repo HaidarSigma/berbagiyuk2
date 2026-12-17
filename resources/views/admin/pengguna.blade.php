@@ -65,7 +65,12 @@
       </thead>
       <tbody>
         @foreach ($pengguna as $p)
-          @php $boleh = $p->role !== 'admin' && $p->id !== auth()->id(); @endphp
+          @php
+            $boleh = $p->role !== 'admin' && $p->id !== auth()->id();
+            $pendaftaranBelumSelesai = $p->role === 'penerima'
+              && $p->status_penerima === 'menunggu'
+              && (! $p->hasVerifiedEmail() || ! $p->foto_verifikasi || ! $p->foto_ktp_verifikasi);
+          @endphp
           <tr class="border-b border-gray-200 last:border-0 align-top hover:bg-gray-50">
             <td class="p-3">
               <div class="font-semibold text-gray-900">{{ $p->name }}</div>
@@ -73,11 +78,27 @@
             </td>
             <td class="p-3"><span class="inline-block text-xs px-2.5 py-1 rounded-full {{ $warnaRole[$p->role] ?? 'bg-gray-100' }}">{{ ucfirst($p->role) }}</span></td>
             <td class="p-3">
-              @if ($p->aktif)
-                <span class="inline-block text-xs px-2.5 py-1 rounded-full bg-green-50 text-green-800">Aktif</span>
-              @else
+              @if (! $p->aktif)
                 <span class="inline-block text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-700">Nonaktif</span>
-                <div class="text-xs text-red-600 mt-1">{{ $p->alasan_nonaktif }}</div>
+                @if ($p->alasan_nonaktif)
+                  <div class="text-xs text-red-600 mt-1">{{ $p->alasan_nonaktif }}</div>
+                @endif
+              @elseif ($pendaftaranBelumSelesai)
+                <span class="inline-block text-xs px-2.5 py-1 rounded-full bg-amber-50 text-amber-800">Pendaftaran belum selesai</span>
+                @if (! $p->hasVerifiedEmail() && (! $p->foto_verifikasi || ! $p->foto_ktp_verifikasi))
+                  <div class="mt-1 text-xs text-gray-500">Email belum diverifikasi · Foto belum dikirim</div>
+                @elseif (! $p->hasVerifiedEmail())
+                  <div class="mt-1 text-xs text-gray-500">Email belum diverifikasi</div>
+                @else
+                  <div class="mt-1 text-xs text-gray-500">Foto KTP atau foto wajah bersama KTP belum dikirim</div>
+                @endif
+              @elseif ($p->sedang_online)
+                <span class="inline-block text-xs px-2.5 py-1 rounded-full bg-green-50 text-green-800">Online</span>
+              @else
+                <span class="inline-block text-xs px-2.5 py-1 rounded-full bg-gray-100 text-gray-600">Offline</span>
+              @endif
+              @if ($p->terakhir_online)
+                <div class="mt-1 text-xs text-gray-400">Aktif {{ $p->terakhir_online->locale('id')->diffForHumans() }}</div>
               @endif
             </td>
             <td class="p-3">
@@ -85,13 +106,13 @@
                 <span class="text-xs text-gray-400">Diatur atasan</span>
               @else
                 <div class="flex flex-wrap items-center gap-2">
-                  @if ($p->aktif)
+                  @if ($p->aktif && ! $pendaftaranBelumSelesai)
                     <form method="POST" action="/admin/pengguna/{{ $p->id }}/nonaktifkan" class="flex gap-2" data-konfirmasi="Nonaktifkan akun ini?">
                       @csrf
                       <input name="alasan_nonaktif" required maxlength="200" placeholder="Alasan" class="border border-gray-200 rounded-lg px-2 py-1.5 text-xs w-40 focus:outline-none focus:ring-2 focus:ring-red-200">
                       <button class="bg-red-600 text-white rounded-lg px-3 py-1.5 text-xs font-semibold hover:bg-red-700 transition">Nonaktifkan</button>
                     </form>
-                  @else
+                  @elseif (! $p->aktif)
                     <form method="POST" action="/admin/pengguna/{{ $p->id }}/aktifkan">
                       @csrf
                       <button class="bg-green-700 text-white rounded-lg px-3 py-1.5 text-xs font-semibold hover:bg-green-800 transition">Aktifkan</button>

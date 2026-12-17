@@ -21,6 +21,7 @@ use App\Http\Controllers\DonaturBarangController;
 use App\Http\Controllers\KebutuhanController;
 use App\Http\Controllers\KedaluwarsaController;
 use App\Http\Controllers\LaporanMasalahController;
+use App\Http\Controllers\LokasiController;
 use App\Http\Controllers\LupaController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\PenerimaController;
@@ -61,6 +62,7 @@ Route::post('/daftar', [AuthController::class, 'daftar'])->middleware('throttle:
 Route::get('/daftar/verifikasi-nik-demo', [DemoNikController::class, 'verifikasi'])
     ->middleware('throttle:10,1,nik-demo')
     ->name('daftar.verifikasi-nik-demo');
+Route::get('/lokasi/cari', [LokasiController::class, 'cari'])->middleware('throttle:10,1,lokasi-cari');
 Route::get('/masuk', [AuthController::class, 'formMasuk'])->name('login');
 Route::post('/masuk', [AuthController::class, 'masuk'])->middleware('throttle.login');
 Route::post('/keluar', [AuthController::class, 'keluar']);
@@ -85,10 +87,11 @@ Route::get('/email/verifikasi/{id}/{hash}', function (Request $request, $id, $ha
 
         if ($user->role === 'penerima'
             && $user->status_penerima === 'menunggu'
-            && $user->foto_verifikasi) {
+            && $user->foto_verifikasi
+            && $user->foto_ktp_verifikasi) {
             NotifikasiAdmin::kirim(
                 'Penerima baru menunggu verifikasi',
-                $user->name.' sudah memverifikasi email dan mengirim foto verifikasi.',
+                $user->name.' sudah memverifikasi email dan mengirim dua foto verifikasi.',
                 '/admin/penerima'
             );
         }
@@ -99,7 +102,16 @@ Route::get('/email/verifikasi/{id}/{hash}', function (Request $request, $id, $ha
 
 // ---------- Login sudah, email belum diverifikasi ----------
 Route::middleware('auth')->group(function () {
-    Route::get('/email/verifikasi', fn () => view('auth.verifikasi'))->name('verification.notice');
+    Route::get('/email/verifikasi', function (Request $request) {
+        $user = $request->user();
+        if ($user->role === 'penerima'
+            && $user->status_penerima === 'menunggu'
+            && (! $user->foto_verifikasi || ! $user->foto_ktp_verifikasi)) {
+            return redirect()->route('penerima.verifikasi-foto');
+        }
+
+        return view('auth.verifikasi');
+    })->name('verification.notice');
     Route::get('/verifikasi-penerima', [PenerimaVerifikasiController::class, 'form'])
         ->name('penerima.verifikasi-foto');
     Route::post('/verifikasi-penerima', [PenerimaVerifikasiController::class, 'simpan'])
@@ -181,7 +193,9 @@ Route::middleware(['auth', 'verified', 'pin', 'password.baru', 'totp'])->group(f
         Route::get('/pengambilan', [PetugasController::class, 'pengambilan']);
         Route::post('/pengambilan/ambil', [PetugasController::class, 'ambilPengambilan'])->middleware('throttle:10,1,ambil-ambil');
         Route::post('/pengambilan/selesai', [PetugasController::class, 'selesaiPengambilan'])->middleware('throttle:10,1,selesai-ambil');
+        Route::post('/pengambilan/{pengambilan}/laporkan', [PetugasController::class, 'laporkanPengambilan'])->middleware('throttle:10,1,laporkan-ambil');
         Route::post('/pengambilan/{pengambilan}/lepas', [PetugasController::class, 'lepasPengambilan']);
+        Route::post('/pengambilan/{pengambilan}/tanggapi-pengalihan', [PetugasController::class, 'tanggapiPengalihan']);
 
         // Pengiriman: posko ke penerima
         Route::get('/laporan', [PetugasLaporanController::class, 'index']);
@@ -215,6 +229,10 @@ Route::middleware(['auth', 'verified', 'pin', 'password.baru', 'admin', 'totp'])
     Route::delete('/pengguna/{user}', [AdminPenggunaController::class, 'hapus']);
 
     Route::get('/barang', [AdminBarangController::class, 'index']);
+    Route::get('/barang/kelola', [AdminBarangController::class, 'kelola']);
+    Route::get('/barang/arsip', [AdminBarangController::class, 'arsip']);
+    Route::get('/barang/arsip/ekspor', [AdminBarangController::class, 'eksporArsip']);
+    Route::post('/barang/{barang}/tarik', [AdminBarangController::class, 'tarik']);
     Route::delete('/barang/{barang}/foto/{foto}', [AdminBarangController::class, 'hapusFoto']);
     Route::post('/barang/{barang}/setujui', [AdminBarangController::class, 'setujui']);
     Route::post('/barang/{barang}/tolak', [AdminBarangController::class, 'tolak']);
@@ -222,6 +240,7 @@ Route::middleware(['auth', 'verified', 'pin', 'password.baru', 'admin', 'totp'])
     Route::get('/penerima', [AdminPenerimaController::class, 'index']);
     Route::get('/penerima/{user}/dokumen', [AdminPenerimaController::class, 'dokumen']);
     Route::get('/penerima/{user}/foto-verifikasi', [PenerimaVerifikasiController::class, 'fotoUntukAdmin']);
+    Route::get('/penerima/{user}/foto-verifikasi/{jenis}', [PenerimaVerifikasiController::class, 'fotoUntukAdmin'])->whereIn('jenis', ['ktp', 'wajah']);
     Route::post('/penerima/{user}/setujui', [AdminPenerimaController::class, 'setujui']);
     Route::post('/penerima/{user}/tolak', [AdminPenerimaController::class, 'tolak']);
 
@@ -234,6 +253,9 @@ Route::middleware(['auth', 'verified', 'pin', 'password.baru', 'admin', 'totp'])
 
     Route::get('/pengiriman', [AdminPengirimanController::class, 'index']);
     Route::get('/pengiriman/ekspor', [AdminPengirimanController::class, 'ekspor']);
+    Route::post('/pengambilan/{pengambilan}/lanjutkan', [AdminPengirimanController::class, 'lanjutkanPengambilan']);
+    Route::post('/pengambilan/{pengambilan}/hubungi-petugas', [AdminPengirimanController::class, 'hubungiPetugas']);
+    Route::post('/pengambilan/{pengambilan}/ajukan-pengalihan', [AdminPengirimanController::class, 'ajukanPengalihan']);
 
     Route::get('/log', [AdminLogController::class, 'index']);
 

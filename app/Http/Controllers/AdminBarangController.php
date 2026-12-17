@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Barang;
 use App\Models\BarangMedia;
+use App\Models\Kategori;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,12 +15,13 @@ use App\Models\LaporanMasalah;
 use App\Notifications\StatusDonasiBerubah;
 use App\Support\NotifikasiPetugas;
 use App\Support\PeriodeGrafik;
+use App\Support\PenarikanBarang;
 
 class AdminBarangController extends Controller
 {
     private function antrean()
     {
-        return Barang::with('kategori', 'user', 'fotos', 'video', 'donasi.kebutuhanMendesak')
+        return Barang::with('kategori', 'user', 'fotos', 'video', 'donasi.kebutuhanMendesak', 'donasi.barangs:id,donasi_id')
             ->where('verifikasi', 'menunggu')
             ->where('status', '!=', 'ditarik');
     }
@@ -50,6 +52,7 @@ class AdminBarangController extends Controller
                 ->where('status_penerima', 'menunggu')
                 ->whereNotNull('email_verified_at')
                 ->whereNotNull('foto_verifikasi')
+                ->whereNotNull('foto_ktp_verifikasi')
                 ->count(),
             'laporanBaru' => LaporanMasalah::where('status', 'baru')->count(),
             'laporanTerbaru' => LaporanMasalah::with(['permintaan.barang', 'pelapor'])
@@ -64,6 +67,115 @@ class AdminBarangController extends Controller
     public function index()
     {
         return view('admin.barang', ['barang' => $this->antrean()->latest()->get()]);
+    }
+
+    public function kelola(Request $request)
+    {
+        $tab = $request->query('tab') === 'ditarik' ? 'ditarik' : 'aktif';
+        $query = Barang::with('kategori', 'user', 'pengambilan.petugas', 'permintaan.penerima', 'permintaan.tugas.petugas')
+            ->when($tab === 'ditarik', fn ($q) => $q->where('status', 'ditarik'), fn ($q) => $q->whereNotIn('status', ['ditarik', 'selesai']))
+            ->latest();
+
+        return view('admin.barang-kelola', [
+            'barang' => $query->paginate(20)->withQueryString(),
+            'tab' => $tab,
+        ]);
+    }
+
+    private function filterArsip(Request $request): array
+    {
+        return $request->validate([
+            'q' => 'nullable|string|max:100',
+            'status' => 'nullable|in:menunggu_ambil,tersedia,diproses,selesai,ditarik',
+            'kategori_id' => 'nullable|integer|exists:kategoris,id',
+            'dari' => 'nullable|date',
+            'sampai' => 'nullable|date|after_or_equal:dari',
+        ]);
+    }
+
+    private function kueriArsip(array $filter)
+    {
+        return Barang::with('kategori', 'user', 'fotos', 'video')
+            ->when($filter['q'] ?? null, fn ($query, $kata) => $query->where(function ($cari) use ($kata) {
+                $cari->where('judul', 'like', "%{$kata}%")
+                    ->orWhereHas('user', fn ($user) => $user->where('name', 'like', "%{$kata}%")
+                        ->orWhere('email', 'like', "%{$kata}%"));
+            }))
+            ->when($filter['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
+            ->when($filter['kategori_id'] ?? null, fn ($query, $kategori) => $query->where('kategori_id', $kategori))
+            ->when($filter['dari'] ?? null, fn ($query, $tanggal) => $query->whereDate('created_at', '>=', $tanggal))
+            ->when($filter['sampai'] ?? null, fn ($query, $tanggal) => $query->whereDate('created_at', '<=', $tanggal));
+    }
+
+    public function arsip(Request $request)
+    {
+        $filter = $this->filterArsip($request);
+        $barang = $this->kueriArsip($filter)->latest()->paginate(15)->withQueryString();
+
+        return view('admin.barang-arsip', [
+            'barang' => $barang,
+            'kategori' => Kategori::orderBy('nama')->get(),
+            'filter' => $filter,
+        ]);
+    }
+
+    public function eksporArsip(Request $request)
+    {
+        $filter = $this->filterArsip($request);
+        LogAktivitas::catat('arsip_barang_diekspor', 'Arsip barang diekspor ke CSV');
+
+        // Lindungi Excel dari CSV injection pada kolom yang berasal dari input pengguna.
+        $aman = fn ($nilai) => preg_match('/^[=+\-@\t\r]/', (string) $nilai) ? "'".$nilai : $nilai;
+        $nama = 'arsip-barang-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(function () use ($filter, $aman) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, [
+                'ID Barang', 'Tanggal Masuk', 'Nama Barang', 'Kategori', 'Kondisi', 'Jumlah',
+                'Donatur', 'Email Donatur', 'Status Barang', 'Status Verifikasi', 'Batas Konsumsi',
+                'Alasan Penarikan', 'Catatan Verifikasi', 'Tautan Foto',
+            ]);
+
+            $this->kueriArsip($filter)->chunkById(500, function ($barang) use ($out, $aman) {
+                foreach ($barang as $item) {
+                    $tautanFoto = $item->fotos->map(fn ($foto) => \App\Support\Gambar::url($foto->path))->filter()->implode(' | ');
+                    if ($tautanFoto === '' && $item->foto) {
+                        $tautanFoto = \App\Support\Gambar::url($item->foto) ?: '';
+                    }
+
+                    fputcsv($out, array_map($aman, [
+                        $item->id,
+                        $item->created_at?->format('Y-m-d H:i'),
+                        $item->judul,
+                        $item->kategori?->nama,
+                        $item->kondisi,
+                        $item->jumlahLabel(),
+                        $item->user?->name,
+                        $item->user?->email,
+                        $item->status,
+                        $item->verifikasi,
+                        $item->tanggal_kedaluwarsa?->format('Y-m-d'),
+                        $item->alasan_ditarik,
+                        $item->alasan_tolak,
+                        $tautanFoto,
+                    ]));
+                }
+            });
+
+            fclose($out);
+        }, $nama, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function tarik(Request $request, Barang $barang, PenarikanBarang $penarikan)
+    {
+        $data = $request->validate(['alasan_ditarik' => 'required|string|max:500']);
+
+        if (! $penarikan->tarik($barang, $data['alasan_ditarik'])) {
+            return back()->with('error', 'Barang sudah ditarik, selesai disalurkan, atau tidak bisa diproses lagi.');
+        }
+
+        return back()->with('status', "Barang '{$barang->judul}' berhasil ditarik dari penyaluran.");
     }
 
     public function hapusFoto(Request $request, Barang $barang, BarangMedia $foto)

@@ -24,9 +24,9 @@ class PenerimaController extends Controller
         $u = $r->user();
         abort_unless($u->role === 'penerima' && $u->status_penerima === 'ditolak', 403);
 
-        if (! $u->foto_verifikasi) {
+        if (! $u->foto_verifikasi || ! $u->foto_ktp_verifikasi) {
             return redirect('/status-penerima')
-                ->withErrors(['foto_verifikasi' => 'Ambil foto wajah bersama kartu identitas sebelum mengirim ulang pengajuan.']);
+                ->withErrors(['foto_verifikasi' => 'Kirim foto KTP dan foto wajah sambil memegang KTP sebelum mengirim ulang pengajuan.']);
         }
 
         $data = $r->validate([

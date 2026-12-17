@@ -9,6 +9,94 @@
       .setView(awal ?? W.pusat, awal ? 14 : W.zoom);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors' }).addTo(map);
     let marker = awal ? L.marker(awal).addTo(map) : null;
+    let areaDiarahkan = Boolean(awal);
+
+    const kecamatanTerpilih = document.getElementById('kecamatan');
+    const desaTerpilih = document.getElementById('desaKelurahan');
+    const statusWilayah = document.getElementById('status-peta-wilayah');
+    if (kecamatanTerpilih && desaTerpilih && statusWilayah) {
+      let nomorPencarian = 0;
+      const arahkanKeDesa = async () => {
+        const desa = desaTerpilih.value;
+        const kecamatan = kecamatanTerpilih.value;
+        if (!kecamatan) return;
+        const area = desa ? desa + ', ' + kecamatan : 'Kecamatan ' + kecamatan;
+        const nomor = ++nomorPencarian;
+
+        statusWilayah.textContent = 'Mencari ' + area + ' di peta…';
+        statusWilayah.className = 'mt-1 text-xs text-gray-500';
+        try {
+          const parameter = new URLSearchParams({ lokasi: area });
+          const respons = await fetch('/lokasi/cari?' + parameter.toString(), { headers: { Accept: 'application/json' } });
+          const data = await respons.json();
+          if (nomor !== nomorPencarian) return;
+          if (!respons.ok) throw new Error(data.message || 'Area tidak ditemukan.');
+
+          const titik = [data.latitude, data.longitude];
+          areaDiarahkan = true;
+          map.flyTo(titik, 15);
+          statusWilayah.textContent = desa
+            ? 'Peta diarahkan ke ' + desa + ', Kecamatan ' + kecamatan + '. Klik titik lokasimu yang tepat.'
+            : 'Peta diarahkan ke Kecamatan ' + kecamatan + '. Pilih desa untuk mempersempit area, lalu klik titik lokasimu.';
+          statusWilayah.className = 'mt-1 text-xs text-green-800';
+        } catch (error) {
+          if (nomor !== nomorPencarian) return;
+          statusWilayah.textContent = error.message || 'Pencarian gagal. Kamu tetap bisa memilih titik langsung di peta.';
+          statusWilayah.className = 'mt-1 text-xs text-red-600';
+        }
+      };
+
+      kecamatanTerpilih.addEventListener('change', arahkanKeDesa);
+      desaTerpilih.addEventListener('change', arahkanKeDesa);
+      if (!awal && kecamatanTerpilih.value) arahkanKeDesa();
+    }
+
+    const inputArea = document.getElementById('area-lokasi');
+    const tombolCari = document.querySelector('[data-cari-lokasi]');
+    const statusCari = document.querySelector('[data-status-lokasi]');
+    if (inputArea && tombolCari && statusCari) {
+      const cariArea = async () => {
+        const area = inputArea.value.trim();
+        if (area.length < 2) {
+          statusCari.textContent = 'Masukkan nama desa atau kecamatan terlebih dahulu.';
+          statusCari.className = 'text-xs text-red-600';
+          inputArea.focus();
+          return;
+        }
+
+        tombolCari.disabled = true;
+        statusCari.textContent = 'Mencari area di Boyolali…';
+        statusCari.className = 'text-xs text-gray-500';
+        try {
+          const parameter = new URLSearchParams({ lokasi: area });
+          const respons = await fetch('/lokasi/cari?' + parameter.toString(), { headers: { Accept: 'application/json' } });
+          const data = await respons.json();
+          if (!respons.ok) throw new Error(data.message || 'Area tidak ditemukan.');
+
+          const titik = [data.latitude, data.longitude];
+          areaDiarahkan = true;
+          map.flyTo(titik, 15);
+          statusCari.textContent = 'Peta diarahkan ke ' + data.nama + '. Klik titik pengambilan yang tepat pada peta.';
+          statusCari.className = 'text-xs text-green-800';
+        } catch (error) {
+          statusCari.textContent = error.message || 'Pencarian area gagal. Tentukan titik langsung di peta.';
+          statusCari.className = 'text-xs text-red-600';
+        } finally {
+          tombolCari.disabled = false;
+        }
+      };
+      tombolCari.addEventListener('click', cariArea);
+      inputArea.addEventListener('change', () => {
+        if (document.activeElement === tombolCari) return;
+        cariArea();
+      });
+      inputArea.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          cariArea();
+        }
+      });
+    }
 
     const gaya = { color: '#15803d', weight: 2, fillColor: '#16a34a', fillOpacity: 0.07, interactive: false };
 
@@ -42,7 +130,7 @@
         const lapis = L.geoJSON(geo, { style: () => gaya, interactive: false }).addTo(map);
         batas = lapis.getBounds();
         map.setMaxBounds(batas.pad(0.15));
-        if (!awal) map.fitBounds(batas);
+        if (!awal && !areaDiarahkan) map.fitBounds(batas);
       })
       .catch(() => L.rectangle(batas, gaya).addTo(map));
 

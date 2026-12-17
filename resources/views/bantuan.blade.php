@@ -75,7 +75,7 @@
         </details>
         <details class="rounded-xl border border-gray-100 dark:border-gray-700 dark:bg-gray-800 px-4 py-3">
           <summary class="list-none cursor-pointer font-semibold text-sm text-gray-900 dark:text-white [&::-webkit-details-marker]:hidden">Di mana melihat bukti barang sudah dijemput atau diterima?</summary>
-          <p class="mt-2 text-sm leading-relaxed text-gray-600 dark:text-gray-300">Semua ada di <a href="/barang-saya" class="font-semibold text-green-800 dark:text-green-400 underline">Barang Saya</a>. Foto penjemputan akan muncul setelah petugas mencatat barang sudah diambil, lalu bukti serah terima muncul setelah barang sampai kepada penerima. Di halaman yang sama, kamu juga bisa membuka atau mencetak label QR barang.</p>
+          <p class="mt-2 text-sm leading-relaxed text-gray-600 dark:text-gray-300">Semua ada di <a href="/barang-saya" class="font-semibold text-green-800 dark:text-green-400 underline">Barang Saya</a>. Foto bukti penjemputan setiap barang akan muncul setelah petugas mencatat barang sudah diambil, lalu bukti serah terima muncul setelah barang sampai kepada penerima. Di halaman yang sama, kamu juga bisa membuka atau mencetak label QR barang.</p>
         </details>
       </div>
     </section>

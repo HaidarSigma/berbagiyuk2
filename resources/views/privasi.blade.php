@@ -19,7 +19,7 @@
         <li><b>Data akun:</b> nama, email, nomor telepon, peran, dan informasi profil.</li>
         <li><b>Alamat dan lokasi:</b> alamat, desa/kelurahan, kecamatan, serta titik lokasi donatur atau penerima untuk membantu pengambilan dan pengantaran.</li>
         <li><b>Data donasi dan permintaan:</b> informasi barang, foto, video, kondisi, jumlah, tanggal kedaluwarsa untuk makanan, serta alasan permintaan.</li>
-        <li><b>Verifikasi penerima:</b> jenis penerima, nama panti/yayasan jika relevan, dokumen pendukung, serta foto wajah bersama kartu identitas yang diambil melalui kamera.</li>
+        <li><b>Verifikasi penerima:</b> jenis penerima, nama panti/yayasan jika relevan, dokumen pendukung, foto KTP yang jelas, serta foto wajah sambil memegang KTP yang diambil melalui kamera.</li>
         <li><b>Laporan dan bukti:</b> isi laporan, foto/video pendukung, tanggapan, dan foto bukti pengambilan atau serah terima.</li>
         <li><b>Keamanan layanan:</b> notifikasi dan catatan aktivitas penting, seperti perubahan status, akses dokumen, serta percobaan masuk.</li>
       </ul>
@@ -34,7 +34,7 @@
         </div>
         <div>
           <h3 class="font-semibold text-gray-800">Admin</h3>
-          <p>Admin dapat melihat informasi yang diperlukan untuk memverifikasi barang dan penerima, mengelola permintaan, serta menangani laporan dan bukti terkait. Dokumen pendukung dan foto wajah bersama kartu identitas hanya dapat dibuka admin untuk pemeriksaan verifikasi.</p>
+          <p>Admin dapat melihat informasi yang diperlukan untuk memverifikasi barang dan penerima, mengelola permintaan, serta menangani laporan dan bukti terkait. Dokumen pendukung, foto KTP, dan foto wajah sambil memegang KTP hanya dapat dibuka admin untuk pemeriksaan verifikasi.</p>
         </div>
         <div>
           <h3 class="font-semibold text-gray-800">Petugas</h3>
@@ -51,8 +51,8 @@
       <div class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm md:p-6">
         <h2 class="text-lg font-bold text-gray-900">Perlindungan data</h2>
         <ul class="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-gray-600">
-          <li>Nomor telepon, alamat, koordinat, dokumen verifikasi, foto wajah bersama kartu identitas, dan rahasia autentikasi tertentu disimpan dalam bentuk terenkripsi.</li>
-          <li>Foto wajah bersama kartu identitas dihapus dari penyimpanan aplikasi setelah admin memberi keputusan. Jika pengajuan ditolak, penerima perlu mengambil foto baru untuk mengajukan ulang.</li>
+          <li>Nomor telepon, alamat, koordinat, dokumen verifikasi, kedua foto verifikasi penerima, dan rahasia autentikasi tertentu disimpan dalam bentuk terenkripsi.</li>
+          <li>Kedua foto verifikasi dihapus dari penyimpanan aplikasi setelah admin memberi keputusan. Jika pengajuan ditolak, penerima perlu mengambil foto baru untuk mengajukan ulang.</li>
           <li>Kata sandi dan PIN tidak disimpan sebagai teks biasa.</li>
           <li>Dokumen, video, laporan, dan foto bukti disajikan melalui akses yang dibatasi berdasarkan peran atau keterlibatan.</li>
         </ul>

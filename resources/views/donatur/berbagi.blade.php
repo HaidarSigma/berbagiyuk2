@@ -59,8 +59,12 @@
     <section class="space-y-3">
       <h2 class="font-extrabold">Lokasi pengambilan</h2>
       <div>
-        <label class="text-sm text-gray-600">Area (tampil di publik)</label>
-        <input name="lokasi" value="{{ old('lokasi') }}" placeholder="Contoh: {{ config('wilayah.contoh') }}" class="w-full border rounded-lg px-3 py-2 mt-1" required>
+        <label for="area-lokasi" class="text-sm text-gray-600">Area (tampil di publik)</label>
+        <div class="mt-1 flex gap-2">
+          <input id="area-lokasi" name="lokasi" value="{{ old('lokasi') }}" placeholder="Contoh: Boyolali, Penggung" class="min-w-0 flex-1 border rounded-lg px-3 py-2" required>
+          <button type="button" data-cari-lokasi class="shrink-0 rounded-lg border border-green-700 px-3 py-2 text-sm font-semibold text-green-800 hover:bg-green-50">Cari di peta</button>
+        </div>
+        <p data-status-lokasi class="text-xs text-gray-500" aria-live="polite">Isi area lalu pilih Cari di peta; setelah itu klik titik pengambilan yang tepat.</p>
       </div>
       <div>
         <p class="text-sm text-gray-600 mb-1">Klik peta untuk menandai titik pengambilan (hanya dilihat admin dan petugas)</p>
@@ -87,6 +91,10 @@
       </div>
     </section>
 
+    <label class="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-950">
+      <input type="checkbox" name="pernyataan_kepemilikan" value="1" @checked(old('pernyataan_kepemilikan')) required class="mt-1 shrink-0">
+      <span>Saya menyatakan barang ini milik saya atau saya berwenang untuk menyumbangkannya.</span>
+    </label>
     <button type="submit" class="w-full bg-green-800 text-white rounded-lg py-2.5 font-semibold hover:bg-green-900">Kirim untuk Diverifikasi</button>
   </form>
 

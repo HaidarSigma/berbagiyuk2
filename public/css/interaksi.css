@@ -10,8 +10,10 @@ body::before {
   position: fixed;
   z-index: -1;
   inset: 0;
-  background-image: radial-gradient(circle, rgba(21, 128, 61, .085) 1.25px, transparent 1.25px);
-  background-size: 24px 24px;
+  background-image:
+    radial-gradient(640px circle at 12% 14%, rgba(52, 211, 153, .14), transparent 60%),
+    radial-gradient(580px circle at 88% 18%, rgba(56, 189, 248, .10), transparent 58%),
+    radial-gradient(620px circle at 82% 88%, rgba(251, 191, 36, .08), transparent 60%);
   content: "";
   pointer-events: none;
 }
@@ -35,7 +37,10 @@ html.dark body.bg-green-50 {
 }
 
 html.dark body::before {
-  background-image: radial-gradient(circle, rgba(148, 163, 184, .11) 1.25px, transparent 1.25px);
+  background-image:
+    radial-gradient(680px circle at 14% 16%, rgba(16, 185, 129, .11), transparent 60%),
+    radial-gradient(600px circle at 86% 20%, rgba(56, 189, 248, .08), transparent 58%),
+    radial-gradient(640px circle at 80% 88%, rgba(20, 184, 166, .08), transparent 60%);
 }
 
 @keyframes halamanMuncul {
@@ -174,6 +179,16 @@ body > .max-w-md > :nth-child(6) { animation-delay: 225ms; }
   transform: translateY(10px) scale(.94);
   pointer-events: none;
   transition: opacity 220ms ease, transform 220ms cubic-bezier(.2, .75, .25, 1), background-color var(--gerak) ease;
+}
+
+html.dark .by-back-top {
+  background-color: rgba(30, 41, 59, .95);
+  color: #6ee7b7;
+  border: 1px solid #334155;
+}
+
+html.dark .by-back-top:hover {
+  background-color: #334155;
 }
 
 @media (max-width: 1023px) {
@@ -555,6 +570,161 @@ html.dark #tema-toggle .tema-ikon-terang {
   html.dark #tema-toggle:hover .tema-ikon-terang {
     transform: rotate(28deg) scale(1.1);
   }
+}
+
+/* Tab & filter pill dengan indikator geser (dipakai di publik, admin, petugas, pengaturan) */
+.by-tab-rail {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem;
+  padding: .25rem;
+  border-radius: 1.25rem;
+  background: rgba(241, 245, 249, .92);
+  border: 1px solid rgba(203, 213, 225, .75);
+  max-width: 100%;
+}
+
+@media (max-width: 767px) {
+  .by-tab-rail {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    border-radius: 9999px;
+    scrollbar-width: none;
+  }
+  .by-tab-rail::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+html.dark .by-tab-rail {
+  background: rgba(24, 35, 57, .9);
+  border-color: #263249;
+}
+
+.by-tab-indikator,
+.by-tab-hover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.by-tab-hover {
+  z-index: 0;
+  background: rgba(255, 255, 255, .68);
+  transition:
+    transform 240ms cubic-bezier(.22, 1, .36, 1),
+    width 240ms cubic-bezier(.22, 1, .36, 1),
+    height 240ms cubic-bezier(.22, 1, .36, 1),
+    opacity 160ms ease;
+}
+
+.by-tab-indikator {
+  z-index: 1;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, .08);
+  transition:
+    transform 320ms cubic-bezier(.22, 1, .36, 1),
+    width 320ms cubic-bezier(.22, 1, .36, 1),
+    height 320ms cubic-bezier(.22, 1, .36, 1),
+    background-color 200ms ease,
+    opacity 180ms ease;
+}
+
+.by-tab-indikator.tanpa-transisi,
+.by-tab-hover.tanpa-transisi {
+  transition: none !important;
+}
+
+html.dark .by-tab-hover {
+  background: rgba(30, 41, 59, .72);
+}
+
+html.dark .by-tab-indikator {
+  background: #1e293b;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .34);
+}
+
+.by-tab-link {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  padding: .42rem .95rem;
+  border-radius: 9999px;
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  color: #475569;
+  white-space: nowrap;
+  transition: color 200ms ease, background-color 180ms ease;
+}
+
+.by-tab-link:hover {
+  color: #15803d;
+}
+
+.by-tab-rail:not(.has-hover) .by-tab-link:hover {
+  background: rgba(255, 255, 255, .7);
+}
+
+.by-tab-link.is-active {
+  color: #166534;
+  font-weight: 700;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .07);
+}
+
+.by-tab-link.is-danger.is-active,
+.by-tab-link.is-danger:hover {
+  color: #b91c1c;
+}
+
+.petugas-panel .by-tab-link:hover,
+.petugas-panel .by-tab-link.is-active {
+  color: #1d4ed8;
+}
+
+.by-tab-rail.has-indikator .by-tab-link.is-active {
+  background: transparent;
+  box-shadow: none;
+}
+
+html.dark .by-tab-link {
+  color: #cbd5e1;
+}
+
+html.dark .by-tab-link:hover {
+  color: #4ade80;
+}
+
+html.dark .by-tab-rail:not(.has-hover) .by-tab-link:hover {
+  background: rgba(30, 41, 59, .7);
+}
+
+html.dark .by-tab-link.is-active {
+  color: #4ade80;
+  background: #1e293b;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .3);
+}
+
+html.dark .by-tab-link.is-danger.is-active,
+html.dark .by-tab-link.is-danger:hover {
+  color: #f87171;
+}
+
+html.dark .petugas-panel .by-tab-link:hover,
+html.dark .petugas-panel .by-tab-link.is-active {
+  color: #60a5fa;
+}
+
+html.dark .by-tab-rail.has-indikator .by-tab-link.is-active {
+  background: transparent;
+  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

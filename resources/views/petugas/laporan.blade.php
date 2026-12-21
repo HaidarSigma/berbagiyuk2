@@ -7,7 +7,7 @@
 
   <div class="space-y-4">
     @forelse ($daftar as $laporan)
-      @php $barang = $laporan->permintaan?->barang; @endphp
+      @php $barang = $laporan->barangTerkait(); @endphp
       <details class="laporan-accordion rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
         <summary class="laporan-accordion-summary flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 p-4">
           <div class="min-w-0">

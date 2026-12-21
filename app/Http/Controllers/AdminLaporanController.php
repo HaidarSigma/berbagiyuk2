@@ -14,7 +14,7 @@ class AdminLaporanController extends Controller
     public function index()
     {
         return view('admin.laporan', [
-            'daftar' => LaporanMasalah::with(['permintaan.barang', 'permintaan.penerima', 'pelapor', 'penangan', 'petugasDitugaskan'])
+            'daftar' => LaporanMasalah::with(['permintaan.barang', 'permintaan.penerima', 'pengambilan.barang', 'pelapor', 'penangan', 'petugasDitugaskan'])
                 ->latest()->paginate(20),
             'petugas' => User::where('role', 'petugas')->where('aktif', true)->orderBy('name')->get(['id', 'name']),
         ]);
@@ -42,13 +42,13 @@ class AdminLaporanController extends Controller
         if ($laporan->petugasDitugaskan) {
             $laporan->petugasDitugaskan->notify(new StatusDonasiBerubah(
                 'Laporan perlu ditindaklanjuti',
-                'Tiket '.$laporan->kode_tiket.' · Admin menugaskan laporan untuk barang "'.$laporan->permintaan->barang->judul.'" kepadamu.',
+                'Tiket '.$laporan->kode_tiket.' · Admin menugaskan laporan untuk barang "'.$laporan->barangTerkait()?->judul.'" kepadamu.',
                 '/petugas/laporan'
             ));
         }
         $laporan->pelapor?->notify(new StatusDonasiBerubah(
             $data['status'] === 'selesai' ? 'Laporan masalah selesai' : 'Laporan masalah sedang ditangani',
-            'Tiket '.$laporan->kode_tiket.' · Ada pembaruan untuk laporanmu: '.$laporan->permintaan->barang->judul.'. '.$data['tanggapan'],
+            'Tiket '.$laporan->kode_tiket.' · Ada pembaruan untuk laporanmu: '.$laporan->barangTerkait()?->judul.'. '.$data['tanggapan'],
             $laporan->pelapor->role === 'penerima' ? '/permintaan-saya' : ($laporan->pelapor->role === 'donatur' ? '/barang-saya' : '/petugas/pengiriman')
         ));
         LogAktivitas::catat('laporan_masalah_diperbarui', 'Tiket '.$laporan->kode_tiket.' ditandai '.$data['status']);

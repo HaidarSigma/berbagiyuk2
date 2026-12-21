@@ -110,6 +110,10 @@
             <label class="text-sm font-semibold">Mengapa kamu membutuhkan barang ini?</label>
             <textarea name="pesan" rows="4" required minlength="10" maxlength="500" placeholder="Ceritakan singkat kebutuhanmu..." class="w-full border rounded-lg px-3 py-2 text-sm">{{ old('pesan') }}</textarea>
             @error('pesan') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+            <label for="catatan-pengantaran" class="block text-sm font-semibold">Catatan khusus pengantaran <span class="font-normal text-gray-500">(opsional)</span></label>
+            <textarea id="catatan-pengantaran" name="catatan_pengantaran" rows="2" maxlength="300" placeholder="Contoh: rumah di gang sebelah masjid, hubungi saat sudah dekat" class="w-full border rounded-lg px-3 py-2 text-sm">{{ old('catatan_pengantaran') }}</textarea>
+            <p class="text-xs text-gray-500">Catatan ini akan dilihat petugas yang mengantar. Jangan tulis informasi rahasia.</p>
+            @error('catatan_pengantaran') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
             <button class="w-full bg-green-800 text-white py-2.5 rounded-xl font-semibold hover:bg-green-900 transition">Ajukan Permintaan</button>
             <p class="text-xs text-gray-500">Admin akan memeriksa permintaanmu. Permintaan aktif: {{ $aktif->count() }}/3.</p>
           </form>

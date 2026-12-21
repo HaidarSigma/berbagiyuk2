@@ -355,7 +355,7 @@ public function update(Request $r, Barang $barang)
     $this->izin();
 
     $tanggal = $r->validate(['tanggal' => 'nullable|date_format:Y-m-d'])['tanggal'] ?? null;
-    $query = Barang::with('kategori', 'fotos', 'video', 'pengambilan.petugas', 'permintaan.tugas.petugas', 'permintaan.laporanMasalah', 'donasi.kebutuhanMendesak', 'donasi.barangs:id,donasi_id')
+    $query = Barang::with('kategori', 'fotos', 'video', 'pengambilan.petugas', 'pengambilan.laporanMasalah', 'permintaan.tugas.petugas', 'permintaan.laporanMasalah', 'donasi.kebutuhanMendesak', 'donasi.barangs:id,donasi_id')
         ->where('user_id', auth()->id());
     if ($tanggal) $query->whereDate('created_at', $tanggal);
 

@@ -54,4 +54,41 @@
       <p class="text-gray-500">Tidak ada permintaan yang menunggu.</p>
     @endforelse
   </div>
+
+  <section id="pembatalan-perlu-ditinjau" class="mt-8 scroll-mt-6">
+    <div class="mb-3">
+      <h2 class="text-lg font-extrabold text-gray-900">Pembatalan setelah disetujui</h2>
+      <p class="mt-1 text-sm text-gray-600">Pastikan barang sudah kembali ke posko dan kondisinya masih layak sebelum mengembalikannya ke katalog. Selama belum diperiksa, barang tetap ditahan.</p>
+    </div>
+    <div class="space-y-3">
+      @forelse ($pembatalanPerluDitinjau as $batal)
+        <article class="rounded-2xl border border-amber-200 bg-white p-4 shadow-sm sm:p-5">
+          <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">Menunggu pemeriksaan barang</span>
+                <span class="text-xs text-gray-500">Dibatalkan {{ $batal->updated_at->locale('id')->diffForHumans() }}</span>
+              </div>
+              <h3 class="font-bold text-gray-900">{{ $batal->barang->judul }}</h3>
+              <p class="text-sm text-gray-600">Penerima: <b>{{ $batal->penerima->name }}</b></p>
+              <p class="rounded-lg bg-gray-50 p-3 text-sm text-gray-700"><b>Alasan pembatalan:</b> {{ $batal->alasan_tolak }}</p>
+              @if ($batal->tugas?->petugas)
+                <div class="text-sm text-gray-600">Petugas sebelumnya: <b>{{ $batal->tugas->petugas->name }}</b>
+                  @if ($batal->tugas->petugas->no_hp)
+                    · <a class="font-semibold text-blue-700" href="tel:{{ $batal->tugas->petugas->no_hp }}">{{ $batal->tugas->petugas->no_hp }}</a>
+                  @endif
+                </div>
+              @endif
+            </div>
+            <form method="POST" action="/admin/permintaan/{{ $batal->id }}/kembalikan-barang" data-konfirmasi="Pastikan barang sudah kembali ke posko dan masih layak. Setelah dikonfirmasi, barang tampil lagi di katalog untuk penerima lain.">
+              @csrf
+              <button class="w-full rounded-xl bg-green-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-green-800 lg:w-auto">Barang sudah di posko & layak</button>
+            </form>
+          </div>
+        </article>
+      @empty
+        <p class="rounded-xl border border-dashed border-gray-300 bg-white p-4 text-sm text-gray-500">Tidak ada pembatalan setelah permintaan disetujui yang menunggu pemeriksaan.</p>
+      @endforelse
+    </div>
+  </section>
 @endsection

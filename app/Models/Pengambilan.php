@@ -12,4 +12,5 @@ class Pengambilan extends Model
 
     public function barang() { return $this->belongsTo(Barang::class); }
     public function petugas() { return $this->belongsTo(User::class, 'petugas_id'); }
+    public function laporanMasalah() { return $this->hasMany(LaporanMasalah::class); }
 }

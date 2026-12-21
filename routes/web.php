@@ -202,8 +202,11 @@ Route::middleware(['auth', 'verified', 'pin', 'password.baru', 'totp'])->group(f
         Route::post('/laporan/{laporan}/ubah', [PetugasLaporanController::class, 'ubah'])->middleware('throttle:20,1,laporan-petugas');
         Route::get('/pengiriman', [PetugasController::class, 'pengiriman']);
         Route::post('/pengiriman/{tugas}/ambil', [PetugasController::class, 'ambilPengiriman'])->middleware('throttle:10,1,ambil-kirim');
+        Route::post('/pengiriman/{tugas}/perkiraan-tiba', [PetugasController::class, 'perbaruiPerkiraanTiba'])->middleware('throttle:20,1,perkiraan-tiba');
         Route::post('/pengiriman/{tugas}/lepas', [PetugasController::class, 'lepasPengiriman']);
+        Route::post('/pengiriman/{tugas}/laporkan-gagal', [PetugasController::class, 'laporkanPengirimanGagal'])->middleware('throttle:10,1,laporan-kirim');
         Route::post('/pengiriman/{tugas}/selesai', [PetugasController::class, 'selesaiPengiriman'])->middleware('throttle:5,1,kode-serah');
+        Route::post('/pengiriman/{tugas}/foto-serah-ulang', [PetugasController::class, 'kirimFotoSerahUlang'])->middleware('throttle:5,1,foto-serah');
 
         Route::get('/riwayat', [PetugasController::class, 'riwayat']);
     });
@@ -247,12 +250,17 @@ Route::middleware(['auth', 'verified', 'pin', 'password.baru', 'admin', 'totp'])
     Route::get('/permintaan', [AdminPermintaanController::class, 'index']);
     Route::post('/permintaan/{permintaan}/setujui', [AdminPermintaanController::class, 'setujui']);
     Route::post('/permintaan/{permintaan}/tolak', [AdminPermintaanController::class, 'tolak']);
+    Route::post('/permintaan/{permintaan}/kembalikan-barang', [AdminPermintaanController::class, 'kembalikanBarangKeKatalog']);
 
     Route::get('/laporan', [AdminLaporanController::class, 'index']);
     Route::post('/laporan/{laporan}/ubah', [AdminLaporanController::class, 'ubah'])->middleware('throttle:20,1,laporan-ubah');
 
     Route::get('/pengiriman', [AdminPengirimanController::class, 'index']);
     Route::get('/pengiriman/ekspor', [AdminPengirimanController::class, 'ekspor']);
+    Route::post('/pengiriman/{tugas}/jadwalkan-ulang', [AdminPengirimanController::class, 'jadwalkanUlangPengantaran']);
+    Route::post('/pengiriman/{tugas}/tarik', [AdminPengirimanController::class, 'tarikPengantaranGagal']);
+    Route::post('/pengiriman/{tugas}/foto-serah/minta-ulang', [AdminPengirimanController::class, 'mintaFotoSerahUlang']);
+    Route::post('/pengiriman/{tugas}/foto-serah/setujui', [AdminPengirimanController::class, 'setujuiFotoSerah']);
     Route::post('/pengambilan/{pengambilan}/lanjutkan', [AdminPengirimanController::class, 'lanjutkanPengambilan']);
     Route::post('/pengambilan/{pengambilan}/hubungi-petugas', [AdminPengirimanController::class, 'hubungiPetugas']);
     Route::post('/pengambilan/{pengambilan}/ajukan-pengalihan', [AdminPengirimanController::class, 'ajukanPengalihan']);

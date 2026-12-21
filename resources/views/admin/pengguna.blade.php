@@ -10,18 +10,22 @@
     <div class="mb-4 bg-red-50 text-red-700 text-sm rounded-lg p-3">@foreach ($errors->all() as $e)<p>{{ $e }}</p>@endforeach</div>
   @endif
 
-  <nav aria-label="Bagian kelola pengguna" class="mb-5 flex gap-2 border-b border-gray-200 dark:border-gray-700">
-    <a href="/admin/pengguna?tab=daftar"
-       @if ($tabAktif === 'daftar') aria-current="page" @endif
-       class="border-b-2 px-4 py-2 text-sm font-semibold {{ $tabAktif === 'daftar' ? 'border-green-700 text-green-800 dark:border-green-400 dark:text-green-300' : 'border-transparent text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200' }}">
-      Daftar Pengguna
-    </a>
-    <a href="/admin/pengguna?tab=petugas"
-       @if ($tabAktif === 'petugas') aria-current="page" @endif
-       class="border-b-2 px-4 py-2 text-sm font-semibold {{ $tabAktif === 'petugas' ? 'border-green-700 text-green-800 dark:border-green-400 dark:text-green-300' : 'border-transparent text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200' }}">
-      Tambah Petugas
-    </a>
-  </nav>
+  <div class="mb-5">
+    <nav aria-label="Bagian kelola pengguna" data-tab-rail="admin-pengguna" class="by-tab-rail">
+      <span class="by-tab-hover" aria-hidden="true"></span>
+      <span class="by-tab-indikator" aria-hidden="true"></span>
+      <a href="/admin/pengguna?tab=daftar"
+         @if ($tabAktif === 'daftar') aria-current="page" @endif
+         class="by-tab-link {{ $tabAktif === 'daftar' ? 'is-active' : '' }}">
+        Daftar Pengguna
+      </a>
+      <a href="/admin/pengguna?tab=petugas"
+         @if ($tabAktif === 'petugas') aria-current="page" @endif
+         class="by-tab-link {{ $tabAktif === 'petugas' ? 'is-active' : '' }}">
+        Tambah Petugas
+      </a>
+    </nav>
+  </div>
 
   @if ($tabAktif === 'petugas')
     <section id="tambah-petugas" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">

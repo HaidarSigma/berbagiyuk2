@@ -4,6 +4,17 @@
   @php
     $punyaLokasi = in_array($u->role, ['donatur', 'penerima']);
     $ok = fn ($b) => session('bagian') === $b ? session('status') : null;
+    $bagianFlash = session('bagian');
+    $tabTersedia = ['profil', 'keamanan', 'sesi'];
+    if (in_array($u->role, ['donatur', 'penerima'], true)) $tabTersedia[] = 'akun';
+    $tabAktif = match ($bagianFlash) {
+      'foto', 'profil' => 'profil',
+      'password', 'pin' => 'keamanan',
+      'sesi' => 'sesi',
+      'hapus' => 'akun',
+      default => request('bagian', 'profil'),
+    };
+    if (! in_array($tabAktif, $tabTersedia, true)) $tabAktif = 'profil';
   @endphp
 
   <style>
@@ -67,12 +78,23 @@
     }
   </style>
 
-  <div class="max-w-2xl mx-auto space-y-6">
-    <div>
+  <div class="mx-auto max-w-3xl space-y-5">
+    <div class="rounded-2xl border border-white/70 bg-white/80 p-5 shadow-sm backdrop-blur sm:p-6">
       <h1 class="text-2xl font-extrabold">Pengaturan</h1>
+      <nav class="mt-4 mb-2 by-tab-rail" data-tab-rail="pengaturan" aria-label="Bagian pengaturan">
+        <span class="by-tab-hover" aria-hidden="true"></span>
+        <span class="by-tab-indikator" aria-hidden="true"></span>
+        @foreach ([['profil', 'Profil'], ['keamanan', 'Keamanan'], ['sesi', 'Sesi & perangkat'], ['akun', 'Akun']] as [$key, $label])
+          @if (in_array($key, $tabTersedia, true))
+            <a href="/pengaturan?bagian={{ $key }}" @if ($tabAktif === $key) aria-current="page" @endif class="by-tab-link {{ $tabAktif === $key ? 'is-active' : '' }}">{{ $label }}</a>
+          @endif
+        @endforeach
+      </nav>
       <p class="text-sm text-gray-500">{{ $u->email }} · {{ ucfirst($u->role) }}</p>
     </div>
 
+    @if ($tabAktif === 'profil')
+    <section class="space-y-5" aria-label="Pengaturan profil">
     {{-- Foto profil --}}
 <div class="bg-white rounded-2xl shadow-sm p-6 space-y-3">
   <h2 class="font-extrabold">Foto Profil</h2>
@@ -88,7 +110,7 @@
       <div class="w-20 h-20 rounded-full bg-green-800 text-white flex items-center justify-center text-3xl font-bold">{{ strtoupper(substr($u->name, 0, 1)) }}</div>
     @endif
 
-    <form id="formUnggahFoto" method="POST" action="/pengaturan/foto" enctype="multipart/form-data" class="min-w-0 flex-1 space-y-2">
+    <form id="formUnggahFoto" method="POST" action="/pengaturan/foto?bagian=profil" enctype="multipart/form-data" class="min-w-0 flex-1 space-y-2">
       @csrf
       <label for="fotoProfilPengaturan" class="block text-xs font-semibold text-gray-600">Pilih dari perangkat</label>
       <input id="fotoProfilPengaturan" type="file" name="foto" accept="image/png,image/jpeg,image/webp" class="inline-block max-w-full text-sm" required>
@@ -120,7 +142,7 @@
   </div>
 
   @if ($u->foto_profil)
-    <form method="POST" action="/pengaturan/foto/hapus" data-konfirmasi="Hapus foto profil?">@csrf
+    <form method="POST" action="/pengaturan/foto/hapus?bagian=profil" data-konfirmasi="Hapus foto profil?">@csrf
       <button class="text-sm text-red-600">Hapus foto</button>
     </form>
     <dialog id="fotoProfilBesar" class="m-auto max-h-[90vh] max-w-[90vw] rounded-2xl bg-transparent p-0 backdrop:bg-black/75" aria-label="Foto profil ukuran besar" onclick="if (event.target === this) this.close()">
@@ -294,7 +316,7 @@
 </script>
 
     {{-- Profil --}}
-    <form method="POST" action="/pengaturan/profil" class="bg-white rounded-2xl shadow-sm p-6 space-y-3">
+    <form method="POST" action="/pengaturan/profil?bagian=profil" class="bg-white rounded-2xl shadow-sm p-6 space-y-3">
       @csrf
       <h2 class="font-extrabold">Profil</h2>
       @if ($ok('profil')) <div class="bg-green-50 text-green-800 text-sm rounded-lg p-3">{{ $ok('profil') }}</div> @endif
@@ -308,7 +330,7 @@
         <label for="alamat" class="block text-sm font-semibold text-gray-700">Alamat jalan dan RT/RW</label>
         <textarea id="alamat" name="alamat" rows="2" placeholder="Contoh: Dukuh ..., RT 01/RW 02" class="w-full border rounded-lg px-3 py-2" required>{{ old('alamat', $alamatJalan) }}</textarea>
         <div>
-          <p class="text-sm text-gray-600 mb-1">Klik peta untuk memperbarui titik lokasimu</p>
+          <p id="status-peta-wilayah" class="text-sm text-gray-600 mb-1" aria-live="polite">Peta akan diarahkan ke desa dan kecamatan yang dipilih. Klik titik baru jika alamatmu berubah.</p>
           <div id="map" class="h-56 rounded-lg z-0"></div>
           <input type="hidden" name="latitude" id="lat" value="{{ old('latitude', $u->latitude) }}">
           <input type="hidden" name="longitude" id="lng" value="{{ old('longitude', $u->longitude) }}">
@@ -318,8 +340,19 @@
       <button class="bg-green-800 text-white rounded-lg px-5 py-2 text-sm font-semibold hover:bg-green-900">Simpan Profil</button>
     </form>
 
+    @if ($punyaLokasi)
+      <link rel="stylesheet" href="{{ asset("vendor/leaflet/leaflet.css") }}">
+      <script src="{{ asset("vendor/leaflet/leaflet.js") }}"></script>
+      @include('partials.peta-pilih', ['lat0' => old('latitude', $u->latitude), 'lng0' => old('longitude', $u->longitude)])
+    @endif
+    </section>
+    @endif
+
+    @if ($tabAktif === 'keamanan')
+    <section class="space-y-5" aria-label="Pengaturan keamanan">
+
     {{-- Ganti password --}}
-    <form method="POST" action="/pengaturan/password" class="bg-white rounded-2xl shadow-sm p-6 space-y-3">
+    <form method="POST" action="/pengaturan/password?bagian=keamanan" class="bg-white rounded-2xl shadow-sm p-6 space-y-3">
       @csrf
       <h2 class="font-extrabold">Ganti Password</h2>
       @php
@@ -342,7 +375,7 @@
     </form>
 
     {{-- Ganti PIN --}}
-    <form method="POST" action="/pengaturan/pin" class="bg-white rounded-2xl shadow-sm p-6 space-y-3">
+    <form method="POST" action="/pengaturan/pin?bagian=keamanan" class="bg-white rounded-2xl shadow-sm p-6 space-y-3">
       @csrf
       <h2 class="font-extrabold">Ganti PIN</h2>
       @if ($ok('pin')) <div class="bg-green-50 text-green-800 text-sm rounded-lg p-3">{{ $ok('pin') }}</div> @endif
@@ -368,16 +401,24 @@
         </p>
       </div>
     @endif
+    </section>
+    @endif
 
+    @if ($tabAktif === 'sesi')
+    <section aria-label="Sesi dan perangkat">
     @include('partials.keamanan-sesi')
+    </section>
+    @endif
 
     {{-- Hapus akun --}}
 
+    @if ($tabAktif === 'akun')
+    <section class="space-y-4" aria-label="Pengaturan akun">
     @if (in_array($u->role, ['donatur', 'penerima']))
       @php $halangan = $u->penghalangHapusAkun(); @endphp
       <details class="bg-white rounded-2xl shadow-sm border border-red-200" @if ($errors->hapus->any()) open @endif>
         <summary class="list-none cursor-pointer px-6 py-4 font-extrabold text-red-600">Hapus Akun</summary>
-        <form method="POST" action="/pengaturan/hapus-akun" class="px-6 pb-6 space-y-3"
+        <form method="POST" action="/pengaturan/hapus-akun?bagian=akun" class="px-6 pb-6 space-y-3"
               data-konfirmasi="Akun dan datamu akan dihapus permanen. Lanjutkan?">
           @csrf
           <div class="bg-red-50 text-red-700 text-sm rounded-lg p-3 space-y-1">
@@ -401,11 +442,7 @@
         </form>
       </details>
     @endif
+    </section>
+    @endif
   </div>
-
-  @if ($punyaLokasi)
-    <link rel="stylesheet" href="{{ asset("vendor/leaflet/leaflet.css") }}">
-    <script src="{{ asset("vendor/leaflet/leaflet.js") }}"></script>
-    @include('partials.peta-pilih', ['lat0' => old('latitude', $u->latitude), 'lng0' => old('longitude', $u->longitude)])
-  @endif
 @endsection

@@ -68,13 +68,13 @@
     @if ($statusLaporan === 'selesai')
       <details class="laporan-lain mt-3" @if ($pulihkanLaporanIni && $errors->hasAny(['foto', 'video', 'pesan', 'kategori'])) open @endif>
         <summary class="cursor-pointer text-xs font-bold">Laporkan masalah lain</summary>
-        @include('partials.isi-form-laporan-masalah', ['permintaan' => $permintaan])
+        @include('partials.isi-form-laporan-masalah', ['permintaan' => $permintaan, 'kategoriForm' => auth()->user()->role === 'donatur' ? \App\Models\LaporanMasalah::kategoriDonaturSesuaiKonteks('permintaan') : \App\Models\LaporanMasalah::kategoriUntuk(auth()->user()->role)])
       </details>
     @endif
   @else
     <details @if ($pulihkanLaporanIni && $errors->hasAny(['foto', 'video', 'pesan', 'kategori'])) open @endif>
       <summary class="laporan-masalah-heading cursor-pointer font-semibold text-red-900">Laporkan masalah</summary>
-      @include('partials.isi-form-laporan-masalah', ['permintaan' => $permintaan])
+      @include('partials.isi-form-laporan-masalah', ['permintaan' => $permintaan, 'kategoriForm' => auth()->user()->role === 'donatur' ? \App\Models\LaporanMasalah::kategoriDonaturSesuaiKonteks('permintaan') : \App\Models\LaporanMasalah::kategoriUntuk(auth()->user()->role)])
     </details>
   @endif
 </div>

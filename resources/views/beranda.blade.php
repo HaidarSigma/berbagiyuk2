@@ -41,14 +41,14 @@
 <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-100 via-sky-50 to-amber-50">
 
   @if ($slides->isNotEmpty())
-    <div class="absolute inset-y-0 right-0 w-full md:w-[58%]">
+    <div id="hero-stage" class="by-hero-stage absolute inset-y-0 right-0 w-full md:w-[58%]">
       {{-- Gambar: memudar ke kiri supaya teks tetap terbaca --}}
       <div class="absolute inset-0 opacity-30 md:opacity-100"
            style="-webkit-mask-image: linear-gradient(to right, transparent 0%, #000 38%); mask-image: linear-gradient(to right, transparent 0%, #000 38%);">
         @foreach ($slides as $n => $sl)
-          <div class="hero-slide absolute inset-0 transition-opacity duration-700 {{ $n === 0 ? 'opacity-100' : 'opacity-0 pointer-events-none' }} {{ $sl['idx'] !== null ? 'cursor-pointer' : '' }}"
+          <div class="hero-slide absolute inset-0 transition-opacity duration-700 {{ $n === 0 ? 'opacity-100' : 'opacity-0 pointer-events-none' }}"
                @if ($sl['idx'] !== null) data-berita="{{ $sl['idx'] }}" role="button" tabindex="0" aria-label="Baca berita: {{ $sl['judul'] }}" @endif>
-            <img src="{{ $sl['foto'] }}" alt="" @if ($n > 0) loading="lazy" @endif
+            <img src="{{ $sl['foto'] }}" alt="" draggable="false" @if ($n > 0) loading="lazy" @endif
                  class="w-full h-full object-cover" style="object-position: 50% 30%;">
           </div>
         @endforeach
@@ -63,13 +63,13 @@
       </button>
 
       @if ($slides->count() > 1)
-        <div class="absolute bottom-4 right-4 z-20 flex items-center gap-2 bg-white/80 backdrop-blur rounded-lg px-2 py-1 shadow">
-          <button id="hero-prev" type="button" aria-label="Sebelumnya" class="flex h-6 w-6 shrink-0 items-center justify-center rounded hover:bg-white">
-            <svg aria-hidden="true" viewBox="0 0 24 24" class="block h-3 w-3" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
-          </button>
-          <button id="hero-next" type="button" aria-label="Berikutnya" class="flex h-6 w-6 shrink-0 items-center justify-center rounded hover:bg-white">
-            <svg aria-hidden="true" viewBox="0 0 24 24" class="block h-3 w-3" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
-          </button>
+        <div id="hero-dots" class="by-hero-dots absolute bottom-4 right-4 z-20" role="tablist" aria-label="Pilih slide">
+          @foreach ($slides as $n => $sl)
+            <button type="button" data-hero-dot="{{ $n }}"
+                    aria-label="Slide {{ $n + 1 }}"
+                    aria-current="{{ $n === 0 ? 'true' : 'false' }}"
+                    class="by-hero-dot {{ $n === 0 ? 'is-active' : '' }}"></button>
+          @endforeach
         </div>
       @endif
     </div>
@@ -127,10 +127,12 @@
   <script nonce="{{ $cspNonce ?? '' }}">
     (() => {
       const data  = @json($dataBerita);
+      const stage = document.getElementById('hero-stage');
       const s     = [...document.querySelectorAll('.hero-slide')];
+      const dots  = [...document.querySelectorAll('[data-hero-dot]')];
       const chip  = document.getElementById('hero-chip');
       const modal = document.getElementById('modal-berita');
-      let i = 0, t, chipIdx = null;
+      let i = 0, t, chipIdx = null, baruGeser = false;
 
       const tampil = n => {
         i = (n + s.length) % s.length;
@@ -138,6 +140,10 @@
           x.classList.toggle('opacity-100', k === i);
           x.classList.toggle('opacity-0', k !== i);
           x.classList.toggle('pointer-events-none', k !== i);
+        });
+        dots.forEach((d, k) => {
+          d.classList.toggle('is-active', k === i);
+          d.setAttribute('aria-current', k === i ? 'true' : 'false');
         });
         const idx = s[i].dataset.berita;
         chipIdx = idx === undefined ? null : +idx;
@@ -181,7 +187,7 @@
 
       s.forEach(x => {
         if (x.dataset.berita === undefined) return;
-        x.onclick = () => buka(+x.dataset.berita);
+        x.onclick = () => { if (!baruGeser) buka(+x.dataset.berita); };
         x.onkeydown = e => { if (e.key === 'Enter') buka(+x.dataset.berita); };
       });
       chip.onclick = () => { if (chipIdx !== null) buka(chipIdx); };
@@ -192,8 +198,32 @@
       document.addEventListener('berbagiyuk:beforepagechange', hentikanSaatPindahHalaman, { once: true });
 
       if (s.length > 1) {
-        document.getElementById('hero-prev').onclick = () => { tampil(i - 1); mulai(); };
-        document.getElementById('hero-next').onclick = () => { tampil(i + 1); mulai(); };
+        dots.forEach(dot => {
+          dot.onclick = () => { tampil(+dot.dataset.heroDot); mulai(); };
+        });
+
+        let mulaiX = null;
+        stage?.addEventListener('pointerdown', e => {
+          if (e.button !== 0 || e.target.closest('button')) return;
+          mulaiX = e.clientX;
+          stage.classList.add('is-dragging');
+        });
+        const selesaiGeser = e => {
+          if (mulaiX === null) return;
+          const jarak = e.clientX - mulaiX;
+          mulaiX = null;
+          stage.classList.remove('is-dragging');
+          if (Math.abs(jarak) < 36) return;
+          baruGeser = true;
+          window.setTimeout(() => { baruGeser = false; }, 140);
+          tampil(jarak < 0 ? i + 1 : i - 1);
+          mulai();
+        };
+        stage?.addEventListener('pointerup', selesaiGeser);
+        stage?.addEventListener('pointercancel', () => {
+          mulaiX = null;
+          stage.classList.remove('is-dragging');
+        });
       }
       tampil(0);
       mulai();

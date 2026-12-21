@@ -16,10 +16,16 @@
     const statusWilayah = document.getElementById('status-peta-wilayah');
     if (kecamatanTerpilih && desaTerpilih && statusWilayah) {
       let nomorPencarian = 0;
-      const arahkanKeDesa = async () => {
+      const arahkanKeDesa = async (wilayahDiubah = false) => {
         const desa = desaTerpilih.value;
         const kecamatan = kecamatanTerpilih.value;
         if (!kecamatan) return;
+        if (wilayahDiubah) {
+          if (marker) map.removeLayer(marker);
+          marker = null;
+          document.getElementById('lat').value = '';
+          document.getElementById('lng').value = '';
+        }
         const area = desa ? desa + ', ' + kecamatan : 'Kecamatan ' + kecamatan;
         const nomor = ++nomorPencarian;
 
@@ -46,9 +52,9 @@
         }
       };
 
-      kecamatanTerpilih.addEventListener('change', arahkanKeDesa);
-      desaTerpilih.addEventListener('change', arahkanKeDesa);
-      if (!awal && kecamatanTerpilih.value) arahkanKeDesa();
+      kecamatanTerpilih.addEventListener('change', () => arahkanKeDesa(true));
+      desaTerpilih.addEventListener('change', () => arahkanKeDesa(true));
+      if (kecamatanTerpilih.value) arahkanKeDesa();
     }
 
     const inputArea = document.getElementById('area-lokasi');

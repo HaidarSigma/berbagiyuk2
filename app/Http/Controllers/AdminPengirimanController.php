@@ -6,6 +6,9 @@ use App\Models\LogAktivitas;
 use App\Models\Pengambilan;
 use App\Models\Tugas;
 use App\Models\User;
+use App\Notifications\StatusDonasiBerubah;
+use App\Support\PenarikanBarang;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 
 class AdminPengirimanController extends Controller
@@ -25,6 +28,7 @@ class AdminPengirimanController extends Controller
         $tgl = $tab === 'selesai' ? 'selesai_at' : 'created_at';
 
         return Tugas::with('permintaan.barang.kategori', 'permintaan.barang.user', 'permintaan.barang.pengambilan', 'permintaan.barang.donasi.kebutuhanMendesak', 'permintaan.penerima', 'petugas')
+            ->whereHas('permintaan', fn ($q) => $q->where('status', 'disetujui'))
             ->when($tab === 'selesai', fn ($q) => $q->where('status', 'selesai'), fn ($q) => $q->where('status', '!=', 'selesai'))
             ->when($r->filled('petugas'), fn ($q) => $q->where('petugas_id', $r->petugas))
             ->when($r->filled('dari'), fn ($q) => $q->whereDate($tgl, '>=', $r->dari))
@@ -42,10 +46,21 @@ class AdminPengirimanController extends Controller
     public function index(Request $r)
     {
         $this->validasi($r);
-        $tab     = in_array($r->query('tab'), ['pengambilan', 'ditinjau', 'berlangsung', 'terlambat'], true) ? $r->query('tab') : 'selesai';
+        $tab     = in_array($r->query('tab'), ['pengambilan', 'ditinjau', 'berlangsung', 'terlambat', 'pengantaran-gagal'], true) ? $r->query('tab') : 'selesai';
         $selesai = fn () => Tugas::where('status', 'selesai');
 
-        $daftar = $tab === 'terlambat'
+        $daftar = $tab === 'pengantaran-gagal'
+            ? Tugas::with('permintaan.barang.kategori', 'permintaan.barang.user', 'permintaan.penerima', 'petugas')
+                ->where('status', 'ditugaskan')->where('pengantaran_perlu_ditinjau', true)
+                ->when($r->filled('petugas'), fn ($q) => $q->where('petugas_id', $r->petugas))
+                ->when($r->filled('q'), function ($q) use ($r) {
+                    $kata = '%'.$r->q.'%';
+                    $q->where(fn ($w) => $w
+                        ->whereHas('permintaan.barang', fn ($b) => $b->where('judul', 'like', $kata)->orWhereHas('user', fn ($u) => $u->where('name', 'like', $kata)))
+                        ->orWhereHas('permintaan.penerima', fn ($u) => $u->where('name', 'like', $kata)));
+                })
+                ->latest('pengantaran_dilaporkan_at')->paginate(20)->withQueryString()
+            : ($tab === 'terlambat'
             ? Pengambilan::with('barang.kategori', 'barang.user', 'petugas')
                 ->where('status', 'ditugaskan')->where('perlu_pemeriksaan', false)
                 ->whereNotNull('petugas_id')
@@ -83,7 +98,7 @@ class AdminPengirimanController extends Controller
                             ->orWhereHas('petugas', fn ($u) => $u->where('name', 'like', "%{$k}%")));
                     })
                     ->latest('dilaporkan_at')->paginate(20)->withQueryString()
-                : $this->kueri($r, $tab)->paginate(20)->withQueryString()));
+                : $this->kueri($r, $tab)->paginate(20)->withQueryString())));
 
         return view('admin.pengiriman', [
             'tab'         => $tab,
@@ -93,8 +108,89 @@ class AdminPengirimanController extends Controller
             'bulanIni'    => $selesai()->whereMonth('selesai_at', now()->month)->whereYear('selesai_at', now()->year)->count(),
             'rata'        => $selesai()->whereNotNull('ditugaskan_at')
                                 ->selectRaw('AVG(TIMESTAMPDIFF(MINUTE, ditugaskan_at, selesai_at)) as m')->value('m'),
-            'berlangsung' => Tugas::where('status', '!=', 'selesai')->count(),
+            'berlangsung' => Tugas::where('status', '!=', 'selesai')->whereHas('permintaan', fn ($q) => $q->where('status', 'disetujui'))->count(),
         ]);
+    }
+
+    public function jadwalkanUlangPengantaran(Request $request, Tugas $tugas)
+    {
+        $data = $request->validate([
+            'jadwal_ulang_at' => 'required|date|after:now',
+        ], [
+            'jadwal_ulang_at.required' => 'Pilih tanggal dan waktu pengantaran baru.',
+            'jadwal_ulang_at.after' => 'Jadwal baru harus setelah waktu sekarang.',
+        ]);
+
+        $tugas = DB::transaction(function () use ($tugas, $data) {
+            $terkunci = Tugas::with('permintaan.barang', 'permintaan.penerima', 'petugas')
+                ->lockForUpdate()->findOrFail($tugas->id);
+            abort_unless($terkunci->status === 'ditugaskan' && $terkunci->pengantaran_perlu_ditinjau, 404);
+
+            $terkunci->update([
+                'pengantaran_perlu_ditinjau' => false,
+                'jadwal_ulang_at' => $data['jadwal_ulang_at'],
+                'perkiraan_tiba_mulai_at' => null,
+                'perkiraan_tiba_sampai_at' => null,
+            ]);
+
+            return $terkunci->fresh(['permintaan.barang', 'permintaan.penerima', 'petugas']);
+        });
+
+        $judulBarang = $tugas->permintaan->barang->judul;
+        $waktu = $tugas->jadwal_ulang_at->locale('id')->translatedFormat('l, d F Y H:i');
+        $pesan = "Pengantaran '{$judulBarang}' dijadwalkan ulang pada {$waktu}.";
+        $tugas->permintaan->penerima->notify(new StatusDonasiBerubah('Jadwal pengantaran diperbarui', $pesan, '/permintaan-saya#permintaan-'.$tugas->permintaan_id));
+        $tugas->petugas?->notify(new StatusDonasiBerubah('Jadwal pengantaran diperbarui', $pesan, '/petugas/pengiriman'));
+        LogAktivitas::catat('pengantaran_dijadwalkan_ulang', 'Tugas #'.$tugas->id.' | '.$waktu);
+
+        return back()->with('status', "Pengantaran dijadwalkan ulang untuk {$waktu}. Barang tetap ditahan untuk penerima yang sama.");
+    }
+
+    public function tarikPengantaranGagal(Request $request, Tugas $tugas, PenarikanBarang $penarikan)
+    {
+        $data = $request->validate(['alasan_ditarik' => 'required|string|max:500']);
+        abort_unless($tugas->status === 'ditugaskan' && $tugas->pengantaran_perlu_ditinjau, 404);
+
+        if (! $penarikan->tarik($tugas->permintaan->barang, $data['alasan_ditarik'])) {
+            return back()->with('error', 'Barang tidak dapat ditarik karena statusnya sudah berubah.');
+        }
+
+        return back()->with('status', 'Barang ditarik dari penyaluran dan permintaannya dibatalkan.');
+    }
+
+    public function mintaFotoSerahUlang(Request $request, Tugas $tugas)
+    {
+        $data = $request->validate(['alasan' => 'required|string|max:500']);
+        abort_unless($tugas->status === 'selesai' && $tugas->status_bukti_serah === 'menunggu_tinjauan', 404);
+
+        $tugas->update([
+            'status_bukti_serah' => 'perlu_foto_ulang',
+            'alasan_foto_serah_ulang' => trim($data['alasan']),
+        ]);
+
+        $tugas->petugas?->notify(new StatusDonasiBerubah(
+            'Admin meminta foto bukti ulang',
+            'Admin meminta foto bukti serah terima yang lebih jelas untuk "'.$tugas->permintaan->barang->judul.'". Alasan: '.$data['alasan'],
+            '/petugas/pengiriman'
+        ));
+        LogAktivitas::catat('foto_bukti_serah_diminta_ulang', 'Tugas #'.$tugas->id.' | '.$data['alasan']);
+
+        return back()->with('status', 'Permintaan foto ulang dikirim ke petugas.');
+    }
+
+    public function setujuiFotoSerah(Tugas $tugas)
+    {
+        abort_unless($tugas->status === 'selesai' && $tugas->status_bukti_serah === 'menunggu_tinjauan', 404);
+
+        $tugas->update(['status_bukti_serah' => 'disetujui', 'alasan_foto_serah_ulang' => null]);
+        $tugas->petugas?->notify(new StatusDonasiBerubah(
+            'Bukti serah terima disetujui',
+            'Admin menyetujui foto bukti pengantaran "'.$tugas->permintaan->barang->judul.'".',
+            '/petugas/riwayat?tab=pengiriman'
+        ));
+        LogAktivitas::catat('foto_bukti_serah_disetujui', 'Tugas #'.$tugas->id);
+
+        return back()->with('status', 'Foto bukti serah terima disetujui.');
     }
 
     public function hubungiPetugas(Pengambilan $pengambilan)

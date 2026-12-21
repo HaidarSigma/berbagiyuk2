@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\LaporanMasalah;
 use App\Models\LogAktivitas;
 use App\Models\Permintaan;
+use App\Models\Pengambilan;
 use App\Models\User;
 use App\Notifications\StatusDonasiBerubah;
 use App\Support\NotifikasiAdmin;
@@ -21,33 +22,48 @@ class LaporanMasalahController extends Controller
         abort_unless(isset(LaporanMasalah::KATEGORI_PERAN[$user->role]), 403);
 
         $data = $request->validate([
-            'permintaan_id' => ['required', 'integer', 'exists:permintaans,id'],
-            'kategori' => ['required', Rule::in(array_keys(LaporanMasalah::kategoriUntuk($user->role)))],
+            'permintaan_id' => ['nullable', 'required_without:pengambilan_id', 'integer', 'exists:permintaans,id'],
+            'pengambilan_id' => ['nullable', 'required_without:permintaan_id', 'integer', 'exists:pengambilans,id'],
+            'kategori' => ['required', 'string'],
             'pesan' => ['required', 'string', 'min:10', 'max:1000'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'video' => ['nullable', 'file', 'mimetypes:video/mp4,video/webm,video/quicktime', 'max:20480'],
         ]);
 
-        $permintaan = Permintaan::with('barang', 'tugas')->findOrFail($data['permintaan_id']);
-        $boleh = match ($user->role) {
-            'penerima' => (int) $permintaan->penerima_id === (int) $user->id,
-            'donatur' => (int) $permintaan->barang->user_id === (int) $user->id,
-            'petugas' => (int) ($permintaan->tugas?->petugas_id) === (int) $user->id,
-            default => false,
-        };
-        abort_unless($boleh, 403);
+        abort_if($request->filled('permintaan_id') && $request->filled('pengambilan_id'), 422);
+        $permintaan = $request->filled('permintaan_id') ? Permintaan::with('barang', 'tugas')->findOrFail($data['permintaan_id']) : null;
+        $pengambilan = $request->filled('pengambilan_id') ? Pengambilan::with('barang', 'petugas')->findOrFail($data['pengambilan_id']) : null;
 
-        // Laporan donor/penerima otomatis masuk ke petugas pengiriman yang sudah menangani tugas ini.
-        // Laporan yang dibuat petugas sendiri tetap masuk ke admin untuk ditinjau.
-        $petugasTujuan = $user->role === 'petugas' ? null : $permintaan->tugas?->petugas_id;
+        if ($pengambilan) {
+            abort_unless($user->role === 'donatur' && (int) $pengambilan->barang?->user_id === (int) $user->id, 403);
+            abort_unless(in_array($pengambilan->status, ['baru', 'ditugaskan'], true), 422, 'Laporan penjemputan hanya bisa dikirim sebelum barang dijemput.');
+            $kategoriDiizinkan = array_keys(LaporanMasalah::kategoriDonaturSesuaiKonteks('pengambilan'));
+            $petugasTujuan = $pengambilan->petugas_id;
+            $barang = $pengambilan->barang;
+        } else {
+            abort_unless($permintaan, 422);
+            $boleh = match ($user->role) {
+                'penerima' => (int) $permintaan->penerima_id === (int) $user->id,
+                'donatur' => (int) $permintaan->barang?->user_id === (int) $user->id,
+                'petugas' => (int) ($permintaan->tugas?->petugas_id) === (int) $user->id,
+                default => false,
+            };
+            abort_unless($boleh, 403);
+            $kategoriDiizinkan = $user->role === 'donatur' ? array_keys(LaporanMasalah::kategoriDonaturSesuaiKonteks('permintaan')) : array_keys(LaporanMasalah::kategoriUntuk($user->role));
+            $petugasTujuan = $user->role === 'petugas' ? null : $permintaan->tugas?->petugas_id;
+            $barang = $permintaan->barang;
+        }
+        abort_unless(in_array($data['kategori'], $kategoriDiizinkan, true), 422, 'Jenis laporan tidak sesuai dengan tahap donasi.');
 
-        $sudahAktif = LaporanMasalah::where('permintaan_id', $permintaan->id)
-            ->where('pelapor_id', $user->id)
+        $sudahAktif = LaporanMasalah::where('pelapor_id', $user->id)
+            ->where(function ($query) use ($permintaan, $pengambilan) {
+                $permintaan ? $query->where('permintaan_id', $permintaan->id) : $query->where('pengambilan_id', $pengambilan->id);
+            })
             ->whereIn('status', ['baru', 'ditangani'])
             ->exists();
         if ($sudahAktif) {
-            return back()->withInput($request->only('permintaan_id', 'kategori', 'pesan'))
-                ->withErrors(['laporan' => 'Laporanmu untuk permintaan ini masih ditinjau. Tunggu tanggapan sebelum mengirim laporan baru.']);
+            return back()->withInput($request->only('permintaan_id', 'pengambilan_id', 'kategori', 'pesan'))
+                ->withErrors(['laporan' => 'Laporanmu untuk barang ini masih ditinjau. Tunggu tanggapan sebelum mengirim laporan baru.']);
         }
 
         $fotoPath = null;
@@ -61,7 +77,8 @@ class LaporanMasalahController extends Controller
             }
 
             $laporan = LaporanMasalah::create([
-                'permintaan_id' => $data['permintaan_id'],
+                'permintaan_id' => $permintaan?->id,
+                'pengambilan_id' => $pengambilan?->id,
                 'pelapor_id' => $user->id,
                 'ditugaskan_ke' => $petugasTujuan,
                 'kategori' => $data['kategori'],
@@ -77,20 +94,20 @@ class LaporanMasalahController extends Controller
 
         NotifikasiAdmin::kirim(
             'Laporan masalah baru',
-            'Tiket '.$laporan->kode_tiket.' · '.$user->name.' melaporkan masalah pada barang "'.$permintaan->barang->judul.'".',
+            'Tiket '.$laporan->kode_tiket.' · '.$user->name.' melaporkan masalah pada barang "'.$barang->judul.'".',
             '/admin/laporan'
         );
         if ($petugasTujuan) {
             User::find($petugasTujuan)?->notify(new StatusDonasiBerubah(
                 'Laporan baru tentang pengirimanmu',
-                'Tiket '.$laporan->kode_tiket.' · Ada laporan terkait barang "'.$permintaan->barang->judul.'" yang perlu kamu tindak lanjuti.',
+                'Tiket '.$laporan->kode_tiket.' · Ada laporan terkait barang "'.$barang->judul.'" yang perlu kamu tindak lanjuti.',
                 '/petugas/laporan'
             ));
         }
-        LogAktivitas::catat('laporan_masalah_dibuat', 'Tiket '.$laporan->kode_tiket.' untuk permintaan #'.$permintaan->id);
+        LogAktivitas::catat('laporan_masalah_dibuat', 'Tiket '.$laporan->kode_tiket.' untuk barang "'.$barang->judul.'"');
 
         return back()->with('status', 'Laporan '.$laporan->kode_tiket.' berhasil dikirim. Tanggapan akan muncul di sini.')
-            ->with('bersihkan_draf_laporan', $permintaan->id);
+            ->with('bersihkan_draf_laporan', $permintaan?->id ?? ('pengambilan-'.$pengambilan->id));
     }
 
     public function media(Request $request, LaporanMasalah $laporan, string $jenis)

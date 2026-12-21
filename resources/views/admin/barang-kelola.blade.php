@@ -8,9 +8,13 @@
     <div role="alert" class="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">{{ session('error') }}</div>
   @endif
 
-  <div class="mb-5 flex flex-wrap gap-2">
-    <a href="/admin/barang/kelola" class="rounded-lg px-4 py-2 text-sm font-semibold {{ $tab === 'aktif' ? 'bg-green-700 text-white' : 'bg-white text-gray-700' }}">Barang</a>
-    <a href="/admin/barang/kelola?tab=ditarik" class="rounded-lg px-4 py-2 text-sm font-semibold {{ $tab === 'ditarik' ? 'bg-green-700 text-white' : 'bg-white text-gray-700' }}">Riwayat ditarik</a>
+  <div class="mb-5">
+    <nav aria-label="Filter kelola barang" data-tab-rail="admin-barang-kelola" class="by-tab-rail">
+      <span class="by-tab-hover" aria-hidden="true"></span>
+      <span class="by-tab-indikator" aria-hidden="true"></span>
+      <a href="/admin/barang/kelola" class="by-tab-link {{ $tab === 'aktif' ? 'is-active' : '' }}">Barang</a>
+      <a href="/admin/barang/kelola?tab=ditarik" class="by-tab-link {{ $tab === 'ditarik' ? 'is-active' : '' }}">Riwayat ditarik</a>
+    </nav>
   </div>
 
   <div class="space-y-4">

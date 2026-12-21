@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\LogAktivitas;
 use App\Models\Pengambilan;
+use App\Models\Permintaan;
 use App\Models\Tugas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -56,7 +57,7 @@ class PetugasController extends Controller
         return view('petugas.dashboard', [
             'ambilBaru'  => Pengambilan::where('status', 'baru')->count(),
             'ambilSaya'  => Pengambilan::where('petugas_id', $id)->where('status', 'ditugaskan')->count(),
-            'kirimBaru'  => Tugas::where('status', 'baru')->count(),
+            'kirimBaru'  => Tugas::where('status', 'baru')->whereHas('permintaan', fn ($q) => $q->where('status', 'disetujui'))->count(),
             'kirimSaya'  => Tugas::where('petugas_id', $id)->where('status', 'ditugaskan')->count(),
             'ambilBulan' => $bulan(Pengambilan::where('petugas_id', $id)->where('status', 'selesai'), 'diambil_at')->count(),
             'kirimBulan' => $bulan(Tugas::where('petugas_id', $id)->where('status', 'selesai'), 'selesai_at')->count(),
@@ -290,8 +291,11 @@ class PetugasController extends Controller
     {
         return view('petugas.pengiriman', [
             'saya'     => Tugas::with(self::REL_KIRIM)->where('petugas_id', auth()->id())->where('status', 'ditugaskan')
+                ->where('pengantaran_perlu_ditinjau', false)
                 ->whereHas('permintaan.barang', fn ($q) => $q->belumKedaluwarsaMakanan())->oldest('ditugaskan_at')->get(),
-            'tersedia' => Tugas::with(self::REL_KIRIM)->where('status', 'baru')
+            'fotoUlang' => Tugas::with(self::REL_KIRIM)->where('petugas_id', auth()->id())->where('status', 'selesai')
+                ->where('status_bukti_serah', 'perlu_foto_ulang')->latest('selesai_at')->get(),
+            'tersedia' => Tugas::with(self::REL_KIRIM)->where('status', 'baru')->whereHas('permintaan', fn ($q) => $q->where('status', 'disetujui'))
                 ->whereHas('permintaan.barang', fn ($q) => $q->belumKedaluwarsaMakanan())->oldest()->get(),
         ]);
     }
@@ -301,7 +305,7 @@ class PetugasController extends Controller
         $ok = DB::transaction(function () use ($tugas) {
             $t = Tugas::lockForUpdate()->find($tugas->id);
             if (! $t || $t->status !== 'baru'
-                || ! $t->permintaan()->whereHas('barang', fn ($q) => $q->belumKedaluwarsaMakanan())->exists()) {
+                || ! $t->permintaan()->where('status', 'disetujui')->whereHas('barang', fn ($q) => $q->belumKedaluwarsaMakanan())->exists()) {
                 return false;
             }
             $t->update(['status' => 'ditugaskan', 'petugas_id' => auth()->id(), 'ditugaskan_at' => now()]);
@@ -328,23 +332,114 @@ class PetugasController extends Controller
     {
         abort_unless($tugas->petugas_id === auth()->id() && $tugas->status === 'ditugaskan', 403);
 
-        $tugas->update(['status' => 'baru', 'petugas_id' => null, 'ditugaskan_at' => null]);
+        $tugas->update(['status' => 'baru', 'petugas_id' => null, 'ditugaskan_at' => null, 'jadwal_ulang_at' => null, 'perkiraan_tiba_mulai_at' => null, 'perkiraan_tiba_sampai_at' => null]);
         LogAktivitas::catat('pengiriman_dilepas', 'Tugas #'.$tugas->id);
 
         return back()->with('status', 'Tugas dilepas dan kembali ke daftar tersedia.');
     }
 
+    public function perbaruiPerkiraanTiba(Request $request, Tugas $tugas)
+    {
+        abort_unless($tugas->petugas_id === auth()->id() && $tugas->status === 'ditugaskan' && ! $tugas->pengantaran_perlu_ditinjau, 404);
+
+        $data = $request->validate([
+            'perkiraan_tiba_mulai_at' => 'required|date|after:now',
+            'perkiraan_tiba_sampai_at' => 'required|date|after:perkiraan_tiba_mulai_at',
+        ], [
+            'perkiraan_tiba_mulai_at.required' => 'Isi awal rentang perkiraan waktu tiba.',
+            'perkiraan_tiba_mulai_at.after' => 'Awal perkiraan waktu tiba harus di masa depan.',
+            'perkiraan_tiba_sampai_at.required' => 'Isi akhir rentang perkiraan waktu tiba.',
+            'perkiraan_tiba_sampai_at.after' => 'Akhir rentang harus setelah waktu mulai.',
+        ]);
+
+        $tugas->update($data);
+        $mulai = $tugas->perkiraan_tiba_mulai_at->locale('id')->translatedFormat('d M Y, H:i');
+        $sampai = $tugas->perkiraan_tiba_sampai_at->locale('id')->translatedFormat('d M Y, H:i');
+        $tugas->loadMissing('permintaan.penerima', 'permintaan.barang.user');
+        $pesanPerkiraan = 'Petugas memperkirakan barang "'.$tugas->permintaan->barang->judul.'" tiba pada '.$mulai.'–'.$sampai.'.';
+        $tugas->permintaan->penerima->notify(new StatusDonasiBerubah(
+            'Perkiraan waktu pengantaran diperbarui',
+            $pesanPerkiraan,
+            '/permintaan-saya#permintaan-'.$tugas->permintaan_id
+        ));
+        $tugas->permintaan->barang->user->notify(new StatusDonasiBerubah(
+            'Perkiraan waktu penyaluran diperbarui',
+            $pesanPerkiraan,
+            '/barang-saya#barang-'.$tugas->permintaan->barang_id
+        ));
+        LogAktivitas::catat('perkiraan_waktu_tiba_diperbarui', 'Tugas #'.$tugas->id.' | '.$mulai.'–'.$sampai);
+
+        return back()->with('status', 'Perkiraan waktu tiba disimpan dan penerima sudah diberi tahu.');
+    }
+
+    public function laporkanPengirimanGagal(Request $request, Tugas $tugas)
+    {
+        abort_unless(
+            $tugas->petugas_id === auth()->id()
+                && $tugas->status === 'ditugaskan'
+                && ! $tugas->pengantaran_perlu_ditinjau
+                && (! $tugas->jadwal_ulang_at || $tugas->jadwal_ulang_at->lte(now())),
+            404
+        );
+
+        $data = $request->validate([
+            'jenis_kendala' => 'required|in:penerima_berhalangan,sulit_dihubungi,alamat_tidak_ditemukan,penerima_menolak,kendala_lain',
+            'catatan_kendala' => 'nullable|string|max:300',
+            'usulan_jadwal_ulang_at' => 'nullable|date|after:now',
+        ], [
+            'jenis_kendala.required' => 'Pilih alasan pengantaran belum berhasil.',
+            'usulan_jadwal_ulang_at.after' => 'Usulan waktu harus setelah waktu sekarang.',
+        ]);
+
+        $labelKendala = [
+            'penerima_berhalangan' => 'Penerima sedang berhalangan',
+            'sulit_dihubungi' => 'Penerima belum bisa dihubungi',
+            'alamat_tidak_ditemukan' => 'Alamat belum ditemukan',
+            'penerima_menolak' => 'Penerima menolak barang',
+            'kendala_lain' => 'Kendala lain',
+        ];
+        $alasan = $labelKendala[$data['jenis_kendala']].(filled($data['catatan_kendala'] ?? null) ? ': '.trim($data['catatan_kendala']) : '');
+
+        $tugas->update([
+            'pengantaran_perlu_ditinjau' => true,
+            'alasan_pengantaran_gagal' => $alasan,
+            'pengantaran_dilaporkan_at' => now(),
+            'usulan_jadwal_ulang_at' => $data['usulan_jadwal_ulang_at'] ?? null,
+            'perkiraan_tiba_mulai_at' => null,
+            'perkiraan_tiba_sampai_at' => null,
+        ]);
+
+        $tugas->loadMissing('permintaan.barang', 'permintaan.penerima');
+        NotifikasiAdmin::kirim(
+            'Pengantaran perlu ditinjau',
+            auth()->user()->name.' melaporkan pengantaran "'.$tugas->permintaan->barang->judul.'" belum berhasil: '.$alasan,
+            '/admin/pengiriman?tab=pengantaran-gagal'
+        );
+        $tugas->permintaan->penerima->notify(new StatusDonasiBerubah(
+            'Pengantaran belum berhasil',
+            'Pengantaran "'.$tugas->permintaan->barang->judul.'" belum berhasil. Admin sedang meninjau waktu pengantaran berikutnya.',
+            '/permintaan-saya#permintaan-'.$tugas->permintaan_id
+        ));
+        LogAktivitas::catat('pengantaran_gagal_dilaporkan', 'Tugas #'.$tugas->id.' | '.$alasan);
+
+        return back()->with('status', 'Laporan pengantaran dikirim ke admin. Tugas ditahan sampai jadwal berikutnya dikonfirmasi.');
+    }
+
     public function selesaiPengiriman(Request $r, Tugas $tugas)
     {
         abort_unless($tugas->petugas_id === auth()->id() && $tugas->status === 'ditugaskan', 403);
+        abort_unless(! $tugas->pengantaran_perlu_ditinjau && (! $tugas->jadwal_ulang_at || $tugas->jadwal_ulang_at->lte(now())), 403);
         abort_unless($tugas->permintaan()->whereHas('barang', fn ($q) => $q->belumKedaluwarsaMakanan())->exists(), 404);
 
         $r->validate([
             'kode'    => 'required|digits:6',
-            'foto'    => 'required|image|mimes:jpg,jpeg,png,webp|max:4096',
+            'foto'    => 'required|array|min:1|max:3',
+            'foto.*'  => 'required|image|mimes:jpg,jpeg,png,webp|max:2048',
             'catatan' => 'nullable|string|max:300',
         ], [
             'kode.digits' => 'Kode serah terima terdiri dari 6 angka.',
+            'foto.max' => 'Foto bukti maksimal 3 gambar.',
+            'foto.min' => 'Unggah minimal 1 foto bukti.',
         ]);
 
         if (! hash_equals((string) $tugas->kode_serah, (string) $r->kode)) {
@@ -353,22 +448,47 @@ class PetugasController extends Controller
             return back()->withErrors(['kode' => 'Kode serah terima salah. Minta penerima memeriksa kodenya di halaman Permintaan Saya.']);
         }
 
-        $path = $r->file('foto')->store('bukti');
-        $tugas->loadMissing('permintaan.penerima');
+        $tugas = DB::transaction(function () use ($tugas, $r) {
+            $barangId = Permintaan::whereKey($tugas->permintaan_id)->value('barang_id');
+            Barang::whereKey($barangId)->lockForUpdate()->firstOrFail();
+            $permintaan = Permintaan::whereKey($tugas->permintaan_id)->lockForUpdate()->firstOrFail();
+            $terkunci = Tugas::with('permintaan.barang.user', 'permintaan.penerima')
+                ->whereKey($tugas->id)->lockForUpdate()->firstOrFail();
+            abort_unless(
+                $terkunci->status === 'ditugaskan'
+                    && $terkunci->petugas_id === auth()->id()
+                    && $permintaan->status === 'disetujui'
+                    && $terkunci->permintaan()->whereHas('barang', fn ($q) => $q->belumKedaluwarsaMakanan())->exists(),
+                409
+            );
 
-        DB::transaction(function () use ($tugas, $path, $r) {
-            $tugas->update(['status' => 'selesai', 'foto_serah' => $path, 'catatan' => $r->catatan, 'selesai_at' => now()]);
-            $tugas->permintaan->barang->update(['status' => 'selesai']);
-            $tugas->permintaan->penerima->notify(new StatusDonasiBerubah(
+            $paths = collect($r->file('foto'))->map(fn ($foto) => $foto->store('bukti'))->all();
+            $terkunci->update([
+                'status' => 'selesai',
+                'foto_serah' => $paths[0],
+                'foto_serah_tambahan' => array_slice($paths, 1),
+                'status_bukti_serah' => 'menunggu_tinjauan',
+                'alasan_foto_serah_ulang' => null,
+                'catatan' => $r->catatan,
+                'selesai_at' => now(),
+            ]);
+            $terkunci->permintaan->barang->update(['status' => 'selesai']);
+            $terkunci->permintaan->penerima->notify(new StatusDonasiBerubah(
                 'Barang sudah diterima',
-                "Pengantaran '{$tugas->permintaan->barang->judul}' selesai. Terima kasih sudah mengonfirmasi penerimaan.",
-                '/permintaan-saya#permintaan-'.$tugas->permintaan_id
+                "Pengantaran '{$terkunci->permintaan->barang->judul}' selesai. Terima kasih sudah mengonfirmasi penerimaan.",
+                '/permintaan-saya#permintaan-'.$terkunci->permintaan_id
             ));
+            $terkunci->permintaan->barang->user->notify(new StatusDonasiBerubah(
+                'Barang donasimu sudah diterima',
+                "Pengantaran '{$terkunci->permintaan->barang->judul}' sudah selesai. Buka Barang Saya untuk melihat foto bukti serah terima.",
+                '/barang-saya#barang-'.$terkunci->permintaan->barang_id
+            ));
+            return $terkunci;
         });
         LogAktivitas::catat('tugas_selesai', 'Tugas #'.$tugas->id);
         NotifikasiAdmin::kirim(
-            'Pengiriman barang selesai',
-            auth()->user()->name.' menyelesaikan pengiriman barang "'.$tugas->permintaan->barang->judul.'".',
+            'Bukti serah terima perlu ditinjau',
+            auth()->user()->name.' menyelesaikan pengiriman barang "'.$tugas->permintaan->barang->judul.'". Bukti foto menunggu tinjauan admin.',
             '/admin/pengiriman?tab=selesai'
         );
 
@@ -376,6 +496,39 @@ class PetugasController extends Controller
             'judul' => 'Pengantaran selesai!',
             'pesan' => 'Terima kasih, barang sudah sampai ke penerima.',
         ]);
+    }
+
+    public function kirimFotoSerahUlang(Request $r, Tugas $tugas)
+    {
+        abort_unless($tugas->petugas_id === auth()->id() && $tugas->status === 'selesai' && $tugas->status_bukti_serah === 'perlu_foto_ulang', 404);
+
+        $r->validate([
+            'foto' => 'required|array|min:1|max:3',
+            'foto.*' => 'required|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ], [
+            'foto.max' => 'Foto bukti maksimal 3 gambar.',
+            'foto.min' => 'Unggah minimal 1 foto bukti.',
+        ]);
+
+        $pathsBaru = collect($r->file('foto'))->map(fn ($foto) => $foto->store('bukti'))->all();
+        $pathsLama = $tugas->fotoSerahSemua();
+
+        $tugas->update([
+            'foto_serah' => $pathsBaru[0],
+            'foto_serah_tambahan' => array_slice($pathsBaru, 1),
+            'status_bukti_serah' => 'menunggu_tinjauan',
+            'alasan_foto_serah_ulang' => null,
+        ]);
+        Storage::disk('local')->delete($pathsLama);
+
+        NotifikasiAdmin::kirim(
+            'Foto bukti serah diunggah ulang',
+            auth()->user()->name.' mengunggah foto bukti baru untuk barang "'.$tugas->permintaan->barang->judul.'".',
+            '/admin/pengiriman?tab=selesai'
+        );
+        LogAktivitas::catat('foto_bukti_serah_diunggah_ulang', 'Tugas #'.$tugas->id.' | '.count($pathsBaru).' foto');
+
+        return back()->with('status', 'Foto bukti baru dikirim ke admin untuk ditinjau.');
     }
 
     // ---------- Riwayat ----------
@@ -396,7 +549,7 @@ class PetugasController extends Controller
     }
 
     // Bukti serah dapat dilihat admin, petugas penanggung jawab, dan pemilik donasi setelah pengiriman selesai.
-    public function bukti(Tugas $tugas, string $jenis)
+    public function bukti(Request $request, Tugas $tugas, string $jenis)
     {
         abort_unless(in_array($jenis, ['ambil', 'serah']), 404);
 
@@ -407,7 +560,9 @@ class PetugasController extends Controller
             && $tugas->permintaan()->whereHas('barang', fn ($q) => $q->where('user_id', $u->id))->exists();
         abort_unless($u->role === 'admin' || $tugas->petugas_id === $u->id || $pemilikDonasi, 403);
 
-        $path = $jenis === 'ambil' ? $tugas->foto_ambil : $tugas->foto_serah;
+        $index = max(0, (int) $request->query('foto', 0));
+        $paths = $jenis === 'ambil' ? [$tugas->foto_ambil] : $tugas->fotoSerahSemua();
+        $path = $paths[$index] ?? null;
         abort_unless($path, 404);
 
         if ($u->role === 'admin') {

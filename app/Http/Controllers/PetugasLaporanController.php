@@ -16,7 +16,7 @@ class PetugasLaporanController extends Controller
     public function index()
     {
         return view('petugas.laporan', [
-            'daftar' => LaporanMasalah::with(['permintaan.barang', 'permintaan.penerima', 'pelapor'])
+            'daftar' => LaporanMasalah::with(['permintaan.barang', 'permintaan.penerima', 'pengambilan.barang', 'pelapor'])
                 ->where('ditugaskan_ke', auth()->id())->latest()->paginate(20),
         ]);
     }
@@ -67,7 +67,7 @@ class PetugasLaporanController extends Controller
         $pelapor = $laporan->pelapor;
         $pelapor?->notify(new StatusDonasiBerubah(
             $data['status'] === 'selesai' ? 'Laporan masalah selesai ditangani' : 'Laporan masalah sedang ditangani',
-            'Tiket '.$laporan->kode_tiket.' · Ada pembaruan untuk laporanmu terkait "'.$laporan->permintaan->barang->judul.'": '.$data['tanggapan'],
+            'Tiket '.$laporan->kode_tiket.' · Ada pembaruan untuk laporanmu terkait "'.$laporan->barangTerkait()?->judul.'": '.$data['tanggapan'],
             $pelapor->role === 'penerima' ? '/permintaan-saya' : '/barang-saya'
         ));
 

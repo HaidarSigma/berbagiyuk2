@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Barang;
 use App\Models\LogAktivitas;
 use App\Models\Permintaan;
+use App\Models\Tugas;
+use App\Notifications\StatusDonasiBerubah;
 use App\Support\NotifikasiAdmin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +18,12 @@ class PermintaanController extends Controller
     public function store(Request $r, Barang $barang)
     {
         abort_unless($r->user()->role === 'penerima', 403);
-        $data = $r->validate(['pesan' => 'required|string|min:10|max:500']);
+        $data = $r->validate([
+            'pesan' => 'required|string|min:10|max:500',
+            'catatan_pengantaran' => 'nullable|string|max:300',
+        ], [
+            'catatan_pengantaran.max' => 'Catatan pengantaran maksimal 300 karakter.',
+        ]);
 
         $hasil = DB::transaction(function () use ($r, $barang, $data) {
             // Kunci barang agar dua pengajuan bersamaan tidak sama-sama berhasil.
@@ -52,6 +59,7 @@ class PermintaanController extends Controller
                 'barang_id' => $barangTerkunci->id,
                 'penerima_id' => $r->user()->id,
                 'pesan' => $data['pesan'],
+                'catatan_pengantaran' => filled($data['catatan_pengantaran'] ?? null) ? trim($data['catatan_pengantaran']) : null,
             ]);
 
             return [true, $barangTerkunci->judul];
@@ -91,22 +99,36 @@ class PermintaanController extends Controller
             'alasan_batal.max' => 'Alasan pembatalan maksimal 500 karakter.',
         ]);
 
-        $permintaan = DB::transaction(function () use ($permintaan, $data) {
-            Barang::whereKey($permintaan->barang_id)->lockForUpdate()->first();
+        [$permintaan, $petugas, $perluTinjauan] = DB::transaction(function () use ($permintaan, $data) {
+            $barang = Barang::whereKey($permintaan->barang_id)->lockForUpdate()->first();
             $terkunci = Permintaan::whereKey($permintaan->id)->lockForUpdate()->first();
-            abort_unless(
-                $terkunci
-                    && $terkunci->penerima_id === auth()->id()
-                    && $terkunci->status === 'menunggu',
-                403
-            );
+            abort_unless($terkunci && $terkunci->penerima_id === auth()->id(), 403);
+
+            $tugas = null;
+            $petugas = null;
+            $perluTinjauan = false;
+            if ($terkunci->status === 'disetujui') {
+                $tugas = Tugas::with('petugas')->where('permintaan_id', $terkunci->id)->lockForUpdate()->first();
+                abort_unless($barang && $barang->status === 'diproses' && $tugas && $tugas->status !== 'selesai', 403);
+                $petugas = $tugas->petugas;
+                $tugas->update([
+                    'status' => 'baru',
+                    'ditugaskan_at' => null,
+                    'jadwal_ulang_at' => null,
+                    'pengantaran_perlu_ditinjau' => false,
+                    'perkiraan_tiba_mulai_at' => null,
+                    'perkiraan_tiba_sampai_at' => null,
+                ]);
+                $perluTinjauan = true;
+            } else {
+                abort_unless($terkunci->status === 'menunggu', 403);
+            }
             $terkunci->update([
                 'status' => 'dibatalkan',
-                // Gunakan kolom alasan_tolak yang sudah ada agar tidak perlu menambah kolom baru.
                 'alasan_tolak' => $data['alasan_batal'],
             ]);
 
-            return $terkunci->load('barang', 'penerima');
+            return [$terkunci->load('barang', 'penerima'), $petugas, $perluTinjauan];
         });
 
         LogAktivitas::catat(
@@ -117,9 +139,19 @@ class PermintaanController extends Controller
         NotifikasiAdmin::kirim(
             'Permintaan dibatalkan penerima',
             $permintaan->penerima->name.' membatalkan permintaan "'.$permintaan->barang->judul.'". Alasan: '.$data['alasan_batal'],
-            '/admin/log'
+            $perluTinjauan ? '/admin/permintaan#pembatalan-perlu-ditinjau' : '/admin/log'
         );
 
-        return back()->with('status', 'Permintaan dibatalkan. Alasanmu tersimpan dan barang kembali tersedia di katalog.');
+        if ($petugas) {
+            $petugas->notify(new StatusDonasiBerubah(
+                'Pengantaran dibatalkan penerima',
+                'Penerima membatalkan permintaan "'.$permintaan->barang->judul.'". Jangan lanjutkan pengantaran; koordinasikan pengembalian barang ke posko dengan admin.',
+                '/petugas/pengiriman'
+            ));
+        }
+
+        return back()->with('status', $perluTinjauan
+            ? 'Permintaan dibatalkan. Barang ditahan sampai admin memastikan kondisinya dan keberadaannya di posko.'
+            : 'Permintaan dibatalkan. Barang kembali tersedia karena belum disetujui.');
     }
 }

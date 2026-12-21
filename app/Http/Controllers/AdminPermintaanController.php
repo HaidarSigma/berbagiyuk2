@@ -17,7 +17,43 @@ class AdminPermintaanController extends Controller
     {
         return view('admin.permintaan', [
             'permintaan' => Permintaan::with('barang.kategori', 'barang.fotos', 'barang.video', 'barang.donasi.kebutuhanMendesak', 'penerima')->where('status', 'menunggu')->latest()->get(),
+            'pembatalanPerluDitinjau' => Permintaan::with('barang.kategori', 'barang.user', 'penerima', 'tugas.petugas')
+                ->where('status', 'dibatalkan')
+                ->whereHas('barang', fn ($q) => $q->where('status', 'diproses'))
+                ->whereHas('tugas', fn ($q) => $q->where('status', 'baru'))
+                ->latest('updated_at')->get(),
         ]);
+    }
+
+    public function kembalikanBarangKeKatalog(Permintaan $permintaan)
+    {
+        $barang = DB::transaction(function () use ($permintaan) {
+            $terkunci = Permintaan::whereKey($permintaan->id)->lockForUpdate()->firstOrFail();
+            $barang = Barang::whereKey($terkunci->barang_id)->lockForUpdate()->firstOrFail();
+            $tugas = Tugas::where('permintaan_id', $terkunci->id)->lockForUpdate()->first();
+
+            abort_unless(
+                $terkunci->status === 'dibatalkan'
+                    && $barang->status === 'diproses'
+                    && $barang->verifikasi === 'disetujui'
+                    && $tugas && $tugas->status === 'baru'
+                    && ! Permintaan::where('barang_id', $barang->id)->whereIn('status', ['menunggu', 'disetujui'])->exists(),
+                404
+            );
+
+            $barang->update(['status' => 'tersedia']);
+
+            return $barang->fresh('user');
+        });
+
+        $barang->user->notify(new StatusDonasiBerubah(
+            'Barang tersedia kembali',
+            'Permintaan untuk "'.$barang->judul.'" dibatalkan penerima. Admin memastikan barang sudah kembali ke posko dan layak dibagikan; barang kini tersedia kembali di katalog.',
+            '/barang-saya#barang-'.$barang->id
+        ));
+        LogAktivitas::catat('barang_dikembalikan_ke_katalog_setelah_pembatalan', $barang->judul.' | Permintaan #'.$permintaan->id);
+
+        return back()->with('status', 'Barang dikembalikan ke katalog setelah pemeriksaan.');
     }
 
     public function setujui(Permintaan $permintaan)

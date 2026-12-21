@@ -12,7 +12,7 @@ class Permintaan extends Model
     public const BATAS_JAM_TUNGGU = 24;
 
     protected $table = 'permintaans';
-    protected $fillable = ['barang_id', 'penerima_id', 'pesan', 'status', 'alasan_tolak'];
+    protected $fillable = ['barang_id', 'penerima_id', 'pesan', 'catatan_pengantaran', 'status', 'alasan_tolak'];
 
     public function barang() { return $this->belongsTo(Barang::class); }
     public function penerima() { return $this->belongsTo(User::class, 'penerima_id'); }

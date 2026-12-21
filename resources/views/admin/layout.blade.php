@@ -222,6 +222,7 @@
     sidebar.addEventListener('click', e => { if (e.target.closest('a[href]')) setOpen(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
     document.addEventListener('berbagiyuk:pagechange', () => setOpen(false));
+    window.addEventListener('resize', () => { if (window.innerWidth >= 768) setOpen(false); });
   })();
 </script>
 </body>

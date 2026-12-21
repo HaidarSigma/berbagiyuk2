@@ -1,10 +1,16 @@
-<form method="POST" action="/laporan-masalah" enctype="multipart/form-data" data-pulihkan-form="laporan-{{ auth()->id() }}-{{ $permintaan->id }}" class="mt-3 space-y-2" data-memuat="Mengirim laporan...">
+@php
+  $targetField = $targetField ?? 'permintaan_id';
+  $targetId = $targetId ?? $permintaan->id;
+  $kategoriForm = $kategoriForm ?? \App\Models\LaporanMasalah::kategoriUntuk(auth()->user()->role);
+  $formKey = $formKey ?? (string) $targetId;
+@endphp
+<form method="POST" action="/laporan-masalah" enctype="multipart/form-data" data-pulihkan-form="laporan-{{ auth()->id() }}-{{ $formKey }}" class="mt-3 space-y-2" data-memuat="Mengirim laporan...">
   @csrf
-  <input type="hidden" name="permintaan_id" value="{{ $permintaan->id }}">
+  <input type="hidden" name="{{ $targetField }}" value="{{ $targetId }}">
   <div data-draft-status class="hidden rounded-lg border border-orange-200 bg-amber-50 p-3 text-xs text-amber-900" role="status"></div>
   <label class="laporan-masalah-label block text-xs font-semibold text-gray-700">Jenis masalah
     <select name="kategori" required class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2">
-      @foreach (\App\Models\LaporanMasalah::kategoriUntuk(auth()->user()->role) as $nilai => $nama)<option value="{{ $nilai }}" @selected($pulihkanLaporanIni && old('kategori') === $nilai)>{{ $nama }}</option>@endforeach
+      @foreach ($kategoriForm as $nilai => $nama)<option value="{{ $nilai }}" @selected($pulihkanLaporanIni && old('kategori') === $nilai)>{{ $nama }}</option>@endforeach
     </select>
     @if ($pulihkanLaporanIni) @error('kategori')<span class="mt-1 block text-red-700">{{ $message }}</span>@enderror @endif
   </label>

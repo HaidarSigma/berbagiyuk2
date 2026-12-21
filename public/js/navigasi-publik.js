@@ -91,6 +91,28 @@
       `;
     }
 
+    if (pathname === '/admin/barang/kelola') {
+      return `
+        <div class="space-y-4" data-by-skeleton-root aria-busy="true" aria-label="Memuat kelola barang">
+          <div class="flex gap-2">
+            <div class="by-skeleton by-sk-pill"></div>
+            <div class="by-skeleton by-sk-pill" style="width:8.5rem"></div>
+          </div>
+          ${kartuVerifikasi(3)}
+        </div>
+      `;
+    }
+
+    if (pathname === '/admin/barang/arsip') {
+      return `
+        <div class="space-y-4" data-by-skeleton-root aria-busy="true" aria-label="Memuat arsip barang">
+          <div class="by-skeleton by-sk-banner-sm"></div>
+          <div class="by-skeleton by-sk-filter"></div>
+          ${tabelSkeleton(6)}
+        </div>
+      `;
+    }
+
     if (pathname === '/admin/barang' || pathname === '/admin/penerima' || pathname === '/admin/permintaan') {
       return `
         <div class="space-y-4" data-by-skeleton-root aria-busy="true" aria-label="Memuat halaman verifikasi">
@@ -106,9 +128,8 @@
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             ${Array.from({ length: 4 }, () => '<div class="by-skeleton by-sk-stat"></div>').join('')}
           </div>
-          <div class="flex gap-2">
-            <div class="by-skeleton by-sk-pill"></div>
-            <div class="by-skeleton by-sk-pill"></div>
+          <div class="flex flex-wrap gap-2">
+            ${Array.from({ length: 6 }, () => '<div class="by-skeleton by-sk-pill"></div>').join('')}
           </div>
           <div class="by-skeleton by-sk-filter"></div>
           ${tabelSkeleton(5)}
@@ -149,6 +170,15 @@
             <div class="by-skeleton by-sk-hero" style="height:12rem"></div>
           </div>
           ${tabelSkeleton(4)}
+        </div>
+      `;
+    }
+
+    if (pathname === '/admin/kebutuhan' || pathname === '/admin/berita') {
+      return `
+        <div class="space-y-5" data-by-skeleton-root aria-busy="true" aria-label="Memuat pengelolaan konten">
+          <div class="by-skeleton by-sk-hero" style="height:13rem"></div>
+          ${kartuBaris(3)}
         </div>
       `;
     }
@@ -369,10 +399,16 @@
       `;
     }
 
-    if (pathname === '/pengaturan' || pathname === '/berbagi' || /^\/barang-saya\/\d+\/ubah$/.test(pathname)) {
+    if (pathname === '/pengaturan') {
       return `
-        <div class="max-w-2xl mx-auto space-y-5" data-by-skeleton-root aria-busy="true" aria-label="Memuat formulir">
-          <div class="by-skeleton by-sk-heading"></div>
+        <div class="max-w-3xl mx-auto space-y-5" data-by-skeleton-root aria-busy="true" aria-label="Memuat pengaturan akun">
+          <div class="by-skeleton-card p-5 sm:p-6 space-y-4">
+            <div class="by-skeleton by-sk-heading" style="width:11rem"></div>
+            <div class="flex flex-wrap gap-2">
+              ${Array.from({ length: 4 }, () => '<div class="by-skeleton by-sk-pill"></div>').join('')}
+            </div>
+            <div class="by-skeleton by-sk-line-sm" style="width:14rem"></div>
+          </div>
           <div class="by-skeleton-card p-6 space-y-4">
             <div class="flex items-center gap-4">
               <div class="by-skeleton by-sk-avatar"></div>
@@ -384,6 +420,21 @@
             <div class="by-skeleton by-sk-input"></div>
             <div class="by-skeleton by-sk-input"></div>
             <div class="by-skeleton by-sk-side"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (pathname === '/berbagi' || /^\/barang-saya\/\d+\/ubah$/.test(pathname)) {
+      return `
+        <div class="max-w-2xl mx-auto space-y-5" data-by-skeleton-root aria-busy="true" aria-label="Memuat formulir barang">
+          <div class="by-skeleton by-sk-banner-sm"></div>
+          <div class="by-skeleton-card p-6 space-y-4">
+            <div class="by-skeleton by-sk-title"></div>
+            <div class="by-skeleton by-sk-input"></div>
+            <div class="by-skeleton by-sk-input"></div>
+            <div class="by-skeleton by-sk-side"></div>
+            <div class="by-skeleton by-sk-btn" style="width:100%"></div>
           </div>
         </div>
       `;

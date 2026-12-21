@@ -235,10 +235,8 @@
       canvas.width = Math.round(video.videoWidth * skala);
       canvas.height = Math.round(video.videoHeight * skala);
       const konteks = canvas.getContext('2d');
-      if (tahap === 'wajah') {
-        konteks.translate(canvas.width, 0);
-        konteks.scale(-1, 1);
-      }
+      // Pratinjau kamera depan dicerminkan untuk pengguna, tetapi berkas disimpan
+      // tanpa pencerminan agar tulisan pada KTP tetap terbaca oleh admin.
       konteks.drawImage(video, 0, 0, canvas.width, canvas.height);
       canvas.toBlob(blob => {
         if (!blob || !['image/jpeg', 'image/png'].includes(blob.type)) {

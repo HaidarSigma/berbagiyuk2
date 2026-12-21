@@ -15,9 +15,11 @@ class EnsureSesiValid
         $user = $request->user();
 
         if ($user) {
+            $dipulihkanDariCookie = Auth::viaRemember();
+
             // Cookie "ingat saya" membuat sesi baru; tokennya diputar saat reset
             // keamanan, jadi sesi pulih ini aman untuk diarahkan ke verifikasi PIN.
-            if (! $request->session()->has('sesi_versi') && Auth::viaRemember()) {
+            if (! $request->session()->has('sesi_versi') && $dipulihkanDariCookie) {
                 $request->session()->put('sesi_versi', (int) $user->sesi_versi);
             }
 
@@ -26,7 +28,10 @@ class EnsureSesiValid
 
             // Pastikan sesi yang dicabut tetap ditolak, termasuk pada halaman publik
             // yang tidak memakai middleware PIN.
-            $sesiDihapus = config('session.driver') === 'database'
+            // Sesi dari recaller baru ditulis ke tabel oleh StartSession setelah
+            // middleware selesai, jadi pada request pemulihan barisnya belum ada.
+            $sesiDihapus = ! $dipulihkanDariCookie
+                && config('session.driver') === 'database'
                 && ! DB::table(config('session.table', 'sessions'))
                     ->where('id', $request->session()->getId())
                     ->where('user_id', $user->id)

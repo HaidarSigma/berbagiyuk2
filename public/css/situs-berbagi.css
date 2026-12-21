@@ -37,6 +37,56 @@ html.dark .by-hero-scrim {
   background: linear-gradient(90deg, rgba(11, 18, 32, 0) 0%, rgba(11, 18, 32, .68) 10%, rgba(11, 18, 32, .4) 28%, rgba(11, 18, 32, .08) 62%, rgba(11, 18, 32, 0) 82%);
 }
 
+.by-hero-stage {
+  cursor: grab !important;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.by-hero-stage.is-dragging {
+  cursor: grabbing !important;
+}
+
+.by-hero-dots {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  padding: .375rem .625rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, .82);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, .10);
+}
+
+html.dark .by-hero-dots {
+  background: rgba(15, 23, 42, .78);
+}
+
+.by-hero-dot {
+  width: .5rem;
+  height: .5rem;
+  border-radius: 9999px;
+  background: rgba(100, 116, 139, .55);
+  transition: width 280ms cubic-bezier(.22, 1, .36, 1), background-color 220ms ease;
+}
+
+.by-hero-dot:hover {
+  background: rgba(21, 128, 61, .7);
+}
+
+.by-hero-dot.is-active {
+  width: 1.35rem;
+  background: #15803d;
+}
+
+html.dark .by-hero-dot {
+  background: rgba(148, 163, 184, .45);
+}
+
+html.dark .by-hero-dot.is-active {
+  background: #4ade80;
+}
+
 /* Navbar */
 .site-publik > nav.by-navbar {
   background: rgba(255, 255, 255, .82);

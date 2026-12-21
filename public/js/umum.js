@@ -860,3 +860,107 @@ document.addEventListener('click', e => {
   });
   perbaruiScrollUI();
 })();
+
+// Tab & filter pill dengan indikator geser di semua halaman (publik, admin, petugas, pengaturan)
+(() => {
+  const gerakDikurangi = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const posisikanPilTab = (el, posisi, animasi = true) => {
+    if (!el) return;
+    if (!posisi || !posisi.width) {
+      el.style.opacity = '0';
+      return;
+    }
+    if (!animasi || gerakDikurangi()) el.classList.add('tanpa-transisi');
+    el.style.width = `${posisi.width}px`;
+    el.style.height = `${posisi.height}px`;
+    el.style.transform = `translate(${posisi.left}px, ${posisi.top}px)`;
+    el.style.opacity = '1';
+    if (!animasi || gerakDikurangi()) {
+      void el.offsetWidth;
+      el.classList.remove('tanpa-transisi');
+    }
+  };
+
+  const ukurLink = link => link ? ({
+    left: link.offsetLeft,
+    top: link.offsetTop,
+    width: link.offsetWidth,
+    height: link.offsetHeight,
+  }) : null;
+
+  const kunciMemori = rail => `berbagiyuk:tab-prev:${rail.dataset.tabRail || window.location.pathname}`;
+
+  const pasangTabRail = (akar = document) => {
+    akar.querySelectorAll('[data-tab-rail]').forEach(rail => {
+      const indikator = rail.querySelector('.by-tab-indikator');
+      const hover = rail.querySelector('.by-tab-hover');
+      const aktif = rail.querySelector('.by-tab-link.is-active');
+
+      rail.classList.add('has-indikator', 'has-hover');
+
+      let posisiAwal = null;
+      try {
+        const tersimpan = sessionStorage.getItem(kunciMemori(rail));
+        if (tersimpan) {
+          sessionStorage.removeItem(kunciMemori(rail));
+          posisiAwal = JSON.parse(tersimpan);
+        }
+      } catch (e) {}
+
+      if (posisiAwal && aktif && !gerakDikurangi()) {
+        posisikanPilTab(indikator, posisiAwal, false);
+        window.requestAnimationFrame(() => posisikanPilTab(indikator, ukurLink(aktif), true));
+      } else {
+        posisikanPilTab(indikator, ukurLink(aktif), false);
+      }
+
+      aktif?.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
+
+      if (rail.dataset.tabRailAktif) return;
+      rail.dataset.tabRailAktif = '1';
+
+      rail.addEventListener('mouseover', e => {
+        if (!(e.target instanceof Element)) return;
+        const link = e.target.closest('.by-tab-link');
+        if (!link || !rail.contains(link)) return;
+        posisikanPilTab(hover, ukurLink(link), hover && hover.style.opacity === '1');
+      });
+
+      rail.addEventListener('mouseleave', () => {
+        if (hover) hover.style.opacity = '0';
+      });
+
+      rail.addEventListener('click', e => {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        if (!(e.target instanceof Element)) return;
+        const link = e.target.closest('.by-tab-link');
+        if (!link || !rail.contains(link)) return;
+        const sedangAktif = rail.querySelector('.by-tab-link.is-active');
+        if (sedangAktif && sedangAktif !== link) {
+          try { sessionStorage.setItem(kunciMemori(rail), JSON.stringify(ukurLink(sedangAktif))); } catch (err) {}
+          sedangAktif.classList.remove('is-active');
+          link.classList.add('is-active');
+          posisikanPilTab(indikator, ukurLink(link), true);
+        }
+      });
+    });
+  };
+
+  pasangTabRail(document);
+  document.addEventListener('berbagiyuk:pagechange', () => pasangTabRail(document));
+  window.addEventListener('resize', () => {
+    document.querySelectorAll('[data-tab-rail]').forEach(rail => {
+      const indikator = rail.querySelector('.by-tab-indikator');
+      const aktif = rail.querySelector('.by-tab-link.is-active');
+      posisikanPilTab(indikator, ukurLink(aktif), false);
+    });
+  });
+  document.fonts?.ready?.then(() => {
+    document.querySelectorAll('[data-tab-rail]').forEach(rail => {
+      const indikator = rail.querySelector('.by-tab-indikator');
+      const aktif = rail.querySelector('.by-tab-link.is-active');
+      posisikanPilTab(indikator, ukurLink(aktif), false);
+    });
+  });
+})();

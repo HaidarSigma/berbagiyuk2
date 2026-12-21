@@ -1,6 +1,10 @@
 @extends('layouts.situs')
 @section('judul', 'Permintaan Saya - BerbagiYuk')
 @section('isi')
+  <style>
+    .tanpa-penanda-ringkasan { list-style: none; }
+    .tanpa-penanda-ringkasan::-webkit-details-marker { display: none; }
+  </style>
   @php
     $label = [
       'menunggu'   => ['Menunggu persetujuan', 'bg-yellow-100 text-yellow-800'],
@@ -40,17 +44,26 @@
 
         $pengantaranSelesai = $p->status === 'disetujui' && $t && $t->status === 'selesai';
         $pengantaranDimulai = $p->status === 'disetujui' && $t && $t->status === 'ditugaskan';
+        $dibatalkanSetelahDisetujui = $p->status === 'dibatalkan' && $t;
         $kodeSerahTersedia = $p->status === 'disetujui' && $t && in_array($t->status, ['baru', 'ditugaskan'], true);
-        $statusPengantaran = $p->status !== 'disetujui'
+        $statusPengantaran = $p->status !== 'dibatalkan' && $p->status !== 'disetujui'
           ? 'menunggu'
-          : ($pengantaranSelesai ? 'selesai' : 'aktif');
-        $keteranganPengantaran = $pengantaranSelesai
+          : ($pengantaranSelesai ? 'selesai' : ($p->status === 'dibatalkan' ? 'dibatalkan' : 'aktif'));
+        $keteranganPengantaran = $p->status === 'dibatalkan'
+          ? ($dibatalkanSetelahDisetujui
+            ? ($p->barang->status === 'diproses'
+              ? 'Permintaan dibatalkan. Admin menahan barang sampai memastikan barang kembali ke posko dan masih layak dibagikan.'
+              : ($p->barang->status === 'tersedia'
+                ? 'Admin sudah memastikan barang kembali ke posko dan masih layak. Barang tersedia kembali di katalog.'
+                : 'Admin sudah menghentikan penyaluran barang ini.'))
+            : 'Permintaan dibatalkan sebelum disetujui.')
+          : ($pengantaranSelesai
           ? 'Pengantaran sudah selesai.'
           : ($pengantaranDimulai
             ? 'Petugas sedang mengantar barang.'
             : ($p->status === 'disetujui'
               ? 'Menunggu petugas mengambil tugas pengantaran.'
-              : 'Menunggu persetujuan tim verifikasi.'));
+              : 'Menunggu persetujuan tim verifikasi.')));
 
         $statusTahapan = [
           ['judul' => 'Permintaan dikirim', 'keterangan' => 'Permintaanmu berhasil diajukan.', 'status' => 'selesai'],
@@ -63,7 +76,7 @@
               : ($p->status === 'ditolak'
                 ? 'Tim verifikasi BerbagiYuk'
                 : ($p->status === 'dibatalkan'
-                  ? ($p->barang->status === 'ditarik' ? 'Admin atau donatur' : 'Penerima')
+                  ? ($p->barang->status === 'diproses' ? 'Admin (meninjau barang)' : ($p->barang->status === 'ditarik' ? 'Admin atau donatur' : ($dibatalkanSetelahDisetujui ? 'Admin' : 'Penerima')))
                   : null)),
             'langkah' => $p->status === 'menunggu'
               ? 'Tunggu hasil pemeriksaan; kamu belum perlu melakukan apa pun. Jika belum diperiksa dalam 24 jam, permintaan berakhir dan barang tersedia lagi.'
@@ -113,12 +126,29 @@
             <span class="inline-flex items-center gap-1"><x-ikon nama="lokasi" class="w-3.5 h-3.5 text-gray-400" /> {{ $p->barang->lokasi }}</span>
           </div>
           <p class="text-sm text-gray-600">“{{ $p->pesan }}”</p>
+          @if (filled($p->catatan_pengantaran))
+            <div class="mt-2 rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm">
+              <div class="text-xs font-semibold text-blue-900">Catatan pengantaran untuk petugas</div>
+              <p class="mt-1 whitespace-pre-line text-blue-900">{{ $p->catatan_pengantaran }}</p>
+            </div>
+          @endif
           <div class="mt-2">@include('partials.media-barang', ['barang' => $p->barang])</div>
           @if (in_array($p->status, ['ditolak', 'dibatalkan'], true) && $p->alasan_tolak)
             <p class="text-sm {{ $p->status === 'ditolak' ? 'text-red-600' : 'text-gray-600' }}"><b>{{ $p->status === 'ditolak' ? 'Alasan penolakan:' : 'Alasan pembatalan:' }}</b> {{ $p->alasan_tolak }}</p>
           @endif
           @include('partials.timeline-status', ['statusTahapan' => $statusTahapan])
-          @if ($t?->petugas)
+          @if ($p->status === 'disetujui' && $t?->status === 'ditugaskan')
+            @if ($t->perkiraan_tiba_mulai_at && $t->perkiraan_tiba_sampai_at)
+              <div class="mt-3 rounded-xl border border-blue-100 bg-blue-50 p-3">
+                <div class="text-xs font-semibold uppercase tracking-wide text-blue-800">Perkiraan waktu tiba</div>
+                <div class="mt-1 text-sm font-bold text-gray-900">{{ $t->perkiraan_tiba_mulai_at->locale('id')->translatedFormat('d F Y, H:i') }}–{{ $t->perkiraan_tiba_sampai_at->locale('id')->translatedFormat('d F Y, H:i') }}</div>
+                <p class="mt-1 text-xs text-gray-600">Ini perkiraan dari petugas. Petugas akan memberi tahu jika waktunya berubah.</p>
+              </div>
+            @else
+              <div class="mt-3 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-600">Petugas sedang menyiapkan perkiraan waktu tiba.</div>
+            @endif
+          @endif
+          @if ($p->status === 'disetujui' && $t?->petugas)
             @include('partials.kartu-petugas', ['petugas' => $t->petugas, 'judul' => 'Petugas pengantar'])
           @endif
           @if ($p->status === 'disetujui')
@@ -139,13 +169,16 @@
           <div class="flex gap-4 text-xs text-gray-400 items-center pt-1">
             <span>diajukan {{ $p->created_at->locale('id')->diffForHumans() }}</span>
           </div>
-          @if ($p->status === 'menunggu')
+          @if ($p->status === 'menunggu' || ($p->status === 'disetujui' && $t && $t->status !== 'selesai'))
             <details class="pt-1 text-red-600" @if ($errors->has('alasan_batal')) open @endif>
-              <summary class="w-fit cursor-pointer text-xs font-semibold">Batalkan permintaan</summary>
-              <form method="POST" action="/permintaan-saya/{{ $p->id }}/batal" class="mt-2 max-w-xl space-y-2" data-konfirmasi="Batalkan permintaan ini?">@csrf
+              <summary class="tanpa-penanda-ringkasan w-fit cursor-pointer text-xs font-semibold">Batalkan permintaan</summary>
+              <form method="POST" action="/permintaan-saya/{{ $p->id }}/batal" class="mt-2 max-w-xl space-y-2" data-konfirmasi="{{ $p->status === 'disetujui' ? 'Batalkan permintaan ini? Barang akan ditahan sampai admin memastikan sudah kembali ke posko dan masih layak.' : 'Batalkan permintaan ini?' }}">@csrf
                 <label for="alasan-batal-{{ $p->id }}" class="block text-xs font-medium text-gray-600">Alasan pembatalan wajib diisi</label>
                 <textarea id="alasan-batal-{{ $p->id }}" name="alasan_batal" rows="2" minlength="5" maxlength="500" required placeholder="Contoh: sudah mendapatkan barang dari tempat lain" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-800">{{ old('alasan_batal') }}</textarea>
                 @error('alasan_batal') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+                @if ($p->status === 'disetujui')
+                  <p class="text-xs leading-relaxed text-amber-800">Jika petugas sudah membawa barang, admin akan menahan barang sampai barang kembali ke posko dan diperiksa.</p>
+                @endif
                 <button class="rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white">Kirim alasan & batalkan</button>
               </form>
             </details>

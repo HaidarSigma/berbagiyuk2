@@ -84,6 +84,8 @@
   @include('partials.media-barang', ['barang' => $b])
 </div>
           @php
+            $tugasPengantaran = null;
+            $petugasMengantar = false;
             if ($b->status === 'ditarik') {
               $statusTahapan = [
                 ['judul' => 'Donasi dikirim', 'keterangan' => 'Barang berhasil diajukan.', 'status' => 'selesai'],
@@ -194,6 +196,17 @@
             </summary>
             <div class="laporan-accordion-content">
               @include('partials.timeline-status', ['statusTahapan' => $statusTahapan])
+              @if ($petugasMengantar)
+                @if ($tugasPengantaran?->perkiraan_tiba_mulai_at && $tugasPengantaran?->perkiraan_tiba_sampai_at)
+                  <div class="mt-3 rounded-xl border border-blue-100 bg-blue-50 p-3">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-blue-800">Perkiraan waktu tiba di penerima</div>
+                    <div class="mt-1 text-sm font-bold text-gray-900">{{ $tugasPengantaran->perkiraan_tiba_mulai_at->locale('id')->translatedFormat('d F Y, H:i') }}–{{ $tugasPengantaran->perkiraan_tiba_sampai_at->locale('id')->translatedFormat('d F Y, H:i') }}</div>
+                    <p class="mt-1 text-xs text-gray-600">Perkiraan ini diisi petugas dan dapat berubah mengikuti kondisi perjalanan.</p>
+                  </div>
+                @else
+                  <div class="mt-3 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-600">Petugas belum mengisi perkiraan waktu tiba.</div>
+                @endif
+              @endif
               @if ($b->pengambilan && $b->pengambilan->foto_ambil)
                 <div class="mt-3 rounded-xl bg-blue-50 p-3">
                   <p class="mb-2 text-xs font-semibold text-blue-900">Foto bukti penjemputan petugas</p>
@@ -210,9 +223,18 @@
               @if ($b->status === 'selesai' && $tugasSerahSelesai?->foto_serah)
                 <div class="mt-3 rounded-xl bg-green-50 p-3">
                   <p class="mb-2 text-xs font-semibold text-green-900">Bukti serah terima kepada penerima</p>
-                  <a href="/bukti/{{ $tugasSerahSelesai->id }}/serah" target="_blank" rel="noopener" class="inline-block">
-                    <img src="/bukti/{{ $tugasSerahSelesai->id }}/serah" alt="Bukti barang {{ $b->judul }} sudah diterima" class="max-h-48 max-w-full rounded-lg border border-green-200 object-contain">
-                  </a>
+                  <div class="flex flex-wrap gap-2">
+                    @foreach ($tugasSerahSelesai->fotoSerahSemua() as $indeksFoto => $pathFoto)
+                      <a href="/bukti/{{ $tugasSerahSelesai->id }}/serah?foto={{ $indeksFoto }}" target="_blank" rel="noopener" class="inline-block">
+                        <img src="/bukti/{{ $tugasSerahSelesai->id }}/serah?foto={{ $indeksFoto }}" alt="Bukti barang {{ $b->judul }} nomor {{ $indeksFoto + 1 }}" loading="lazy" class="h-28 w-28 rounded-lg border border-green-200 object-cover">
+                      </a>
+                    @endforeach
+                  </div>
+                  @if ($tugasSerahSelesai->status_bukti_serah === 'menunggu_tinjauan')
+                    <p class="mt-2 text-xs text-amber-800">Bukti foto sedang ditinjau admin.</p>
+                  @elseif ($tugasSerahSelesai->status_bukti_serah === 'perlu_foto_ulang')
+                    <p class="mt-2 text-xs text-amber-800">Admin sedang meminta petugas mengirim foto bukti yang lebih jelas.</p>
+                  @endif
                   @if ($tugasSerahSelesai->selesai_at)
                     <p class="mt-2 text-xs text-green-800">Diterima {{ $tugasSerahSelesai->selesai_at->locale('id')->translatedFormat('d F Y, H:i') }}</p>
                   @endif
@@ -232,10 +254,13 @@
               </div>
             @endif
           @endforeach
+          @if ($b->pengambilan && (in_array($b->pengambilan->status, ['baru', 'ditugaskan'], true) || $b->pengambilan->laporanMasalah->isNotEmpty()))
+            @include('partials.form-laporan-pengambilan', ['pengambilan' => $b->pengambilan])
+          @endif
           @php
             $permintaanUntukLaporan = $b->permintaan->first(fn ($permintaan) => $permintaan->status === 'disetujui');
           @endphp
-          @if ($permintaanUntukLaporan)
+          @if ($permintaanUntukLaporan && $b->pengambilan?->status === 'selesai' && $b->pengambilan->laporanMasalah->isEmpty())
             @include('partials.form-laporan-masalah', ['permintaan' => $permintaanUntukLaporan])
           @endif
 

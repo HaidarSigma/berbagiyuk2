@@ -10,7 +10,7 @@ class LaporanMasalah extends Model
     protected $table = 'laporan_masalah';
 
     protected $fillable = [
-        'permintaan_id', 'pelapor_id', 'ditugaskan_ke', 'kategori', 'pesan', 'status',
+        'permintaan_id', 'pengambilan_id', 'pelapor_id', 'ditugaskan_ke', 'kategori', 'pesan', 'status',
         'foto_path', 'video_path', 'foto_tindak_lanjut_path', 'tanggapan', 'ditangani_oleh', 'ditangani_at',
     ];
 
@@ -52,6 +52,15 @@ class LaporanMasalah extends Model
         return self::KATEGORI_PERAN[$role] ?? [];
     }
 
+    public static function kategoriDonaturSesuaiKonteks(string $konteks): array
+    {
+        return $konteks === 'pengambilan'
+            ? array_intersect_key(self::kategoriUntuk('donatur'), array_flip([
+                'barang_belum_dijemput', 'kendala_penjemputan', 'barang_rusak_saat_dijemput', 'lainnya',
+            ]))
+            : array_intersect_key(self::kategoriUntuk('donatur'), array_flip(['status_donasi_tidak_sesuai', 'lainnya']));
+    }
+
     public static function labelKategori(string $kategori): string
     {
         foreach (self::KATEGORI_PERAN as $daftar) {
@@ -62,6 +71,8 @@ class LaporanMasalah extends Model
     }
 
     public function permintaan() { return $this->belongsTo(Permintaan::class); }
+    public function pengambilan() { return $this->belongsTo(Pengambilan::class); }
+    public function barangTerkait() { return $this->permintaan?->barang ?? $this->pengambilan?->barang; }
     public function pelapor() { return $this->belongsTo(User::class, 'pelapor_id'); }
     public function penangan() { return $this->belongsTo(User::class, 'ditangani_oleh'); }
     public function petugasDitugaskan() { return $this->belongsTo(User::class, 'ditugaskan_ke'); }

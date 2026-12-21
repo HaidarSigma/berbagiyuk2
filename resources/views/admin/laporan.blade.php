@@ -6,11 +6,12 @@
       @php
         $statusLabel = ['baru' => 'Baru', 'ditangani' => 'Sedang ditangani', 'selesai' => 'Selesai'];
         $kategoriLabel = \App\Models\LaporanMasalah::labelKategori($laporan->kategori);
+        $barang = $laporan->barangTerkait();
       @endphp
       <details class="laporan-accordion rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
         <summary class="laporan-accordion-summary flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 p-4">
           <div class="min-w-0">
-            <h2 class="font-bold">{{ $laporan->permintaan?->barang?->judul ?? 'Barang tidak tersedia' }} <span class="text-sm font-normal text-gray-500">· Permintaan #{{ $laporan->permintaan_id }}</span></h2>
+            <h2 class="font-bold">{{ $barang?->judul ?? 'Barang tidak tersedia' }} <span class="text-sm font-normal text-gray-500">· {{ $laporan->pengambilan_id ? 'Tugas penjemputan #'.$laporan->pengambilan_id : 'Permintaan #'.$laporan->permintaan_id }}</span></h2>
             <p class="text-sm text-gray-600 dark:text-gray-300">{{ $laporan->kode_tiket }} · {{ $kategoriLabel }} · {{ $laporan->created_at->locale('id')->diffForHumans() }}</p>
             <p class="mt-1 truncate text-xs text-gray-500 dark:text-gray-400">{{ \Illuminate\Support\Str::limit($laporan->pesan, 100) }}</p>
           </div>

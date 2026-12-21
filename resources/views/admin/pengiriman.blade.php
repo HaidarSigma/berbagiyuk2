@@ -1,6 +1,16 @@
 @extends('admin.layout')
 @section('judul', 'Riwayat Pengiriman')
 @section('isi')
+  <style>
+    @keyframes pengiriman-tab-geser {
+      from { opacity: 0; transform: translateX(16px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .admin-tab-slide { animation: pengiriman-tab-geser .28s ease-out both; }
+    @media (prefers-reduced-motion: reduce) {
+      .admin-tab-slide { animation: none; }
+    }
+  </style>
   @php
     $label = [
       'baru'       => ['Belum diambil petugas', 'bg-yellow-100 text-yellow-800'],
@@ -16,6 +26,7 @@
     ];
   @endphp
 
+  <div class="admin-tab-slide">
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
     @foreach ($kartu as [$nama, $nilai, $ic, $warna])
       <div class="bg-white rounded-2xl p-4 shadow-sm">
@@ -30,12 +41,17 @@
     <div class="mb-4 bg-red-50 text-red-700 text-sm rounded-lg p-3">@foreach (array_unique($errors->all()) as $e)<p>{{ $e }}</p>@endforeach</div>
   @endif
 
-  <div class="flex gap-2 mb-4 text-sm">
-    <a href="/admin/pengiriman?tab=selesai" class="px-4 py-2 rounded-full {{ $tab === 'selesai' ? 'bg-green-800 text-white font-semibold' : 'bg-white text-gray-600' }}">Terkirim</a>
-    <a href="/admin/pengiriman?tab=berlangsung" class="px-4 py-2 rounded-full {{ $tab === 'berlangsung' ? 'bg-green-800 text-white font-semibold' : 'bg-white text-gray-600' }}">Berlangsung</a>
-    <a href="/admin/pengiriman?tab=terlambat" class="px-4 py-2 rounded-full {{ $tab === 'terlambat' ? 'bg-red-700 text-white font-semibold' : 'bg-white text-gray-600' }}">Jemput terlambat</a>
-    <a href="/admin/pengiriman?tab=pengambilan" class="px-4 py-2 rounded-full {{ $tab === 'pengambilan' ? 'bg-green-800 text-white font-semibold' : 'bg-white text-gray-600' }}">Bukti Pengambilan</a>
-    <a href="/admin/pengiriman?tab=ditinjau" class="px-4 py-2 rounded-full {{ $tab === 'ditinjau' ? 'bg-red-700 text-white font-semibold' : 'bg-white text-gray-600' }}">Perlu Ditinjau</a>
+  <div class="mb-4">
+    <nav aria-label="Filter status pengiriman" data-tab-rail="admin-pengiriman" class="by-tab-rail">
+      <span class="by-tab-hover" aria-hidden="true"></span>
+      <span class="by-tab-indikator" aria-hidden="true"></span>
+      <a href="/admin/pengiriman?tab=selesai" class="by-tab-link {{ $tab === 'selesai' ? 'is-active' : '' }}">Terkirim</a>
+      <a href="/admin/pengiriman?tab=berlangsung" class="by-tab-link {{ $tab === 'berlangsung' ? 'is-active' : '' }}">Berlangsung</a>
+      <a href="/admin/pengiriman?tab=terlambat" class="by-tab-link is-danger {{ $tab === 'terlambat' ? 'is-active' : '' }}">Jemput terlambat</a>
+      <a href="/admin/pengiriman?tab=pengambilan" class="by-tab-link {{ $tab === 'pengambilan' ? 'is-active' : '' }}">Bukti Pengambilan</a>
+      <a href="/admin/pengiriman?tab=ditinjau" class="by-tab-link {{ $tab === 'ditinjau' ? 'is-active' : '' }}">Perlu Ditinjau</a>
+      <a href="/admin/pengiriman?tab=pengantaran-gagal" class="by-tab-link {{ $tab === 'pengantaran-gagal' ? 'is-active' : '' }}">Pengantaran gagal</a>
+    </nav>
   </div>
 
   <form method="GET" class="bg-white rounded-2xl shadow-sm p-4 grid sm:grid-cols-2 lg:grid-cols-6 gap-3 mb-5">
@@ -59,7 +75,69 @@
     </div>
   @endif
 
-  @if ($tab === 'terlambat')
+  @if ($tab === 'pengantaran-gagal')
+    <div class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-900">
+      <b>Pengantaran belum berhasil.</b> Barang tetap dialokasikan untuk penerima yang sama sampai admin mengonfirmasi jadwal baru. Jika penyaluran harus dihentikan, gunakan penarikan barang.
+    </div>
+    <div class="space-y-4">
+      @forelse ($daftar as $t)
+        @php
+          $barangGagal = $t->permintaan->barang;
+          $penerimaGagal = $t->permintaan->penerima;
+        @endphp
+        <article class="overflow-hidden rounded-2xl border border-amber-100 bg-white shadow-sm">
+          <div class="grid gap-5 p-4 md:p-5 xl:grid-cols-[minmax(0,1fr)_minmax(300px,0.8fr)]">
+            <div class="min-w-0 space-y-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">Menunggu keputusan admin</span>
+                <span class="text-xs text-gray-500">Dilaporkan {{ $t->pengantaran_dilaporkan_at?->locale('id')->diffForHumans() ?? '—' }}</span>
+              </div>
+              <div>
+                <h3 class="text-lg font-bold text-gray-900">{{ $barangGagal->judul }}</h3>
+                <p class="text-sm text-gray-500">{{ $barangGagal->kategori->nama }}@if ($barangGagal->jumlahLabel()) · {{ $barangGagal->jumlahLabel() }}@endif</p>
+              </div>
+              <div class="grid gap-3 rounded-xl bg-gray-50 p-3 text-sm sm:grid-cols-2">
+                <div><div class="text-xs font-semibold uppercase tracking-wide text-gray-400">Penerima</div><div class="font-semibold text-gray-800">{{ $penerimaGagal->name }}</div><div class="text-gray-500">{{ $penerimaGagal->no_hp ?: 'Nomor telepon belum tersedia' }}</div></div>
+                <div><div class="text-xs font-semibold uppercase tracking-wide text-gray-400">Petugas</div><div class="font-semibold text-gray-800">{{ $t->petugas->name ?? '—' }}</div><div class="text-gray-500">{{ $t->petugas->no_hp ?? 'Nomor telepon belum tersedia' }}</div></div>
+              </div>
+              <div class="rounded-xl border border-amber-100 p-3 text-sm">
+                <div class="font-semibold text-gray-700">Alasan pengantaran belum berhasil</div>
+                <p class="mt-1 whitespace-pre-line leading-relaxed text-gray-600">{{ $t->alasan_pengantaran_gagal }}</p>
+              </div>
+              @if ($t->usulan_jadwal_ulang_at)
+                <p class="text-sm text-gray-600">Usulan petugas: <b>{{ $t->usulan_jadwal_ulang_at->locale('id')->translatedFormat('l, d F Y H:i') }}</b></p>
+              @endif
+            </div>
+            <div class="space-y-4 rounded-xl bg-gray-50 p-4">
+              <form method="POST" action="/admin/pengiriman/{{ $t->id }}/jadwalkan-ulang?tab=pengantaran-gagal" class="space-y-3">
+                @csrf
+                <div>
+                  <label for="jadwal-ulang-{{ $t->id }}" class="mb-1 block text-sm font-semibold text-gray-800">Jadwal pengantaran baru</label>
+                  <input id="jadwal-ulang-{{ $t->id }}" type="datetime-local" name="jadwal_ulang_at" value="{{ $t->usulan_jadwal_ulang_at?->format('Y-m-d\\TH:i') }}" required class="w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-100">
+                </div>
+                <p class="text-xs leading-relaxed text-gray-500">Konfirmasi jadwal akan mengirim pemberitahuan ke penerima dan petugas. Barang tetap untuk penerima ini.</p>
+                <button class="w-full rounded-lg bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800">Konfirmasi jadwal ulang</button>
+              </form>
+              <details class="rounded-lg border border-red-200 bg-white p-3">
+                <summary class="cursor-pointer text-sm font-semibold text-red-700">Hentikan penyaluran barang</summary>
+                <form method="POST" action="/admin/pengiriman/{{ $t->id }}/tarik?tab=pengantaran-gagal" class="mt-3 space-y-2" data-konfirmasi="Tarik barang ini dari penyaluran? Permintaan penerima akan dibatalkan dan barang masuk riwayat penarikan.">
+                  @csrf
+                  <label for="alasan-tarik-{{ $t->id }}" class="block text-xs font-medium text-gray-600">Alasan penarikan</label>
+                  <textarea id="alasan-tarik-{{ $t->id }}" name="alasan_ditarik" rows="3" maxlength="500" required placeholder="Jelaskan alasan barang ditarik" class="w-full resize-y rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-100"></textarea>
+                  <button class="w-full rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50">Tarik barang</button>
+                </form>
+              </details>
+            </div>
+          </div>
+        </article>
+      @empty
+        <div class="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center">
+          <div class="font-semibold text-gray-700">Tidak ada pengantaran yang menunggu tinjauan</div>
+          <p class="mt-1 text-sm text-gray-500">Laporan dari petugas akan muncul di sini.</p>
+        </div>
+      @endforelse
+    </div>
+  @elseif ($tab === 'terlambat')
     <div class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
       <b>Penjemputan terlambat:</b> tugas belum selesai diambil lebih dari 2 jam sejak diterima petugas. Hubungi petugas dulu; permintaan pengalihan baru dapat dikirim setelah 30 menit.
     </div>
@@ -215,7 +293,7 @@
                 {{ $sejak->locale('id')->diffForHumans() }}
               @endif
             </td>
-            <td class="p-3 text-xs">
+              <td class="p-3 text-xs">
               <div class="flex flex-wrap gap-2">
                 @if ($b->pengambilan?->foto_ambil)
                   <a target="_blank" rel="noopener" href="/bukti-pengambilan/{{ $b->pengambilan->id }}" class="block w-16 text-center font-semibold text-green-800">
@@ -229,15 +307,38 @@
                   </a>
                 @endif
                 @if ($t->foto_serah)
-                  <a target="_blank" rel="noopener" href="/bukti/{{ $t->id }}/serah" class="block w-16 text-center font-semibold text-green-800">
-                    <img src="/bukti/{{ $t->id }}/serah" alt="Foto bukti serah terima {{ $b->judul }}" loading="lazy" class="h-14 w-16 rounded-lg border border-gray-200 object-cover">
-                    <span class="mt-1 block">Serah terima</span>
-                  </a>
+                  @foreach ($t->fotoSerahSemua() as $indeksFoto => $pathFoto)
+                    <a target="_blank" rel="noopener" href="/bukti/{{ $t->id }}/serah?foto={{ $indeksFoto }}" class="block w-16 text-center font-semibold text-green-800">
+                      <img src="/bukti/{{ $t->id }}/serah?foto={{ $indeksFoto }}" alt="Foto bukti serah terima {{ $b->judul }} nomor {{ $indeksFoto + 1 }}" loading="lazy" class="h-14 w-16 rounded-lg border border-gray-200 object-cover">
+                      <span class="mt-1 block">Serah {{ $indeksFoto + 1 }}</span>
+                    </a>
+                  @endforeach
                 @endif
                 @if (! $b->pengambilan?->foto_ambil && ! $t->foto_ambil && ! $t->foto_serah)
-                  <span class="text-gray-400">Belum ada bukti</span>
+              <span class="text-gray-400">Belum ada bukti</span>
                 @endif
               </div>
+              @if ($t->foto_serah && $t->status_bukti_serah === 'menunggu_tinjauan')
+                <div class="mt-3 min-w-56 space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                  <div class="font-semibold text-amber-900">Foto menunggu tinjauan</div>
+                  <form method="POST" action="/admin/pengiriman/{{ $t->id }}/foto-serah/setujui" data-konfirmasi="Setujui foto bukti serah terima ini?">
+                    @csrf
+                    <button class="w-full rounded-lg bg-green-700 px-3 py-2 text-xs font-semibold text-white hover:bg-green-800">Setujui bukti</button>
+                  </form>
+                  <details class="rounded-lg border border-amber-200 bg-white p-2">
+                    <summary class="cursor-pointer font-semibold text-amber-900">Minta foto ulang</summary>
+                    <form method="POST" action="/admin/pengiriman/{{ $t->id }}/foto-serah/minta-ulang" class="mt-2 space-y-2">
+                      @csrf
+                      <textarea name="alasan" rows="2" maxlength="500" required placeholder="Jelaskan bagian foto yang perlu diperbaiki" class="w-full rounded-lg border border-gray-300 px-2.5 py-2 text-xs focus:border-amber-500 focus:outline-none"></textarea>
+                      <button class="w-full rounded-lg border border-amber-300 px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-50">Kirim permintaan foto ulang</button>
+                    </form>
+                  </details>
+                </div>
+              @elseif ($t->status_bukti_serah === 'perlu_foto_ulang')
+                <div class="mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">Menunggu petugas mengunggah foto ulang</div>
+              @elseif ($t->foto_serah && $t->status_bukti_serah === 'disetujui')
+                <div class="mt-2 text-xs font-semibold text-green-700">Bukti disetujui</div>
+              @endif
             </td>
           </tr>
         @empty
@@ -248,4 +349,5 @@
   </div>
   @endif
   <div class="mt-4">{{ $daftar->links() }}</div>
+  </div>
 @endsection

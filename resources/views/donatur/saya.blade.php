@@ -26,6 +26,9 @@
     @if (session('status'))
       <div class="bg-green-50 text-green-800 text-sm rounded-lg p-3">{{ session('status') }}</div>
     @endif
+    @if (session('error'))
+      <div role="alert" class="bg-red-50 text-red-800 text-sm rounded-lg p-3">{{ session('error') }}</div>
+    @endif
 
     <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800">
       <form method="GET" action="/barang-saya" class="flex flex-wrap items-end gap-3">
@@ -52,13 +55,14 @@
     @endphp
 
     @forelse ($barang as $b)
-      <div id="barang-{{ $b->id }}" class="bg-white rounded-xl p-4 shadow-sm flex gap-4">
-        <div class="w-24 h-24 shrink-0 rounded-lg bg-gray-200 overflow-hidden">
+      <div id="barang-{{ $b->id }}" class="scroll-mt-24 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition-shadow hover:shadow-md dark:border-gray-700 dark:bg-gray-800 sm:p-5">
+        <div class="flex flex-col gap-3 sm:flex-row sm:gap-4">
+        <div class="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-gray-100 dark:bg-gray-700">
           @if ($b->foto)<img src="{{ \App\Support\Gambar::url($b->foto) }}" class="w-full h-full object-cover">@endif
         </div>
-        <div class="flex-1">
-          <div class="flex justify-between items-start gap-2">
-            <div class="font-semibold">{{ $b->judul }}</div>
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="min-w-0 break-words font-semibold text-gray-900 dark:text-white">{{ $b->judul }}</div>
              @if ($b->donasi_id)<span class="text-[11px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{{ $b->donasi?->barangs?->count() ?? 1 }} barang dalam donasi</span>@endif
             @if ($b->status === 'ditarik')
               <span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">Ditarik</span>
@@ -84,6 +88,56 @@
   @include('partials.media-barang', ['barang' => $b])
 </div>
           @php
+            $punyaPermintaanAktif = $b->permintaan->contains(fn ($p) => in_array($p->status, ['menunggu', 'disetujui'], true));
+            $sudahDialokasikan = $b->kebutuhan_mendesak_item_id || $b->donasi?->kebutuhan_mendesak_id;
+            $pilihanTarget = $targetKebutuhan->filter(fn ($target) => mb_strtolower(trim($target->satuan)) === mb_strtolower(trim((string) $b->satuan)));
+          @endphp
+          @if ($b->kebutuhanMendesakItem)
+            <div class="mt-3 flex items-start gap-2 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-900 dark:border-green-900 dark:bg-green-950/30 dark:text-green-200">
+              <x-ikon nama="cek" class="mt-0.5 h-4 w-4 shrink-0" />
+              <p><span class="font-semibold">Dialokasikan ke kebutuhan mendesak</span><span class="block text-xs">{{ $b->kebutuhanMendesakItem->nama }} · {{ $b->kebutuhanMendesakItem->kebutuhanMendesak?->judul }}</span></p>
+            </div>
+          @elseif ($b->kebutuhan_mendesak_status === 'menunggu_persetujuan_donatur')
+            <section class="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-950 dark:border-amber-900 dark:bg-amber-950/20 dark:text-amber-100">
+              <div class="flex items-start gap-2">
+                <x-ikon nama="pesan" class="mt-0.5 h-4 w-4 shrink-0" />
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-bold">Persetujuanmu diperlukan</h3><span class="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold dark:bg-amber-900/50">Belum dipindahkan</span></div>
+                  <p class="mt-1 text-xs leading-relaxed">Admin mengusulkan <b>{{ $b->judul }}</b> untuk <b>{{ $b->kebutuhanMendesakTujuan?->nama }}</b> di kampanye {{ $b->kebutuhanMendesakTujuan?->kebutuhanMendesak?->judul }}. Pilih keputusanmu.</p>
+                </div>
+              </div>
+              <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <form method="POST" action="/barang-saya/{{ $b->id }}/kebutuhan-mendesak/tanggapi">@csrf<input type="hidden" name="keputusan" value="setuju"><button class="w-full rounded-lg bg-green-700 px-3 py-2 text-xs font-bold text-white transition hover:bg-green-800">Setujui usulan</button></form>
+                <form method="POST" action="/barang-saya/{{ $b->id }}/kebutuhan-mendesak/tanggapi">@csrf<input type="hidden" name="keputusan" value="tidak_setuju"><button class="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 transition hover:bg-amber-100 dark:border-amber-800 dark:bg-gray-900 dark:text-gray-200">Tolak usulan</button></form>
+              </div>
+            </section>
+          @elseif ($b->kebutuhan_mendesak_status === 'menunggu_pemeriksaan_admin')
+            <div class="mt-3 flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-blue-950 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-100">
+              <span class="mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full bg-blue-500"></span><p class="text-xs leading-relaxed"><b>Menunggu pemeriksaan admin</b><span class="block">Tujuan: {{ $b->kebutuhanMendesakTujuan?->nama }} · {{ $b->kebutuhanMendesakTujuan?->kebutuhanMendesak?->judul }}. Barang belum dipindahkan.</span></p>
+            </div>
+          @elseif ($b->kebutuhan_mendesak_status === 'ditolak')
+            <div class="mt-3 rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"><b>Pengajuan belum disetujui.</b> {{ $b->kebutuhan_mendesak_catatan }}</div>
+          @endif
+          @if ($b->verifikasi === 'disetujui' && in_array($b->status, ['menunggu_ambil', 'tersedia'], true) && ! $punyaPermintaanAktif && ! $sudahDialokasikan && in_array($b->kebutuhan_mendesak_status, [null, 'ditolak'], true) && $pilihanTarget->isNotEmpty())
+            <details class="mt-3 overflow-hidden rounded-xl border border-orange-200 bg-orange-50 dark:border-orange-900 dark:bg-orange-950/20">
+              <summary class="cursor-pointer px-3 py-3 text-sm font-semibold text-orange-950 transition hover:bg-orange-100 dark:text-orange-100 dark:hover:bg-orange-950/40">Ajukan ke kebutuhan mendesak</summary>
+              <div class="border-t border-orange-200 px-3 pb-3 pt-2 dark:border-orange-900">
+              <p class="text-xs leading-relaxed text-orange-950 dark:text-orange-100">Admin akan memeriksa kecocokan barang, jumlah, satuan, dan kondisinya sebelum menyetujui.</p>
+              <form method="POST" action="/barang-saya/{{ $b->id }}/kebutuhan-mendesak/{{ $pilihanTarget->first()->id }}" class="mt-3 space-y-2" data-memuat="Mengirim pengajuan...">
+                @csrf
+                <label class="block text-xs font-semibold text-orange-950">Pilih kebutuhan
+                  <select name="target_id" class="mt-1 w-full rounded-lg border border-orange-200 bg-white px-3 py-2 text-sm dark:bg-gray-900" onchange="this.form.action='/barang-saya/{{ $b->id }}/kebutuhan-mendesak/'+this.value" required>
+                    @foreach ($pilihanTarget as $target)
+                      <option value="{{ $target->id }}">{{ $target->nama }} · {{ $target->satuan }} · {{ $target->kebutuhanMendesak?->judul }}</option>
+                    @endforeach
+                  </select>
+                </label>
+                <button class="w-full rounded-lg bg-orange-700 px-3 py-2 text-sm font-semibold text-white transition hover:bg-orange-800 sm:w-auto">Kirim pengajuan</button>
+              </form>
+              </div>
+            </details>
+          @endif
+          @php
             $tugasPengantaran = null;
             $petugasMengantar = false;
             if ($b->status === 'ditarik') {
@@ -105,7 +159,7 @@
               $tugasPengantaran = $permintaanDisetujui?->tugas;
               $petugasMengantar = $tugasPengantaran?->status === 'ditugaskan';
               $menungguPetugasPengantaran = $tugasPengantaran?->status === 'baru';
-              $kampanyeMendesak = $b->donasi?->kebutuhanMendesak;
+              $kampanyeMendesak = $b->donasi?->kebutuhanMendesak ?? $b->kebutuhanMendesakItem?->kebutuhanMendesak;
 
               $statusTahapan = [
                 ['judul' => 'Donasi dikirim', 'keterangan' => 'Barang berhasil diajukan.', 'status' => 'selesai'],
@@ -282,6 +336,7 @@
               </form>
             @endif
           </div>
+        </div>
         </div>
       </div>
     @empty

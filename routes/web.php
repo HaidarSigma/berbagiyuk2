@@ -164,6 +164,8 @@ Route::middleware(['auth', 'verified', 'pin', 'password.baru', 'totp'])->group(f
     Route::post('/berbagi', [DonaturBarangController::class, 'store']);
     Route::get('/barang-saya', [DonaturBarangController::class, 'saya']);
     Route::post('/barang-saya/{barang}/tarik', [DonaturBarangController::class, 'tarik']);
+    Route::post('/barang-saya/{barang}/kebutuhan-mendesak/tanggapi', [DonaturBarangController::class, 'tanggapiUsulanKebutuhanMendesak']);
+    Route::post('/barang-saya/{barang}/kebutuhan-mendesak/{target}', [DonaturBarangController::class, 'ajukanKeKebutuhanMendesak']);
     Route::get('/barang-saya/{barang}/ubah', [DonaturBarangController::class, 'edit']);
     Route::post('/barang-saya/{barang}/ubah', [DonaturBarangController::class, 'update']);
     Route::get('/bukti/{tugas}/{jenis}', [PetugasController::class, 'bukti']);
@@ -236,6 +238,8 @@ Route::middleware(['auth', 'verified', 'pin', 'password.baru', 'admin', 'totp'])
     Route::get('/barang/arsip', [AdminBarangController::class, 'arsip']);
     Route::get('/barang/arsip/ekspor', [AdminBarangController::class, 'eksporArsip']);
     Route::post('/barang/{barang}/tarik', [AdminBarangController::class, 'tarik']);
+    Route::post('/barang/{barang}/usulkan-kebutuhan-mendesak', [AdminBarangController::class, 'usulkanPemindahan']);
+    Route::post('/barang/{barang}/tanggapi-kebutuhan-mendesak', [AdminBarangController::class, 'tanggapiPemindahan']);
     Route::delete('/barang/{barang}/foto/{foto}', [AdminBarangController::class, 'hapusFoto']);
     Route::post('/barang/{barang}/setujui', [AdminBarangController::class, 'setujui']);
     Route::post('/barang/{barang}/tolak', [AdminBarangController::class, 'tolak']);

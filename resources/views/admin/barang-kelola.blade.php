@@ -17,6 +17,38 @@
     </nav>
   </div>
 
+  @if ($pengajuanPemindahan->isNotEmpty())
+    <section class="mb-5 space-y-3">
+      <h2 class="text-lg font-bold">Pengajuan kebutuhan mendesak</h2>
+      @foreach ($pengajuanPemindahan as $pengajuan)
+        <article class="rounded-2xl border border-orange-200 bg-orange-50 p-4 dark:border-orange-900 dark:bg-orange-950/20">
+          <div class="grid min-w-0 gap-4 lg:grid-cols-[170px_minmax(0,1fr)_260px] lg:items-start">
+            <div class="min-w-0 overflow-hidden">@include('partials.media-barang', ['barang' => $pengajuan])</div>
+            <div class="min-w-0">
+              <h3 class="font-bold">{{ $pengajuan->judul }} · {{ $pengajuan->kategori?->nama }}</h3>
+              <p class="text-sm">{{ $pengajuan->jumlahLabel() }} · Donatur: {{ $pengajuan->user?->name }}</p>
+              <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">Tujuan: {{ $pengajuan->kebutuhanMendesakTujuan?->nama }} · {{ $pengajuan->kebutuhanMendesakTujuan?->kebutuhanMendesak?->judul }}</p>
+              <p class="mt-1 text-xs font-semibold {{ $pengajuan->kebutuhan_mendesak_status === 'menunggu_persetujuan_donatur' ? 'text-amber-800' : 'text-blue-800' }}">
+                {{ $pengajuan->kebutuhan_mendesak_status === 'menunggu_persetujuan_donatur' ? 'Menunggu persetujuan donatur' : 'Menunggu pemeriksaan admin' }}
+              </p>
+              @if ($pengajuan->kebutuhan_mendesak_status === 'menunggu_pemeriksaan_admin')
+                <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">{{ $pengajuan->kebutuhan_mendesak_diajukan_oleh === 'donatur' ? 'Donatur yang mengajukan.' : 'Donatur sudah menyetujui usulan.' }} Periksa kecocokan jenis barang, jumlah, satuan, dan kondisi sebelum menyetujui.</p>
+              @else
+                <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">Hubungi donatur melalui kontak yang tersedia jika perlu. Barang belum dipindahkan.</p>
+              @endif
+            </div>
+            @if ($pengajuan->kebutuhan_mendesak_status === 'menunggu_pemeriksaan_admin')
+              <div class="flex min-w-0 flex-col gap-2">
+                <form method="POST" action="/admin/barang/{{ $pengajuan->id }}/tanggapi-kebutuhan-mendesak">@csrf<input type="hidden" name="keputusan" value="setujui"><button class="w-full rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white">Cocok, pindahkan barang</button></form>
+                <form method="POST" action="/admin/barang/{{ $pengajuan->id }}/tanggapi-kebutuhan-mendesak" class="space-y-2">@csrf<input type="hidden" name="keputusan" value="tolak"><textarea name="catatan" required maxlength="500" rows="2" placeholder="Alasan jika barang tidak cocok" class="w-full rounded-lg border border-orange-200 px-3 py-2 text-sm dark:bg-gray-900"></textarea><button class="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold">Tolak pengajuan</button></form>
+              </div>
+            @endif
+          </div>
+        </article>
+      @endforeach
+    </section>
+  @endif
+
   <div class="space-y-4">
     @forelse ($barang as $b)
       <article class="rounded-2xl bg-white p-4 shadow-sm dark:bg-gray-800 sm:p-5">
@@ -52,6 +84,25 @@
             </form>
           @endif
         </div>
+        @php
+          $targetCocokSatuan = $targetKebutuhan->filter(fn ($target) => mb_strtolower(trim($target->satuan)) === mb_strtolower(trim((string) $b->satuan)));
+          $permintaanAktif = $b->permintaan->contains(fn ($p) => in_array($p->status, ['menunggu', 'disetujui'], true));
+        @endphp
+        @if ($tab === 'aktif' && $b->verifikasi === 'disetujui' && in_array($b->status, ['menunggu_ambil', 'tersedia'], true) && ! $permintaanAktif && ! $b->kebutuhan_mendesak_item_id && ! $b->donasi?->kebutuhan_mendesak_id && in_array($b->kebutuhan_mendesak_status, [null, 'ditolak'], true) && $targetCocokSatuan->isNotEmpty())
+          <details class="mt-4 rounded-xl border border-orange-200 bg-orange-50 p-3 dark:border-orange-900 dark:bg-orange-950/20">
+            <summary class="cursor-pointer text-sm font-semibold text-orange-900 dark:text-orange-200">Usulkan ke kebutuhan mendesak</summary>
+            <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">Barang baru dipindahkan setelah donatur menyetujui dan admin memeriksa kecocokannya.</p>
+            <form method="POST" action="/admin/barang/{{ $b->id }}/usulkan-kebutuhan-mendesak" class="mt-2 flex flex-wrap items-center gap-2">@csrf
+              <select name="target_id" required class="min-w-56 flex-1 rounded-lg border border-orange-200 bg-white px-3 py-2 text-sm dark:bg-gray-900">
+                <option value="">Pilih kebutuhan yang cocok</option>
+                @foreach ($targetCocokSatuan as $target)
+                  <option value="{{ $target->id }}">{{ $target->nama }} · {{ $target->satuan }} · {{ $target->kebutuhanMendesak?->judul }}</option>
+                @endforeach
+              </select>
+              <button class="rounded-lg bg-orange-700 px-4 py-2 text-sm font-semibold text-white">Minta persetujuan donatur</button>
+            </form>
+          </details>
+        @endif
       </article>
     @empty
       <p class="rounded-xl bg-white p-5 text-gray-500 dark:bg-gray-800">{{ $tab === 'aktif' ? 'Tidak ada barang yang masih berjalan.' : 'Belum ada barang yang ditarik.' }}</p>

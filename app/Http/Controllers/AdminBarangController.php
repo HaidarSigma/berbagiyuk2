@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Barang;
+use App\Models\KebutuhanMendesak;
+use App\Models\KebutuhanMendesakItem;
 use App\Models\BarangMedia;
 use App\Models\Kategori;
 use App\Models\User;
@@ -16,6 +18,7 @@ use App\Notifications\StatusDonasiBerubah;
 use App\Support\NotifikasiPetugas;
 use App\Support\PeriodeGrafik;
 use App\Support\PenarikanBarang;
+use App\Support\KelayakanPemindahanBarang;
 
 class AdminBarangController extends Controller
 {
@@ -72,14 +75,91 @@ class AdminBarangController extends Controller
     public function kelola(Request $request)
     {
         $tab = $request->query('tab') === 'ditarik' ? 'ditarik' : 'aktif';
-        $query = Barang::with('kategori', 'user', 'pengambilan.petugas', 'permintaan.penerima', 'permintaan.tugas.petugas')
+        $query = Barang::with('kategori', 'user', 'donasi.kebutuhanMendesak', 'pengambilan.petugas', 'permintaan.penerima', 'permintaan.tugas.petugas', 'kebutuhanMendesakTujuan.kebutuhanMendesak', 'kebutuhanMendesakItem.kebutuhanMendesak')
             ->when($tab === 'ditarik', fn ($q) => $q->where('status', 'ditarik'), fn ($q) => $q->whereNotIn('status', ['ditarik', 'selesai']))
             ->latest();
 
         return view('admin.barang-kelola', [
             'barang' => $query->paginate(20)->withQueryString(),
             'tab' => $tab,
+            'pengajuanPemindahan' => Barang::with(['user', 'kategori', 'kebutuhanMendesakTujuan.kebutuhanMendesak'])
+                ->whereIn('kebutuhan_mendesak_status', ['menunggu_persetujuan_donatur', 'menunggu_pemeriksaan_admin'])
+                ->latest('updated_at')->get(),
+            'targetKebutuhan' => KebutuhanMendesakItem::with('kebutuhanMendesak')
+                ->whereHas('kebutuhanMendesak', fn ($q) => $q->where('status', 'mendukung'))
+                ->orderBy('nama')->get(),
         ]);
+    }
+
+    public function usulkanPemindahan(Request $request, Barang $barang)
+    {
+        $data = $request->validate([
+            'target_id' => ['required', 'integer', 'exists:kebutuhan_mendesak_items,id'],
+        ]);
+        $target = KebutuhanMendesakItem::findOrFail($data['target_id']);
+        $alasan = KelayakanPemindahanBarang::alasanTidakLayak($barang, $target);
+        if ($alasan) return back()->with('error', $alasan);
+
+        DB::transaction(function () use ($barang, $target) {
+            $terkunci = Barang::whereKey($barang->id)->lockForUpdate()->firstOrFail();
+            $alasan = KelayakanPemindahanBarang::alasanTidakLayak($terkunci, $target);
+            abort_if($alasan, 422, $alasan);
+            $terkunci->update([
+                'kebutuhan_mendesak_tujuan_id' => $target->id,
+                'kebutuhan_mendesak_status' => 'menunggu_persetujuan_donatur',
+                'kebutuhan_mendesak_diajukan_oleh' => 'admin',
+                'kebutuhan_mendesak_catatan' => null,
+                'kebutuhan_mendesak_dikonfirmasi_at' => null,
+            ]);
+        });
+
+        $barang->user?->notify(new StatusDonasiBerubah(
+            'Persetujuan pemindahan barang',
+            'Admin mengusulkan barang "'.$barang->judul.'" untuk kebutuhan mendesak "'.$target->nama.'". Beri keputusan di halaman Barang Saya.',
+            '/barang-saya#barang-'.$barang->id
+        ));
+        LogAktivitas::catat('usulan_pemindahan_kebutuhan_mendesak', $barang->judul.' menunggu persetujuan donatur untuk '.$target->nama);
+
+        return back()->with('status', 'Usulan dikirim ke donatur. Barang belum dipindahkan.');
+    }
+
+    public function tanggapiPemindahan(Request $request, Barang $barang)
+    {
+        $data = $request->validate([
+            'keputusan' => ['required', 'in:setujui,tolak'],
+            'catatan' => ['nullable', 'string', 'max:500', 'required_if:keputusan,tolak'],
+        ]);
+        abort_unless($barang->kebutuhan_mendesak_status === 'menunggu_pemeriksaan_admin' && $barang->kebutuhan_mendesak_tujuan_id, 409);
+        $target = KebutuhanMendesakItem::with('kebutuhanMendesak')->findOrFail($barang->kebutuhan_mendesak_tujuan_id);
+
+        if ($data['keputusan'] === 'setujui') {
+            $alasan = KelayakanPemindahanBarang::alasanTidakLayak($barang, $target, true);
+            if ($alasan) return back()->with('error', 'Barang belum bisa dipindahkan: '.$alasan);
+            DB::transaction(function () use ($barang, $target, $request) {
+                $terkunci = Barang::whereKey($barang->id)->lockForUpdate()->firstOrFail();
+                $alasan = KelayakanPemindahanBarang::alasanTidakLayak($terkunci, $target, true);
+                abort_if($alasan, 422, $alasan);
+                $terkunci->update([
+                    'kebutuhan_mendesak_item_id' => $target->id,
+                    'kebutuhan_mendesak_status' => 'disetujui',
+                    'kebutuhan_mendesak_catatan' => 'Diperiksa dan disetujui admin '.$request->user()->name.'.',
+                ]);
+            });
+            $target->kebutuhanMendesak?->perbaruiStatusProgres();
+            $barang->user?->notify(new StatusDonasiBerubah('Barang dialihkan ke kebutuhan mendesak', 'Barang "'.$barang->judul.'" sudah disetujui admin untuk kebutuhan "'.$target->nama.'".', '/barang-saya#barang-'.$barang->id));
+            LogAktivitas::catat('barang_dipindahkan_ke_kebutuhan_mendesak', $barang->judul.' dialihkan ke '.$target->nama);
+
+            return back()->with('status', 'Barang cocok dan sudah dipindahkan ke kebutuhan mendesak.');
+        }
+
+        $barang->update([
+            'kebutuhan_mendesak_status' => 'ditolak',
+            'kebutuhan_mendesak_catatan' => $data['catatan'],
+        ]);
+        $barang->user?->notify(new StatusDonasiBerubah('Pengajuan kebutuhan mendesak belum disetujui', 'Barang "'.$barang->judul.'" belum dipindahkan. Catatan admin: '.$data['catatan'], '/barang-saya#barang-'.$barang->id));
+        LogAktivitas::catat('pemindahan_kebutuhan_mendesak_ditolak', $barang->judul.' — '.$data['catatan']);
+
+        return back()->with('status', 'Pengajuan ditolak. Barang tetap pada penyaluran semula.');
     }
 
     private function filterArsip(Request $request): array

@@ -13,7 +13,10 @@ use App\Models\Donasi;
 use Illuminate\Support\Facades\DB;
 use App\Support\Wilayah;
 use App\Support\NotifikasiAdmin;
+use App\Support\KelayakanPemindahanBarang;
 use App\Models\Pengambilan;
+use App\Models\LogAktivitas;
+use App\Notifications\StatusDonasiBerubah;
 use App\Support\Gambar;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -355,13 +358,16 @@ public function update(Request $r, Barang $barang)
     $this->izin();
 
     $tanggal = $r->validate(['tanggal' => 'nullable|date_format:Y-m-d'])['tanggal'] ?? null;
-    $query = Barang::with('kategori', 'fotos', 'video', 'pengambilan.petugas', 'pengambilan.laporanMasalah', 'permintaan.tugas.petugas', 'permintaan.laporanMasalah', 'donasi.kebutuhanMendesak', 'donasi.barangs:id,donasi_id')
+    $query = Barang::with('kategori', 'fotos', 'video', 'pengambilan.petugas', 'pengambilan.laporanMasalah', 'permintaan.tugas.petugas', 'permintaan.laporanMasalah', 'donasi.kebutuhanMendesak', 'donasi.barangs:id,donasi_id', 'kebutuhanMendesakItem.kebutuhanMendesak', 'kebutuhanMendesakTujuan.kebutuhanMendesak')
         ->where('user_id', auth()->id());
     if ($tanggal) $query->whereDate('created_at', $tanggal);
 
     return view('donatur.saya', [
         'barang' => $query->latest()->get(),
         'tanggalFilter' => $tanggal,
+        'targetKebutuhan' => KebutuhanMendesakItem::with('kebutuhanMendesak')
+            ->whereHas('kebutuhanMendesak', fn ($q) => $q->where('status', 'mendukung'))
+            ->orderBy('nama')->get(),
     ]);
 }
 
@@ -385,6 +391,63 @@ public function update(Request $r, Barang $barang)
     \App\Models\LogAktivitas::catat('barang_ditarik', $barang->judul);
 
     return back()->with('status', 'Barang ditarik.');
+}
+
+public function ajukanKeKebutuhanMendesak(Request $request, Barang $barang, KebutuhanMendesakItem $target)
+{
+    $this->izin();
+    abort_unless((int) $barang->user_id === (int) $request->user()->id, 403);
+    $catatanTidakLayak = KelayakanPemindahanBarang::alasanTidakLayak($barang, $target);
+    if ($catatanTidakLayak) {
+        return back()->with('error', $catatanTidakLayak);
+    }
+
+    DB::transaction(function () use ($barang, $target) {
+        $terkunci = Barang::whereKey($barang->id)->lockForUpdate()->firstOrFail();
+        $alasan = KelayakanPemindahanBarang::alasanTidakLayak($terkunci, $target);
+        abort_if($alasan, 422, $alasan);
+        $terkunci->update([
+            'kebutuhan_mendesak_tujuan_id' => $target->id,
+            'kebutuhan_mendesak_status' => 'menunggu_pemeriksaan_admin',
+            'kebutuhan_mendesak_diajukan_oleh' => 'donatur',
+            'kebutuhan_mendesak_catatan' => null,
+            'kebutuhan_mendesak_dikonfirmasi_at' => now(),
+        ]);
+    });
+
+    NotifikasiAdmin::kirim('Permintaan pemindahan barang ke kebutuhan mendesak', $request->user()->name.' mengajukan barang "'.$barang->judul.'" untuk kebutuhan "'.$target->nama.'". Periksa kecocokan barang di Kelola Barang.', '/admin/barang/kelola');
+    LogAktivitas::catat('barang_diajukan_ke_kebutuhan_mendesak', $barang->judul.' diajukan donatur ke '.$target->nama);
+
+    return back()->with('status', 'Pengajuan dikirim ke admin. Barang akan dipindahkan setelah kecocokannya diperiksa.');
+}
+
+public function tanggapiUsulanKebutuhanMendesak(Request $request, Barang $barang)
+{
+    $this->izin();
+    abort_unless((int) $barang->user_id === (int) $request->user()->id, 403);
+    $data = $request->validate(['keputusan' => ['required', 'in:setuju,tidak_setuju']]);
+    abort_unless($barang->kebutuhan_mendesak_status === 'menunggu_persetujuan_donatur'
+        && $barang->kebutuhan_mendesak_diajukan_oleh === 'admin', 409);
+
+    if ($data['keputusan'] === 'setuju') {
+        $barang->update([
+            'kebutuhan_mendesak_status' => 'menunggu_pemeriksaan_admin',
+            'kebutuhan_mendesak_dikonfirmasi_at' => now(),
+            'kebutuhan_mendesak_catatan' => 'Donatur menyetujui usulan melalui akun.',
+        ]);
+        NotifikasiAdmin::kirim('Donatur menyetujui usulan pemindahan barang', $request->user()->name.' menyetujui usulan untuk barang "'.$barang->judul.'". Admin dapat memeriksa kecocokannya.', '/admin/barang/kelola');
+        LogAktivitas::catat('usulan_pemindahan_disetujui_donatur', $barang->judul);
+        return back()->with('status', 'Persetujuanmu sudah dicatat. Admin akan memeriksa kecocokan barang sebelum memindahkannya.');
+    }
+
+    $barang->update([
+        'kebutuhan_mendesak_status' => 'ditolak',
+        'kebutuhan_mendesak_catatan' => 'Usulan admin ditolak oleh donatur.',
+        'kebutuhan_mendesak_dikonfirmasi_at' => now(),
+    ]);
+    LogAktivitas::catat('usulan_pemindahan_ditolak_donatur', $barang->judul);
+
+    return back()->with('status', 'Usulan pemindahan ditolak. Barang tetap pada penyaluran semula.');
 }
 
     private function layakLabel($koleksi)

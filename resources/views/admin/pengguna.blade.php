@@ -80,7 +80,7 @@
               <div class="font-semibold text-gray-900">{{ $p->name }}</div>
               <div class="text-xs text-gray-500 mt-1">{{ $p->email }}</div>
             </td>
-            <td class="p-3"><span class="inline-block text-xs px-2.5 py-1 rounded-full {{ $warnaRole[$p->role] ?? 'bg-gray-100' }}">{{ ucfirst($p->role) }}</span></td>
+            <td class="p-3"><span class="inline-block text-xs font-semibold px-2.5 py-1 rounded-full {{ $warnaRole[$p->role] ?? 'bg-gray-100' }}">{{ ucfirst($p->role) }}</span></td>
             <td class="p-3">
               @if (! $p->aktif)
                 <span class="inline-block text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-700">Nonaktif</span>

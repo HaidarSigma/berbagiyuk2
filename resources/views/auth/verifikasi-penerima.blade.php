@@ -21,7 +21,7 @@
     <div>
       <p class="text-sm font-semibold text-green-700">Langkah verifikasi penerima</p>
       <h1 class="mt-1 text-2xl font-bold text-gray-900">Kirim dua foto verifikasi</h1>
-      <p class="mt-2 text-sm leading-relaxed text-gray-600">Foto KTP saja agar tulisannya terbaca, lalu foto wajah sambil memegang KTP untuk mencocokkan identitas.</p>
+      <p class="mt-2 text-sm leading-relaxed text-gray-600">Ambil foto KTP dan foto wajah sambil memegang KTP langsung dengan kamera. Foto dari galeri atau file perangkat tidak bisa dipilih.</p>
     </div>
 
     @if ($errors->any())
@@ -51,19 +51,16 @@
 
     <form id="formVerifikasi" method="POST" action="{{ route('penerima.verifikasi-foto.simpan') }}" enctype="multipart/form-data" class="space-y-3">
       @csrf
-      <input id="fotoKtp" type="file" name="foto_ktp_verifikasi" accept="image/jpeg,image/png" capture="environment" class="sr-only">
-      <input id="fotoWajah" type="file" name="foto_verifikasi" accept="image/jpeg,image/png" capture="user" class="sr-only">
-      <div class="grid grid-cols-2 gap-2">
-        <label for="fotoKtp" class="cursor-pointer rounded-lg border border-green-200 px-3 py-2 text-center text-xs font-semibold text-green-800 hover:bg-green-50">Pilih / ambil foto KTP</label>
-        <label for="fotoWajah" class="cursor-pointer rounded-lg border border-green-200 px-3 py-2 text-center text-xs font-semibold text-green-800 hover:bg-green-50">Pilih / ambil foto wajah</label>
-      </div>
-      <button id="nyalakanKamera" type="button" class="w-full rounded-lg bg-green-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-900">Nyalakan Kamera</button>
+      {{-- Input ini hanya menjadi pembawa hasil tangkapan kamera saat form dikirim; tidak ada kontrol pilih file. --}}
+      <input id="fotoKtp" type="file" name="foto_ktp_verifikasi" accept="image/jpeg,image/png" hidden>
+      <input id="fotoWajah" type="file" name="foto_verifikasi" accept="image/jpeg,image/png" hidden>
+      <button id="nyalakanKamera" type="button" class="w-full rounded-lg bg-green-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-900">Nyalakan Kamera untuk Foto KTP</button>
       <button id="ambilFoto" type="button" class="hidden w-full rounded-lg bg-green-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-800">Ambil Foto KTP</button>
       <button id="ulangiFoto" type="button" class="hidden w-full rounded-lg bg-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-300">Ulangi Foto</button>
       <button id="kirimFoto" type="submit" disabled class="w-full rounded-lg bg-green-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-900 disabled:cursor-not-allowed disabled:opacity-50">Kirim Dua Foto Verifikasi</button>
     </form>
 
-    <p class="text-xs leading-relaxed text-gray-500">Pastikan seluruh tulisan KTP terbaca. Foto hanya dapat dilihat admin dan akan dihapus setelah keputusan verifikasi.</p>
+    <p class="text-xs leading-relaxed text-gray-500">Pastikan seluruh tulisan KTP terbaca. Jika kamera tidak tersedia, izinkan akses kamera atau buka lewat localhost/HTTPS. Foto hanya dapat dilihat admin dan akan dihapus setelah keputusan verifikasi.</p>
     <form method="POST" action="/keluar">
       @csrf
       <button type="submit" class="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">Keluar</button>
@@ -139,54 +136,6 @@
       perbaruiKelengkapan();
     }
 
-    function blobDariCanvas(canvas, kualitas) {
-      return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Foto gagal diproses.')), 'image/jpeg', kualitas));
-    }
-
-    async function kecilkanFoto(file, nama) {
-      const sumber = URL.createObjectURL(file);
-      try {
-        const gambar = new Image();
-        gambar.src = sumber;
-        await gambar.decode();
-        const skala = Math.min(1, 1600 / Math.max(gambar.naturalWidth, gambar.naturalHeight));
-        const hasil = document.createElement('canvas');
-        hasil.width = Math.round(gambar.naturalWidth * skala);
-        hasil.height = Math.round(gambar.naturalHeight * skala);
-        hasil.getContext('2d').drawImage(gambar, 0, 0, hasil.width, hasil.height);
-        let blob = await blobDariCanvas(hasil, .84);
-        if (blob.size > 2.8 * 1024 * 1024) {
-          const skalaKecil = Math.min(1, 1280 / Math.max(hasil.width, hasil.height));
-          const lebihKecil = document.createElement('canvas');
-          lebihKecil.width = Math.round(hasil.width * skalaKecil);
-          lebihKecil.height = Math.round(hasil.height * skalaKecil);
-          lebihKecil.getContext('2d').drawImage(hasil, 0, 0, lebihKecil.width, lebihKecil.height);
-          blob = await blobDariCanvas(lebihKecil, .72);
-        }
-        return new File([blob], nama, { type: 'image/jpeg' });
-      } finally {
-        URL.revokeObjectURL(sumber);
-      }
-    }
-
-    async function pilihFoto(input, jenis) {
-      const fileAsli = input.files[0];
-      if (!fileAsli) return;
-      statusKamera.textContent = 'Menyiapkan foto agar ukuran unggahan sesuai...';
-      tombolKirim.disabled = true;
-      try {
-        pasangFile(input, await kecilkanFoto(fileAsli, jenis === 'ktp' ? 'foto-ktp.jpg' : 'foto-wajah-ktp.jpg'));
-        perbaruiPratinjau(input, jenis);
-      } catch (error) {
-        input.value = '';
-        perbaruiKelengkapan();
-        statusKamera.textContent = 'Foto tidak bisa dibaca. Pilih gambar JPG atau PNG lain.';
-      }
-    }
-
-    fileKtp.addEventListener('change', () => pilihFoto(fileKtp, 'ktp'));
-    fileWajah.addEventListener('change', () => pilihFoto(fileWajah, 'wajah'));
-
     async function nyalakanKamera() {
       if (!navigator.mediaDevices?.getUserMedia) {
         statusKamera.textContent = 'Browser tidak mendukung kamera. Buka halaman melalui localhost atau koneksi HTTPS.';
@@ -235,8 +184,12 @@
       canvas.width = Math.round(video.videoWidth * skala);
       canvas.height = Math.round(video.videoHeight * skala);
       const konteks = canvas.getContext('2d');
-      // Pratinjau kamera depan dicerminkan untuk pengguna, tetapi berkas disimpan
-      // tanpa pencerminan agar tulisan pada KTP tetap terbaca oleh admin.
+      // Kamera depan tampil seperti cermin saat dipakai. Balik hasil tangkapan
+      // kamera depan agar foto tersimpan dalam orientasi normal dan tulisan KTP terbaca.
+      if (tahap === 'wajah') {
+        konteks.translate(canvas.width, 0);
+        konteks.scale(-1, 1);
+      }
       konteks.drawImage(video, 0, 0, canvas.width, canvas.height);
       canvas.toBlob(blob => {
         if (!blob || !['image/jpeg', 'image/png'].includes(blob.type)) {

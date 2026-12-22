@@ -59,7 +59,8 @@
                 @endif
               </div>
             @endforeach
-          </div>`r`n          <div class="flex flex-wrap items-center gap-2 text-sm text-gray-500">
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-sm text-gray-500">
             <span class="inline-flex items-center gap-1"><x-ikon nama="telepon" class="w-3.5 h-3.5 text-gray-400" /> {{ $u->no_hp }}</span>
             <span>·</span>
             <span class="inline-flex items-center gap-1"><x-ikon nama="surat" class="w-3.5 h-3.5 text-gray-400" /> {{ $u->email }}</span>

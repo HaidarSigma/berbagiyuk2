@@ -727,6 +727,41 @@ html.dark .by-tab-rail.has-indikator .by-tab-link.is-active {
   box-shadow: none;
 }
 
+/* Penyesuaian kontras teks badge di mode gelap (termasuk badge Peran) */
+html.dark .text-purple-800,
+html.dark .text-purple-700 {
+  color: #d8b4fe;
+}
+
+html.dark .text-orange-900,
+html.dark .text-orange-800 {
+  color: #fdba74;
+}
+
+html.dark .text-blue-800 {
+  color: #93c5fd;
+}
+
+html.dark .text-green-800 {
+  color: #86efac;
+}
+
+html.dark .bg-purple-100 {
+  background-color: #3b1f63;
+}
+
+html.dark .bg-orange-100 {
+  background-color: #4a2a10;
+}
+
+html.dark .bg-blue-100 {
+  background-color: #163259;
+}
+
+html.dark .bg-green-100 {
+  background-color: #14432b;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {

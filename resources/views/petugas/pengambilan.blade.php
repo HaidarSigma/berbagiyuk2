@@ -88,6 +88,15 @@
               <span class="block text-[11px] text-gray-500">Label berakhiran <b class="font-mono">{{ substr($b->token, -4) }}</b></span>
             </span>
           </label>
+          <div class="ml-6 mb-3 grid gap-2 rounded-lg border border-violet-100 bg-violet-50 p-3 sm:grid-cols-[minmax(140px,0.7fr)_minmax(0,1.3fr)]">
+            <label for="jumlah-ditemukan-{{ $p->id }}" class="min-w-0 text-xs font-semibold text-violet-950">Jumlah yang diterima ({{ $b->satuan }})
+              <input id="jumlah-ditemukan-{{ $p->id }}" type="number" name="jumlah_ditemukan[{{ $p->id }}]" min="0" max="99999999.99" step="0.01" value="{{ old('jumlah_ditemukan.'.$p->id, $b->jumlah) }}" required class="mt-1 w-full rounded-lg border border-violet-200 bg-white px-3 py-2 text-sm text-gray-900">
+            </label>
+            <label for="catatan-kondisi-{{ $p->id }}" class="min-w-0 text-xs font-semibold text-violet-950">Catatan kondisi (opsional)
+              <input id="catatan-kondisi-{{ $p->id }}" type="text" name="catatan_kondisi[{{ $p->id }}]" value="{{ old('catatan_kondisi.'.$p->id) }}" maxlength="500" placeholder="Isi jika kondisi berbeda atau ada kerusakan" class="mt-1 w-full rounded-lg border border-violet-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400">
+            </label>
+            <p class="text-[11px] leading-relaxed text-violet-900 sm:col-span-2">Perbedaan jumlah atau catatan kondisi akan menahan barang untuk ditinjau admin. Unggah foto bukti di bawah.</p>
+          </div>
           <div class="ml-6 mb-3 rounded-lg border border-blue-100 bg-blue-50 p-3">
             <label for="foto-pengambilan-{{ $p->id }}" class="mb-1 block text-xs font-semibold text-blue-900">Foto bukti pengambilan: {{ $b->judul }}</label>
             <input id="foto-pengambilan-{{ $p->id }}" type="file" name="foto_pengambilan[{{ $p->id }}]" accept="image/*" capture="environment" data-foto-pengambilan="{{ $p->id }}" required class="w-full text-xs">

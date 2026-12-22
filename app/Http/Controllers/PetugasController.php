@@ -266,6 +266,8 @@ class PetugasController extends Controller
 
         $aturanFoto = [];
         $pesanFoto = [];
+        $aturanTemuan = [];
+        $pesanTemuan = [];
         foreach ($daftar as $pengambilan) {
             $kunciFoto = 'foto_pengambilan.'.$pengambilan->id;
             $aturanFoto[$kunciFoto] = 'required|image|mimes:jpg,jpeg,png,webp|max:4096';
@@ -273,8 +275,15 @@ class PetugasController extends Controller
             $pesanFoto[$kunciFoto.'.image'] = 'Foto bukti untuk barang '.$pengambilan->barang->judul.' harus berupa gambar.';
             $pesanFoto[$kunciFoto.'.mimes'] = 'Foto bukti untuk barang '.$pengambilan->barang->judul.' harus JPG, PNG, atau WEBP.';
             $pesanFoto[$kunciFoto.'.max'] = 'Ukuran foto bukti setiap barang maksimal 4 MB.';
+
+            $kunciJumlah = 'jumlah_ditemukan.'.$pengambilan->id;
+            $aturanTemuan[$kunciJumlah] = ['required', 'numeric', 'min:0', 'max:99999999.99'];
+            $pesanTemuan[$kunciJumlah.'.required'] = 'Isi jumlah barang yang benar-benar diterima untuk '.$pengambilan->barang->judul.'.';
+            $pesanTemuan[$kunciJumlah.'.numeric'] = 'Jumlah yang diterima untuk '.$pengambilan->barang->judul.' harus berupa angka.';
+            $pesanTemuan[$kunciJumlah.'.min'] = 'Jumlah yang diterima tidak boleh kurang dari nol.';
+            $aturanTemuan['catatan_kondisi.'.$pengambilan->id] = ['nullable', 'string', 'max:500'];
         }
-        $r->validate($aturanFoto, $pesanFoto);
+        $r->validate($aturanFoto + $aturanTemuan, $pesanFoto + $pesanTemuan);
 
         $dipindai = array_map(fn ($t) => Str::upper(trim($t)), $tokenBarang);
 
@@ -295,6 +304,26 @@ class PetugasController extends Controller
             ]);
         }
 
+        $hasilPemeriksaan = [];
+        foreach ($daftar as $pengambilan) {
+            $barang = $pengambilan->barang;
+            $jumlahDitemukan = round((float) $r->input('jumlah_ditemukan.'.$pengambilan->id), 2);
+            $catatanKondisi = trim((string) $r->input('catatan_kondisi.'.$pengambilan->id, ''));
+            $jumlahBerbeda = abs($jumlahDitemukan - (float) $barang->jumlah) >= 0.01;
+            $alasan = [];
+            if ($jumlahBerbeda) {
+                $alasan[] = 'Jumlah saat tiba '.$jumlahDitemukan.' '.$barang->satuan.' berbeda dari jumlah donasi '.$barang->jumlah.' '.$barang->satuan.'.';
+            }
+            if ($catatanKondisi !== '') {
+                $alasan[] = 'Catatan kondisi petugas: '.$catatanKondisi;
+            }
+            $hasilPemeriksaan[$pengambilan->id] = [
+                'jumlah' => $jumlahDitemukan,
+                'perlu_tinjauan' => $jumlahBerbeda || $catatanKondisi !== '',
+                'alasan' => $alasan ? implode(' ', $alasan) : null,
+            ];
+        }
+
         $fotoPaths = [];
         try {
             foreach ($daftar as $p) {
@@ -305,13 +334,26 @@ class PetugasController extends Controller
                 $fotoPaths[$p->id] = $path;
             }
 
-            DB::transaction(function () use ($daftar, $fotoPaths) {
+            DB::transaction(function () use ($daftar, $fotoPaths, $hasilPemeriksaan) {
                 foreach ($daftar as $p) {
-                    $p->update(['status' => 'selesai', 'foto_ambil' => $fotoPaths[$p->id], 'diambil_at' => now()]);
-                    $p->barang->update(['status' => 'tersedia']);   // sekarang tersimpan di posko dan tampil untuk penerima
+                    $hasil = $hasilPemeriksaan[$p->id];
+                    $p->update([
+                        'status' => 'selesai',
+                        'foto_ambil' => $fotoPaths[$p->id],
+                        'diambil_at' => now(),
+                        'jumlah_ditemukan' => $hasil['jumlah'],
+                        'perlu_pemeriksaan' => $hasil['perlu_tinjauan'],
+                        'alasan_pemeriksaan' => $hasil['alasan'],
+                        'dilaporkan_at' => $hasil['perlu_tinjauan'] ? now() : null,
+                    ]);
+                    if (! $hasil['perlu_tinjauan']) {
+                        $p->barang->update(['status' => 'tersedia']);
+                    }
                     $p->barang->user->notify(new StatusDonasiBerubah(
-                        'Barang sudah dijemput',
-                        "'{$p->barang->judul}' sudah dijemput petugas dan disimpan di posko.",
+                        $hasil['perlu_tinjauan'] ? 'Barang dijemput dan menunggu pemeriksaan admin' : 'Barang sudah dijemput',
+                        $hasil['perlu_tinjauan']
+                            ? "'{$p->barang->judul}' sudah dijemput, tetapi ditahan dari katalog sampai admin memeriksa jumlah atau kondisinya."
+                            : "'{$p->barang->judul}' sudah dijemput petugas dan disimpan di posko.",
                         '/barang-saya#barang-'.$p->barang_id
                     ));
                 }
@@ -321,16 +363,29 @@ class PetugasController extends Controller
             throw $e;
         }
 
+        $ditahan = collect($hasilPemeriksaan)->filter(fn ($hasil) => $hasil['perlu_tinjauan']);
         LogAktivitas::catat('barang_diambil', $daftar->count().' barang | Pengambilan #'.$daftar->pluck('id')->implode(', #'));
+        if ($ditahan->isNotEmpty()) {
+            $judulDitahan = $daftar->filter(fn ($p) => $hasilPemeriksaan[$p->id]['perlu_tinjauan'])->pluck('barang.judul')->implode(', ');
+            NotifikasiAdmin::kirim(
+                'Barang di posko perlu ditinjau',
+                auth()->user()->name.' mencatat perbedaan jumlah atau kondisi pada barang: '.$judulDitahan.'. Barang belum tersedia untuk penerima.',
+                '/admin/pengiriman?tab=ditinjau'
+            );
+        }
         NotifikasiAdmin::kirim(
             'Pengambilan barang selesai',
-            auth()->user()->name.' mencatat pengambilan '.$daftar->count().' barang ke posko.',
-            '/admin/log'
+            auth()->user()->name.' mencatat pengambilan '.$daftar->count().' barang ke posko. '.$ditahan->count().' barang menunggu pemeriksaan admin.',
+            $ditahan->isNotEmpty() ? '/admin/pengiriman?tab=ditinjau' : '/admin/log'
         );
+
+        $siap = $daftar->count() - $ditahan->count();
+        $pesanSukses = $siap.' barang tersimpan di posko.';
+        if ($ditahan->isNotEmpty()) $pesanSukses .= ' '.$ditahan->count().' barang ditahan sampai admin memeriksa kondisi atau jumlahnya.';
 
         return redirect('/petugas/riwayat')->with('sukses', [
             'judul' => 'Pengambilan tercatat!',
-            'pesan' => "{$daftar->count()} barang kini tersimpan di posko.",
+            'pesan' => $pesanSukses,
         ]);
     }
 

@@ -267,6 +267,7 @@ Route::middleware(['auth', 'verified', 'pin', 'password.baru', 'admin', 'totp'])
     Route::post('/pengiriman/{tugas}/foto-serah/minta-ulang', [AdminPengirimanController::class, 'mintaFotoSerahUlang']);
     Route::post('/pengiriman/{tugas}/foto-serah/setujui', [AdminPengirimanController::class, 'setujuiFotoSerah']);
     Route::post('/pengambilan/{pengambilan}/lanjutkan', [AdminPengirimanController::class, 'lanjutkanPengambilan']);
+    Route::post('/pengambilan/{pengambilan}/terima-di-posko', [AdminPengirimanController::class, 'terimaBarangDiPosko']);
     Route::post('/pengambilan/{pengambilan}/hubungi-petugas', [AdminPengirimanController::class, 'hubungiPetugas']);
     Route::post('/pengambilan/{pengambilan}/ajukan-pengalihan', [AdminPengirimanController::class, 'ajukanPengalihan']);
 

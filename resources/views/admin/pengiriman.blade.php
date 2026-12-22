@@ -40,6 +40,12 @@
   @if ($errors->any())
     <div class="mb-4 bg-red-50 text-red-700 text-sm rounded-lg p-3">@foreach (array_unique($errors->all()) as $e)<p>{{ $e }}</p>@endforeach</div>
   @endif
+  @if (session('error'))
+    <div role="alert" class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
+  @endif
+  @if (session('status'))
+    <div role="status" class="mb-4 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{{ session('status') }}</div>
+  @endif
 
   <div class="mb-4">
     <nav aria-label="Filter status pengiriman" data-tab-rail="admin-pengiriman" class="by-tab-rail">
@@ -262,7 +268,7 @@
     <div class="overflow-x-auto rounded-2xl bg-white shadow-sm">
       <table class="w-full text-sm">
         <thead class="border-b text-left text-xs text-gray-500">
-          <tr><th class="p-3">Dilaporkan</th><th class="p-3">Barang</th><th class="p-3">Donatur</th><th class="p-3">Petugas</th><th class="p-3">Alasan</th><th class="p-3">Tindakan</th></tr>
+          <tr><th class="p-3">Dilaporkan</th><th class="p-3">Barang</th><th class="p-3">Donatur</th><th class="p-3">Petugas</th><th class="p-3">Hasil pemeriksaan</th><th class="p-3">Bukti</th><th class="p-3">Tindakan</th></tr>
         </thead>
         <tbody>
           @forelse ($daftar as $pengambilan)
@@ -272,16 +278,38 @@
               <td class="p-3"><div class="font-semibold">{{ $barangDitinjau->judul }}</div><div class="text-xs text-gray-500">{{ $barangDitinjau->kategori->nama }}@if ($barangDitinjau->jumlahLabel()) · {{ $barangDitinjau->jumlahLabel() }}@endif</div></td>
               <td class="p-3">{{ $barangDitinjau->user->name }}</td>
               <td class="p-3">{{ $pengambilan->petugas->name ?? '—' }}</td>
-              <td class="max-w-sm p-3 text-gray-700">{{ $pengambilan->alasan_pemeriksaan }}</td>
+              <td class="max-w-sm p-3 text-gray-700">
+                @if ($pengambilan->status === 'selesai')
+                  <p><b>Jumlah diterima:</b> {{ $pengambilan->jumlah_ditemukan ?? 'Belum dicatat' }} {{ $barangDitinjau->satuan }}</p>
+                @endif
+                <p class="mt-1 whitespace-pre-line">{{ $pengambilan->alasan_pemeriksaan }}</p>
+              </td>
               <td class="p-3">
+                @if ($pengambilan->foto_ambil)
+                  <a target="_blank" rel="noopener" href="/bukti-pengambilan/{{ $pengambilan->id }}" class="block w-20 text-center text-xs font-semibold text-green-800"><img src="/bukti-pengambilan/{{ $pengambilan->id }}" alt="Bukti pemeriksaan {{ $barangDitinjau->judul }}" loading="lazy" class="h-16 w-20 rounded-lg border border-gray-200 object-cover"><span class="mt-1 block">Lihat foto</span></a>
+                @else
+                  <span class="text-xs text-gray-400">Belum ada</span>
+                @endif
+              </td>
+              <td class="p-3">
+                @if ($pengambilan->status === 'selesai')
+                  <div class="min-w-44 space-y-2">
+                    <form method="POST" action="/admin/pengambilan/{{ $pengambilan->id }}/terima-di-posko" data-konfirmasi="Setujui hasil pemeriksaan? Jumlah di katalog akan disesuaikan dengan jumlah yang diterima.">@csrf<button class="w-full rounded-lg bg-green-700 px-3 py-2 text-xs font-semibold text-white hover:bg-green-800">Setujui masuk posko</button></form>
+                    <details class="rounded-lg border border-red-200 p-2">
+                      <summary class="cursor-pointer text-xs font-semibold text-red-700">Tarik barang</summary>
+                      <form method="POST" action="/admin/barang/{{ $barangDitinjau->id }}/tarik" class="mt-2 space-y-2">@csrf<textarea name="alasan_ditarik" required maxlength="500" rows="3" class="w-full rounded border border-gray-300 px-2 py-1.5 text-xs" placeholder="Alasan penarikan">{{ $pengambilan->alasan_pemeriksaan }}</textarea><button class="w-full rounded-lg bg-red-700 px-3 py-2 text-xs font-semibold text-white">Konfirmasi penarikan</button></form>
+                    </details>
+                  </div>
+                @else
                 <form method="POST" action="/admin/pengambilan/{{ $pengambilan->id }}/lanjutkan" data-konfirmasi="Setelah ditinjau, kembalikan barang ini ke antrean pengambilan petugas?">
                   @csrf
                   <button class="whitespace-nowrap rounded-lg bg-green-700 px-3 py-2 text-xs font-semibold text-white hover:bg-green-800">Kembalikan ke antrean</button>
                 </form>
+                @endif
               </td>
             </tr>
           @empty
-            <tr><td colspan="6" class="p-4 text-gray-500">Tidak ada pengambilan yang menunggu tinjauan.</td></tr>
+            <tr><td colspan="7" class="p-4 text-gray-500">Tidak ada pengambilan yang menunggu tinjauan.</td></tr>
           @endforelse
         </tbody>
       </table>

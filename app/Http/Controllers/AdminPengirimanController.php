@@ -272,11 +272,50 @@ class AdminPengirimanController extends Controller
             'perlu_pemeriksaan' => false,
             'alasan_pemeriksaan' => null,
             'dilaporkan_at' => null,
+            'jumlah_ditemukan' => null,
         ]);
 
         LogAktivitas::catat('pengambilan_dikembalikan_ke_antrean', 'Pengambilan #'.$pengambilan->id);
 
         return back()->with('status', 'Pengambilan dikembalikan ke antrean setelah ditinjau.');
+    }
+
+    public function terimaBarangDiPosko(Pengambilan $pengambilan)
+    {
+        if ((float) $pengambilan->jumlah_ditemukan <= 0) {
+            return back()->with('error', 'Jumlah yang ditemukan nol. Tarik barang jika memang tidak ada barang yang diterima.');
+        }
+
+        $hasil = DB::transaction(function () use ($pengambilan) {
+            $terkunci = Pengambilan::with('barang.user')->lockForUpdate()->findOrFail($pengambilan->id);
+            abort_unless($terkunci->status === 'selesai' && $terkunci->perlu_pemeriksaan, 404);
+            if ((float) $terkunci->jumlah_ditemukan <= 0) {
+                return null;
+            }
+            $barang = $terkunci->barang()->lockForUpdate()->firstOrFail();
+
+            $barang->update([
+                'status' => 'tersedia',
+                'jumlah' => $terkunci->jumlah_ditemukan,
+            ]);
+            $terkunci->update(['perlu_pemeriksaan' => false]);
+
+            return [$terkunci->fresh('barang.user'), $barang->jumlah];
+        });
+
+        if ($hasil === null) {
+            return back()->with('error', 'Jumlah barang berubah atau kosong. Periksa kembali sebelum menyetujui barang masuk posko.');
+        }
+
+        [$terkunci, $jumlah] = $hasil;
+        $terkunci->barang->user?->notify(new StatusDonasiBerubah(
+            'Pemeriksaan barang selesai',
+            'Admin sudah memeriksa barang "'.$terkunci->barang->judul.'". Barang diterima di posko dengan jumlah '.$jumlah.' '.$terkunci->barang->satuan.'.',
+            '/barang-saya#barang-'.$terkunci->barang_id
+        ));
+        LogAktivitas::catat('barang_di_posko_disetujui_admin', 'Pengambilan #'.$terkunci->id.' | '.$terkunci->barang->judul.' | '.$jumlah.' '.$terkunci->barang->satuan);
+
+        return back()->with('status', 'Barang disetujui masuk ke posko dan jumlah katalog disesuaikan dengan hasil pemeriksaan.');
     }
 
     public function ekspor(Request $r)

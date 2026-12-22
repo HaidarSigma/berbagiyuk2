@@ -156,6 +156,7 @@
             } else {
               $disetujui = $b->verifikasi === 'disetujui';
               $sudahDiambil = in_array($b->status, ['tersedia', 'diproses', 'selesai'], true);
+              $ditahanTinjauanPosko = $b->pengambilan?->status === 'selesai' && $b->pengambilan?->perlu_pemeriksaan;
               $pengantaranSelesai = $b->status === 'selesai';
               $permintaanDisetujui = $b->permintaan->firstWhere('status', 'disetujui');
               $permintaanMenunggu = $b->permintaan->contains('status', 'menunggu');
@@ -177,22 +178,26 @@
                   'judul' => 'Pengambilan oleh petugas',
                   'keterangan' => ! $disetujui
                     ? 'Menunggu hasil verifikasi.'
-                    : ($sudahDiambil
+                    : ($ditahanTinjauanPosko
+                      ? 'Petugas sudah menjemput barang. Admin sedang memeriksa jumlah atau kondisi sebelum barang tersedia untuk penerima.'
+                      : ($sudahDiambil
                       ? ($b->status === 'tersedia'
                         ? 'Barang sudah diambil petugas dan disimpan di posko.'
                         : 'Barang sudah diambil petugas dan diproses untuk penyaluran.')
                       : ($b->pengambilan && $b->pengambilan->status === 'ditugaskan'
                         ? 'Petugas sudah ditugaskan untuk menjemput barang.'
-                        : 'Menunggu petugas menjemput barang.')),
-                  'status' => ! $disetujui ? 'menunggu' : ($sudahDiambil ? 'selesai' : 'aktif'),
-                  'oleh' => $disetujui && ! $sudahDiambil ? 'Petugas' : null,
-                  'langkah' => $disetujui && ! $sudahDiambil ? 'Petugas akan menjemput barang. Pastikan barang siap; kamu belum perlu mengubah statusnya.' : null,
+                        : 'Menunggu petugas menjemput barang.'))),
+                  'status' => ! $disetujui ? 'menunggu' : ($ditahanTinjauanPosko ? 'aktif' : ($sudahDiambil ? 'selesai' : 'aktif')),
+                  'oleh' => $ditahanTinjauanPosko ? 'Admin' : ($disetujui && ! $sudahDiambil ? 'Petugas' : null),
+                  'langkah' => $ditahanTinjauanPosko ? 'Barang ditahan di posko dan belum ditampilkan ke penerima sampai admin menyelesaikan pemeriksaan.' : ($disetujui && ! $sudahDiambil ? 'Petugas akan menjemput barang. Pastikan barang siap; kamu belum perlu mengubah statusnya.' : null),
                 ],
                 [
                   'judul' => 'Penyaluran kepada penerima',
                   'keterangan' => $pengantaranSelesai
                     ? 'Barang sudah diterima oleh penerima.'
-                    : ($petugasMengantar
+                    : ($ditahanTinjauanPosko
+                      ? 'Menunggu admin memeriksa barang yang sudah tiba di posko.'
+                      : ($petugasMengantar
                       ? 'Petugas sedang mengantar barang.'
                       : ($menungguPetugasPengantaran
                         ? 'Permintaan disetujui. Menunggu petugas menerima tugas pengantaran.'
@@ -200,7 +205,7 @@
                           ? 'Ada permintaan penerima yang menunggu pemeriksaan.'
                           : ($b->status === 'diproses'
                             ? 'Permintaan disetujui. Tugas pengantaran sedang disiapkan.'
-                            : 'Menunggu permintaan dari penerima.')))),
+                            : 'Menunggu permintaan dari penerima.'))))),
                   'status' => $pengantaranSelesai ? 'selesai' : (($b->status === 'diproses' || $permintaanMenunggu) ? 'aktif' : 'menunggu'),
                   'oleh' => $pengantaranSelesai || $petugasMengantar || $menungguPetugasPengantaran
                     ? 'Petugas'

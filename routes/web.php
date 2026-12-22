@@ -194,6 +194,7 @@ Route::middleware(['auth', 'verified', 'pin', 'password.baru', 'totp'])->group(f
         // Pengambilan: donatur ke posko
         Route::get('/pengambilan', [PetugasController::class, 'pengambilan']);
         Route::post('/pengambilan/ambil', [PetugasController::class, 'ambilPengambilan'])->middleware('throttle:10,1,ambil-ambil');
+        Route::post('/pengambilan/jadwalkan', [PetugasController::class, 'jadwalkanPengambilan'])->middleware('throttle:20,1,jadwalkan-ambil');
         Route::post('/pengambilan/selesai', [PetugasController::class, 'selesaiPengambilan'])->middleware('throttle:10,1,selesai-ambil');
         Route::post('/pengambilan/{pengambilan}/laporkan', [PetugasController::class, 'laporkanPengambilan'])->middleware('throttle:10,1,laporkan-ambil');
         Route::post('/pengambilan/{pengambilan}/lepas', [PetugasController::class, 'lepasPengambilan']);

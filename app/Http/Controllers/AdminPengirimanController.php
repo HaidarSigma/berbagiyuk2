@@ -46,10 +46,22 @@ class AdminPengirimanController extends Controller
     public function index(Request $r)
     {
         $this->validasi($r);
-        $tab     = in_array($r->query('tab'), ['pengambilan', 'ditinjau', 'berlangsung', 'terlambat', 'pengantaran-gagal'], true) ? $r->query('tab') : 'selesai';
+        $tab     = in_array($r->query('tab'), ['pengambilan', 'ditinjau', 'berlangsung', 'terlambat', 'rencana-jemput', 'pengantaran-gagal'], true) ? $r->query('tab') : 'selesai';
         $selesai = fn () => Tugas::where('status', 'selesai');
 
-        $daftar = $tab === 'pengantaran-gagal'
+        $daftar = $tab === 'rencana-jemput'
+            ? Pengambilan::with('barang.kategori', 'barang.user', 'petugas')
+                ->where('status', 'ditugaskan')->where('perlu_pemeriksaan', false)->whereNotNull('petugas_id')
+                ->when($r->filled('petugas'), fn ($q) => $q->where('petugas_id', $r->petugas))
+                ->when($r->filled('dari'), fn ($q) => $q->whereDate('rencana_ambil_at', '>=', $r->dari))
+                ->when($r->filled('sampai'), fn ($q) => $q->whereDate('rencana_ambil_at', '<=', $r->sampai))
+                ->when($r->filled('q'), fn ($q) => $q->where(fn ($w) => $w
+                    ->whereHas('barang', fn ($b) => $b->where('judul', 'like', '%'.$r->q.'%')
+                        ->orWhereHas('user', fn ($u) => $u->where('name', 'like', '%'.$r->q.'%')))
+                    ->orWhereHas('petugas', fn ($u) => $u->where('name', 'like', '%'.$r->q.'%'))))
+                ->orderByRaw('rencana_ambil_at IS NULL')
+                ->orderBy('rencana_ambil_at')->oldest('ditugaskan_at')->paginate(20)->withQueryString()
+            : ($tab === 'pengantaran-gagal'
             ? Tugas::with('permintaan.barang.kategori', 'permintaan.barang.user', 'permintaan.penerima', 'petugas')
                 ->where('status', 'ditugaskan')->where('pengantaran_perlu_ditinjau', true)
                 ->when($r->filled('petugas'), fn ($q) => $q->where('petugas_id', $r->petugas))
@@ -64,7 +76,7 @@ class AdminPengirimanController extends Controller
             ? Pengambilan::with('barang.kategori', 'barang.user', 'petugas')
                 ->where('status', 'ditugaskan')->where('perlu_pemeriksaan', false)
                 ->whereNotNull('petugas_id')
-                ->whereNotNull('ditugaskan_at')->where('ditugaskan_at', '<=', now()->subHours(2))
+                ->whereNotNull('rencana_ambil_at')->where('rencana_ambil_at', '<=', now())
                 ->when($r->filled('petugas'), fn ($q) => $q->where('petugas_id', $r->petugas))
                 ->when($r->filled('q'), fn ($q) => $q->whereHas('barang', fn ($b) => $b->where('judul', 'like', '%'.$r->q.'%')->orWhereHas('user', fn ($u) => $u->where('name', 'like', '%'.$r->q.'%'))))
                 ->oldest('ditugaskan_at')->paginate(20)->withQueryString()
@@ -98,7 +110,25 @@ class AdminPengirimanController extends Controller
                             ->orWhereHas('petugas', fn ($u) => $u->where('name', 'like', "%{$k}%")));
                     })
                     ->latest('dilaporkan_at')->paginate(20)->withQueryString()
-                : $this->kueri($r, $tab)->paginate(20)->withQueryString())));
+                : $this->kueri($r, $tab)->paginate(20)->withQueryString()))));
+
+        if ($tab === 'rencana-jemput') {
+            $petugasIds = $daftar->getCollection()->pluck('petugas_id')->filter()->unique();
+            $aktivitas = LogAktivitas::whereIn('user_id', $petugasIds)
+                ->whereIn('aksi', [
+                    'pengambilan_ditugaskan', 'rencana_pengambilan_diperbarui', 'pengambilan_dilepas',
+                    'barang_diambil', 'pengambilan_dihentikan_petugas', 'pengalihan_pengambilan_disetujui_petugas',
+                    'pengalihan_pengambilan_ditolak_petugas',
+                ])->latest('created_at')->limit(500)->get();
+
+            $daftar->getCollection()->each(function (Pengambilan $item) use ($aktivitas) {
+                $pola = '/Pengambilan #'.preg_quote((string) $item->id, '/').'(?![0-9])/';
+                $item->setAttribute('aktivitas_petugas', $aktivitas->first(fn (LogAktivitas $log) =>
+                    (int) $log->user_id === (int) $item->petugas_id
+                    && preg_match($pola, (string) $log->keterangan)
+                ));
+            });
+        }
 
         return view('admin.pengiriman', [
             'tab'         => $tab,
@@ -109,6 +139,8 @@ class AdminPengirimanController extends Controller
             'rata'        => $selesai()->whereNotNull('ditugaskan_at')
                                 ->selectRaw('AVG(TIMESTAMPDIFF(MINUTE, ditugaskan_at, selesai_at)) as m')->value('m'),
             'berlangsung' => Tugas::where('status', '!=', 'selesai')->whereHas('permintaan', fn ($q) => $q->where('status', 'disetujui'))->count(),
+            'jemputTerlambat' => Pengambilan::where('status', 'ditugaskan')->where('perlu_pemeriksaan', false)
+                ->whereNotNull('petugas_id')->whereNotNull('rencana_ambil_at')->where('rencana_ambil_at', '<=', now())->count(),
         ]);
     }
 
@@ -195,7 +227,7 @@ class AdminPengirimanController extends Controller
 
     public function hubungiPetugas(Pengambilan $pengambilan)
     {
-        abort_unless($pengambilan->status === 'ditugaskan' && ! $pengambilan->perlu_pemeriksaan && $pengambilan->ditugaskan_at?->lte(now()->subHours(2)), 404);
+        abort_unless($pengambilan->status === 'ditugaskan' && ! $pengambilan->perlu_pemeriksaan && $pengambilan->rencana_ambil_at?->lte(now()), 404);
         abort_unless($pengambilan->petugas_id, 404);
         abort_if($pengambilan->status_pengalihan === 'menunggu', 409);
 
@@ -210,7 +242,7 @@ class AdminPengirimanController extends Controller
         abort_unless(
             $pengambilan->status === 'ditugaskan'
                 && ! $pengambilan->perlu_pemeriksaan
-                && $pengambilan->ditugaskan_at?->lte(now()->subHours(2))
+                && $pengambilan->rencana_ambil_at?->lte(now())
                 && $pengambilan->petugas_id
                 && $pengambilan->admin_dihubungi_at?->lte(now()->subMinutes(30))
                 && $pengambilan->status_pengalihan !== 'menunggu',
@@ -236,6 +268,7 @@ class AdminPengirimanController extends Controller
             'status' => 'baru',
             'petugas_id' => null,
             'ditugaskan_at' => null,
+            'rencana_ambil_at' => null,
             'perlu_pemeriksaan' => false,
             'alasan_pemeriksaan' => null,
             'dilaporkan_at' => null,

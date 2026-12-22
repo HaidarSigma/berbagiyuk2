@@ -47,7 +47,8 @@
       <span class="by-tab-indikator" aria-hidden="true"></span>
       <a href="/admin/pengiriman?tab=selesai" class="by-tab-link {{ $tab === 'selesai' ? 'is-active' : '' }}">Terkirim</a>
       <a href="/admin/pengiriman?tab=berlangsung" class="by-tab-link {{ $tab === 'berlangsung' ? 'is-active' : '' }}">Berlangsung</a>
-      <a href="/admin/pengiriman?tab=terlambat" class="by-tab-link is-danger {{ $tab === 'terlambat' ? 'is-active' : '' }}">Jemput terlambat</a>
+      <a href="/admin/pengiriman?tab=rencana-jemput" class="by-tab-link {{ $tab === 'rencana-jemput' ? 'is-active' : '' }}">Rencana Jemput</a>
+      <a href="/admin/pengiriman?tab=terlambat" class="by-tab-link is-danger {{ $tab === 'terlambat' ? 'is-active' : '' }}">Jemput terlambat @if ($jemputTerlambat > 0)<span class="ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700">{{ $jemputTerlambat }}</span>@endif</a>
       <a href="/admin/pengiriman?tab=pengambilan" class="by-tab-link {{ $tab === 'pengambilan' ? 'is-active' : '' }}">Bukti Pengambilan</a>
       <a href="/admin/pengiriman?tab=ditinjau" class="by-tab-link {{ $tab === 'ditinjau' ? 'is-active' : '' }}">Perlu Ditinjau</a>
       <a href="/admin/pengiriman?tab=pengantaran-gagal" class="by-tab-link {{ $tab === 'pengantaran-gagal' ? 'is-active' : '' }}">Pengantaran gagal</a>
@@ -137,9 +138,76 @@
         </div>
       @endforelse
     </div>
+  @elseif ($tab === 'rencana-jemput')
+    <div class="mb-4 rounded-xl border border-violet-200 bg-violet-50 p-4 text-sm text-violet-950">
+      <b>Aktivitas penjemputan:</b> petugas mengatur rencana waktunya di halaman Pengambilan. Jadwal dan aktivitas terakhir ditampilkan di sini; tugas tanpa jadwal tetap terlihat supaya admin bisa menindaklanjuti.
+    </div>
+    <div class="space-y-3">
+      @forelse ($daftar as $pengambilan)
+        @php
+          $barangJemput = $pengambilan->barang;
+          $petugasJemput = $pengambilan->petugas;
+          $aktivitasTerakhir = $pengambilan->aktivitas_petugas;
+          $labelAktivitas = [
+            'pengambilan_ditugaskan' => 'Menerima tugas penjemputan',
+            'rencana_pengambilan_diperbarui' => 'Memperbarui rencana penjemputan',
+            'pengambilan_dilepas' => 'Melepas tugas penjemputan',
+            'barang_diambil' => 'Mencatat barang sudah dijemput',
+            'pengambilan_dihentikan_petugas' => 'Menghentikan dan melaporkan tugas',
+            'pengalihan_pengambilan_disetujui_petugas' => 'Menyetujui pengalihan tugas',
+            'pengalihan_pengambilan_ditolak_petugas' => 'Menolak pengalihan tugas',
+          ];
+          $jadwalLewat = $pengambilan->rencana_ambil_at?->isPast();
+        @endphp
+        <article class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+          <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(240px,0.75fr)] md:items-start">
+            <div class="min-w-0 space-y-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $pengambilan->rencana_ambil_at ? ($jadwalLewat ? 'bg-amber-100 text-amber-900' : 'bg-violet-100 text-violet-900') : 'bg-gray-100 text-gray-700' }}">
+                  {{ $pengambilan->rencana_ambil_at ? ($jadwalLewat ? 'Jadwal terlewati' : 'Terjadwal') : 'Belum ada jadwal' }}
+                </span>
+                <span class="text-xs text-gray-500">Tugas diterima {{ $pengambilan->ditugaskan_at?->locale('id')->diffForHumans() ?? '—' }}</span>
+              </div>
+              <h3 class="break-words text-lg font-bold text-gray-900 dark:text-white">{{ $barangJemput?->judul ?? 'Barang tidak tersedia' }}</h3>
+              <p class="text-sm text-gray-600 dark:text-gray-300">{{ $barangJemput?->kategori?->nama }}@if ($barangJemput?->jumlahLabel()) · {{ $barangJemput->jumlahLabel() }}@endif · {{ $barangJemput?->lokasi }}</p>
+              <div class="grid gap-2 rounded-xl bg-gray-50 p-3 text-sm dark:bg-gray-900 sm:grid-cols-2">
+                <div><span class="block text-[11px] font-semibold uppercase tracking-wide text-gray-400">Petugas</span><span class="font-semibold">{{ $petugasJemput?->name ?? '—' }}</span>@if ($petugasJemput?->no_hp)<a class="ml-2 text-xs font-semibold text-blue-700" href="tel:{{ $petugasJemput->no_hp }}">Telepon</a>@endif</div>
+                <div><span class="block text-[11px] font-semibold uppercase tracking-wide text-gray-400">Donatur</span><span class="font-semibold">{{ $barangJemput?->user?->name ?? '—' }}</span></div>
+              </div>
+            </div>
+            <div class="space-y-3 rounded-xl border border-violet-100 bg-violet-50/70 p-3 dark:border-violet-900 dark:bg-violet-950/20">
+              <div>
+                <span class="block text-[11px] font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-300">Rencana petugas</span>
+                @if ($pengambilan->rencana_ambil_at)
+                  <span class="mt-1 block font-bold text-gray-900 dark:text-white">{{ $pengambilan->rencana_ambil_at->locale('id')->translatedFormat('l, d F Y · H:i') }}</span>
+                  <span class="text-xs text-gray-500">{{ $pengambilan->rencana_ambil_at->diffForHumans() }}</span>
+                @else
+                  <span class="mt-1 block text-sm text-gray-600 dark:text-gray-300">Petugas belum mengisi waktu penjemputan.</span>
+                @endif
+              </div>
+              <div class="border-t border-violet-200 pt-2 dark:border-violet-900">
+                <span class="block text-[11px] font-semibold uppercase tracking-wide text-gray-500">Aktivitas terakhir</span>
+                @if ($aktivitasTerakhir)
+                  <span class="mt-1 block text-sm font-semibold text-gray-800 dark:text-gray-100">{{ $labelAktivitas[$aktivitasTerakhir->aksi] ?? 'Memperbarui tugas' }}</span>
+                  <span class="text-xs text-gray-500">{{ $aktivitasTerakhir->created_at?->locale('id')->diffForHumans() }}</span>
+                  @if ($aktivitasTerakhir->keterangan)<p class="mt-1 break-words text-xs text-gray-600 dark:text-gray-300">{{ \Illuminate\Support\Str::limit($aktivitasTerakhir->keterangan, 160) }}</p>@endif
+                @else
+                  <span class="mt-1 block text-xs text-gray-600 dark:text-gray-300">Tugas diterima {{ $pengambilan->ditugaskan_at?->locale('id')->translatedFormat('d M Y, H:i') ?? '—' }}. Belum ada aktivitas lanjutan tercatat.</span>
+                @endif
+              </div>
+            </div>
+          </div>
+        </article>
+      @empty
+        <div class="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center">
+          <div class="font-semibold text-gray-700">Belum ada penjemputan yang sedang ditangani</div>
+          <p class="mt-1 text-sm text-gray-500">Tugas yang sudah diterima petugas akan muncul di sini.</p>
+        </div>
+      @endforelse
+    </div>
   @elseif ($tab === 'terlambat')
     <div class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-      <b>Penjemputan terlambat:</b> tugas belum selesai diambil lebih dari 2 jam sejak diterima petugas. Hubungi petugas dulu; permintaan pengalihan baru dapat dikirim setelah 30 menit.
+      <b>Penjemputan terlambat:</b> waktu rencana yang diisi petugas sudah lewat, tetapi barang belum dijemput. Hubungi petugas dulu; permintaan pengalihan baru dapat dikirim setelah 30 menit.
     </div>
     <div class="space-y-3">
       @forelse ($daftar as $pengambilan)
@@ -151,7 +219,8 @@
         <article class="rounded-2xl border border-red-100 bg-white p-4 shadow-sm">
           <div class="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-center">
             <div class="space-y-1">
-              <span class="inline-flex rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700">Belum dijemput · {{ $pengambilan->ditugaskan_at->locale('id')->diffForHumans() }}</span>
+              <span class="inline-flex rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700">Jadwal terlewati · {{ $pengambilan->rencana_ambil_at->locale('id')->diffForHumans() }}</span>
+              <p class="text-xs text-gray-500">Rencana petugas: {{ $pengambilan->rencana_ambil_at->locale('id')->translatedFormat('l, d F Y · H:i') }}</p>
               <h3 class="font-bold text-gray-900">{{ $barangTerlambat->judul }}</h3>
               <p class="text-sm text-gray-600">Donatur: {{ $barangTerlambat->user->name }} · {{ $barangTerlambat->lokasi }}</p>
               <p class="text-sm text-gray-700">Petugas: <b>{{ $petugasTerlambat->name }}</b> · {{ $petugasTerlambat->no_hp ?: 'Nomor telepon belum tersedia' }}</p>
@@ -186,7 +255,7 @@
           </div>
         </article>
       @empty
-        <p class="rounded-2xl bg-white p-5 text-sm text-gray-500">Tidak ada penjemputan yang melewati batas 2 jam.</p>
+        <p class="rounded-2xl bg-white p-5 text-sm text-gray-500">Tidak ada jadwal penjemputan yang terlewati saat ini.</p>
       @endforelse
     </div>
   @elseif ($tab === 'ditinjau')

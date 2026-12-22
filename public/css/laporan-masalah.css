@@ -17,15 +17,25 @@
 }
 
 .laporan-accordion-chevron {
-  transition: transform .18s ease;
+  transition: transform 240ms cubic-bezier(.22, 1, .36, 1);
 }
 
-.laporan-accordion[open] .laporan-accordion-chevron {
+.laporan-accordion[open]:not(.is-closing) .laporan-accordion-chevron {
   transform: rotate(180deg);
 }
 
-.laporan-accordion[open] .laporan-accordion-content {
-  animation: laporanAccordionOpen .2s ease-out;
+.laporan-accordion-content {
+  display: flow-root;
+}
+
+.laporan-accordion[open]:not(.is-animating) .laporan-accordion-content {
+  animation: none;
+}
+
+.laporan-accordion .timeline-tahap {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
 }
 
 @keyframes laporanAccordionOpen {

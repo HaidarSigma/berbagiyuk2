@@ -244,7 +244,7 @@ html.dark .by-back-top:hover {
 }
 
 details > summary { cursor: pointer; }
-details[open] > :not(summary) {
+details[open]:not(.laporan-accordion) > :not(summary) {
   animation: bukaKonten 260ms cubic-bezier(.2, .75, .25, 1);
 }
 @keyframes bukaKonten {

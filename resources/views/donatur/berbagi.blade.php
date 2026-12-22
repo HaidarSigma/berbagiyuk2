@@ -23,9 +23,9 @@
     </div>
 
     @if ($kebutuhanAktif->isNotEmpty())
-      <section class="rounded-xl border border-orange-200 bg-orange-50 p-4 space-y-2">
-        <label for="kebutuhanMendesak" class="block text-sm font-semibold text-orange-900">Salurkan untuk kampanye bantuan (opsional)</label>
-        <select id="kebutuhanMendesak" name="kebutuhan_mendesak_id" data-kebutuhan-campaign class="w-full rounded-lg border border-orange-200 bg-white px-3 py-2 text-sm">
+      <section class="rounded-xl border border-green-200 bg-green-50 p-4 space-y-2">
+        <label for="kebutuhanMendesak" class="block text-sm font-semibold text-green-900">Salurkan untuk kampanye bantuan (opsional)</label>
+        <select id="kebutuhanMendesak" name="kebutuhan_mendesak_id" data-kebutuhan-campaign class="w-full rounded-lg border border-green-200 bg-white px-3 py-2 text-sm">
           <option value="">Donasi umum</option>
           @foreach ($kebutuhanAktif as $kebutuhan)
             <option value="{{ $kebutuhan->id }}" data-keterangan="{{ $kebutuhan->keterangan }}" @selected((string) old('kebutuhan_mendesak_id', $kebutuhanTerpilih) === (string) $kebutuhan->id)>
@@ -33,9 +33,9 @@
             </option>
           @endforeach
         </select>
-        <p data-kebutuhan-campaign-info class="hidden text-xs text-orange-900">
+        <p data-kebutuhan-campaign-info class="hidden text-xs text-green-900">
         </p>
-        <p class="text-xs text-orange-900">Pilih kampanye, lalu tentukan kebutuhan yang cocok untuk setiap barang yang kamu sumbangkan.</p>
+        <p class="text-xs text-green-900">Pilih kampanye, lalu tentukan kebutuhan yang cocok untuk setiap barang yang kamu sumbangkan.</p>
       </section>
     @endif
 
@@ -85,7 +85,7 @@
         @endforeach
       </div>
       </div>
-      <div data-syarat-penerima-korban class="hidden rounded-lg bg-orange-50 p-3 text-sm text-orange-900">
+      <div data-syarat-penerima-korban class="hidden rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-900">
         <input type="hidden" name="syarat_penerima[]" value="korban_bencana" disabled data-syarat-korban-input>
         Barang kampanye ini khusus disalurkan kepada penerima kategori korban bencana.
       </div>

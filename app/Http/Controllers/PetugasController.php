@@ -90,6 +90,7 @@ class PetugasController extends Controller
                 ->whereHas('barang', fn ($q) => $q->belumKedaluwarsaMakanan())->lockForUpdate()->get() as $p) {
                 $p->update([
                     'status' => 'ditugaskan', 'petugas_id' => auth()->id(), 'ditugaskan_at' => now(),
+                    'rencana_ambil_at' => null,
                     'terlambat_diberitahu_at' => null, 'admin_dihubungi_at' => null,
                     'status_pengalihan' => null, 'pengalihan_diminta_at' => null,
                 ]);
@@ -112,11 +113,57 @@ class PetugasController extends Controller
         return back()->with('status', "{$jumlah} barang masuk ke tugasmu. Alamat donatur sekarang terlihat.");
     }
 
+    public function jadwalkanPengambilan(Request $request)
+    {
+        $data = $request->validate([
+            'id' => ['required', 'array', 'min:1'],
+            'id.*' => ['required', 'integer', 'distinct', 'exists:pengambilans,id'],
+            'rencana_ambil_at' => ['required', 'date', 'after:now'],
+        ], [
+            'rencana_ambil_at.required' => 'Pilih rencana waktu penjemputan.',
+            'rencana_ambil_at.after' => 'Rencana penjemputan harus berada di waktu mendatang.',
+        ]);
+
+        $daftar = DB::transaction(function () use ($request, $data) {
+            $daftar = Pengambilan::with('barang')
+                ->whereIn('id', $data['id'])
+                ->where('petugas_id', $request->user()->id)
+                ->where('status', 'ditugaskan')
+                ->where('perlu_pemeriksaan', false)
+                ->where(fn ($q) => $q->whereNull('status_pengalihan')->orWhere('status_pengalihan', '!=', 'menunggu'))
+                ->lockForUpdate()
+                ->get();
+            abort_unless($daftar->count() === count($data['id']), 403);
+            foreach ($daftar as $pengambilan) {
+                $pengambilan->update([
+                    'rencana_ambil_at' => $data['rencana_ambil_at'],
+                    'terlambat_diberitahu_at' => null,
+                    'admin_dihubungi_at' => null,
+                    'status_pengalihan' => null,
+                    'pengalihan_diminta_at' => null,
+                ]);
+            }
+
+            return $daftar;
+        });
+
+        $waktu = \Illuminate\Support\Carbon::parse($data['rencana_ambil_at'])->locale('id')->translatedFormat('l, d F Y H:i');
+        $judulBarang = $daftar->pluck('barang.judul')->filter()->implode(', ');
+        NotifikasiAdmin::kirim(
+            'Rencana penjemputan diperbarui',
+            $request->user()->name.' merencanakan penjemputan '.$daftar->count().' barang pada '.$waktu.': '.$judulBarang,
+            '/admin/pengiriman?tab=rencana-jemput'
+        );
+        LogAktivitas::catat('rencana_pengambilan_diperbarui', 'Pengambilan #'.$daftar->pluck('id')->implode(', #').' | '.$daftar->count().' barang | '.$waktu);
+
+        return back()->with('status', 'Rencana penjemputan dikirim ke admin.');
+    }
+
     public function lepasPengambilan(Pengambilan $pengambilan)
     {
         abort_unless($pengambilan->petugas_id === auth()->id() && $pengambilan->status === 'ditugaskan' && ! $pengambilan->perlu_pemeriksaan, 403);
 
-        $pengambilan->update(['status' => 'baru', 'petugas_id' => null, 'ditugaskan_at' => null]);
+        $pengambilan->update(['status' => 'baru', 'petugas_id' => null, 'ditugaskan_at' => null, 'rencana_ambil_at' => null]);
         LogAktivitas::catat('pengambilan_dilepas', 'Pengambilan #'.$pengambilan->id);
 
         return back()->with('status', 'Tugas dilepas dan kembali ke daftar tersedia.');
@@ -138,6 +185,7 @@ class PetugasController extends Controller
             if ($data['keputusan'] === 'setuju') {
                 $p->update([
                     'status' => 'baru', 'petugas_id' => null, 'ditugaskan_at' => null,
+                    'rencana_ambil_at' => null,
                     'status_pengalihan' => 'disetujui', 'pengalihan_diminta_at' => null,
                     'admin_dihubungi_at' => null, 'terlambat_diberitahu_at' => null,
                 ]);

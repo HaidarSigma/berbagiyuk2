@@ -964,3 +964,68 @@ document.addEventListener('click', e => {
     });
   });
 })();
+
+// Animasi buka & tutup (turun & naik) yang mulus untuk <details class="laporan-accordion">
+(() => {
+  const animasiAktif = new WeakMap();
+
+  document.addEventListener('click', e => {
+    if (!(e.target instanceof Element)) return;
+    const summary = e.target.closest('details.laporan-accordion > summary');
+    if (!summary) return;
+    if (e.target.closest('a, button, input, select, textarea')) return;
+
+    const details = summary.parentElement;
+    const content = details?.querySelector(':scope > .laporan-accordion-content');
+    if (!details || !content || typeof content.animate !== 'function') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    e.preventDefault();
+
+    const sedangTutup = details.open && !details.classList.contains('is-closing');
+    const animLama = animasiAktif.get(details);
+    const tinggiSekarang = animLama ? content.getBoundingClientRect().height : (details.open ? content.offsetHeight : 0);
+    const opacitySekarang = animLama ? parseFloat(getComputedStyle(content).opacity) : (details.open ? 1 : 0);
+    animLama?.cancel();
+
+    details.classList.add('is-animating');
+    content.style.overflow = 'hidden';
+
+    if (sedangTutup) {
+      details.classList.add('is-closing');
+      const anim = content.animate(
+        [
+          { height: `${tinggiSekarang}px`, opacity: opacitySekarang },
+          { height: '0px', opacity: 0 },
+        ],
+        { duration: 240, easing: 'cubic-bezier(.22, 1, .36, 1)' }
+      );
+      animasiAktif.set(details, anim);
+      anim.onfinish = () => {
+        if (animasiAktif.get(details) !== anim) return;
+        animasiAktif.delete(details);
+        details.open = false;
+        details.classList.remove('is-closing', 'is-animating');
+        content.style.overflow = '';
+      };
+    } else {
+      details.classList.remove('is-closing');
+      details.open = true;
+      const tinggiTarget = content.scrollHeight;
+      const anim = content.animate(
+        [
+          { height: `${tinggiSekarang}px`, opacity: animLama ? opacitySekarang : 0 },
+          { height: `${tinggiTarget}px`, opacity: 1 },
+        ],
+        { duration: 260, easing: 'cubic-bezier(.22, 1, .36, 1)' }
+      );
+      animasiAktif.set(details, anim);
+      anim.onfinish = () => {
+        if (animasiAktif.get(details) !== anim) return;
+        animasiAktif.delete(details);
+        details.classList.remove('is-animating');
+        content.style.overflow = '';
+      };
+    }
+  });
+})();

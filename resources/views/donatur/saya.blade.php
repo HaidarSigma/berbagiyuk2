@@ -119,20 +119,23 @@
             <div class="mt-3 rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"><b>Pengajuan belum disetujui.</b> {{ $b->kebutuhan_mendesak_catatan }}</div>
           @endif
           @if ($b->verifikasi === 'disetujui' && in_array($b->status, ['menunggu_ambil', 'tersedia'], true) && ! $punyaPermintaanAktif && ! $sudahDialokasikan && in_array($b->kebutuhan_mendesak_status, [null, 'ditolak'], true) && $pilihanTarget->isNotEmpty())
-            <details class="mt-3 overflow-hidden rounded-xl border border-orange-200 bg-orange-50 dark:border-orange-900 dark:bg-orange-950/20">
-              <summary class="cursor-pointer px-3 py-3 text-sm font-semibold text-orange-950 transition hover:bg-orange-100 dark:text-orange-100 dark:hover:bg-orange-950/40">Ajukan ke kebutuhan mendesak</summary>
-              <div class="border-t border-orange-200 px-3 pb-3 pt-2 dark:border-orange-900">
-              <p class="text-xs leading-relaxed text-orange-950 dark:text-orange-100">Admin akan memeriksa kecocokan barang, jumlah, satuan, dan kondisinya sebelum menyetujui.</p>
+            <details class="laporan-accordion mt-3 overflow-hidden rounded-xl border border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-900/20">
+              <summary class="laporan-accordion-summary flex cursor-pointer items-center justify-between gap-3 px-3 py-3 text-sm font-semibold text-green-900 transition hover:bg-green-100 dark:text-green-200 dark:hover:bg-green-900/20">
+                <span>Ajukan ke kebutuhan mendesak</span>
+                <x-ikon nama="panah-bawah" class="laporan-accordion-chevron h-4 w-4 shrink-0 text-green-700 dark:text-green-300" />
+              </summary>
+              <div class="laporan-accordion-content border-t border-green-200 px-3 pb-3 pt-2 dark:border-green-800">
+              <p class="text-xs leading-relaxed text-green-900 dark:text-green-200">Admin akan memeriksa kecocokan barang, jumlah, satuan, dan kondisinya sebelum menyetujui.</p>
               <form method="POST" action="/barang-saya/{{ $b->id }}/kebutuhan-mendesak/{{ $pilihanTarget->first()->id }}" class="mt-3 space-y-2" data-memuat="Mengirim pengajuan...">
                 @csrf
-                <label class="block text-xs font-semibold text-orange-950">Pilih kebutuhan
-                  <select name="target_id" class="mt-1 w-full rounded-lg border border-orange-200 bg-white px-3 py-2 text-sm dark:bg-gray-900" onchange="this.form.action='/barang-saya/{{ $b->id }}/kebutuhan-mendesak/'+this.value" required>
+                <label class="block text-xs font-semibold text-green-900 dark:text-green-200">Pilih kebutuhan
+                  <select name="target_id" class="mt-1 w-full rounded-lg border border-green-200 bg-white px-3 py-2 text-sm text-gray-800 dark:border-green-800 dark:bg-gray-900 dark:text-gray-100" onchange="this.form.action='/barang-saya/{{ $b->id }}/kebutuhan-mendesak/'+this.value" required>
                     @foreach ($pilihanTarget as $target)
                       <option value="{{ $target->id }}">{{ $target->nama }} · {{ $target->satuan }} · {{ $target->kebutuhanMendesak?->judul }}</option>
                     @endforeach
                   </select>
                 </label>
-                <button class="w-full rounded-lg bg-orange-700 px-3 py-2 text-sm font-semibold text-white transition hover:bg-orange-800 sm:w-auto">Kirim pengajuan</button>
+                <button class="w-full rounded-lg bg-green-800 px-3 py-2 text-sm font-semibold text-white transition hover:bg-green-900 sm:w-auto">Kirim pengajuan</button>
               </form>
               </div>
             </details>

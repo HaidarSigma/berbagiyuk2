@@ -52,6 +52,27 @@
       <div class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900">
         <span class="font-semibold">Langkahmu:</span> cocokkan label QR setiap barang, ambil barang yang dipilih, lalu unggah satu foto bukti untuk masing-masing barang.
       </div>
+      @php $jadwalRencana = $grup->first()->rencana_ambil_at; @endphp
+      <section class="rounded-xl border border-violet-200 bg-violet-50 p-3 dark:border-violet-900 dark:bg-violet-950/20">
+        <div class="flex items-start gap-2">
+          <x-ikon nama="kalender" class="mt-0.5 h-4 w-4 shrink-0 text-violet-700" />
+          <div class="min-w-0 flex-1">
+            <h3 class="text-sm font-bold text-violet-950 dark:text-violet-100">Rencana waktu penjemputan</h3>
+            <p class="mt-0.5 text-xs text-violet-900 dark:text-violet-200">Admin dapat melihat jadwal ini. Perbarui jika rencanamu berubah.</p>
+            @if ($jadwalRencana)
+              <p class="mt-1 text-xs font-semibold text-violet-950 dark:text-violet-100">Jadwal saat ini: {{ $jadwalRencana->locale('id')->translatedFormat('l, d F Y · H:i') }}</p>
+            @endif
+            <form method="POST" action="/petugas/pengambilan/jadwalkan" class="mt-2 flex flex-col gap-2 sm:flex-row sm:items-end" data-memuat="Menyimpan rencana...">
+              @csrf
+              @foreach ($grup as $p)<input type="hidden" name="id[]" value="{{ $p->id }}">@endforeach
+              <label class="min-w-0 flex-1 text-xs font-semibold text-violet-950 dark:text-violet-100">{{ $jadwalRencana ? 'Ubah rencana waktu' : 'Pilih waktu penjemputan' }}
+                <input type="datetime-local" name="rencana_ambil_at" value="{{ $jadwalRencana?->format('Y-m-d\\TH:i') }}" min="{{ now()->format('Y-m-d\\TH:i') }}" required class="mt-1 w-full rounded-lg border border-violet-200 bg-white px-3 py-2 text-sm text-gray-900 dark:bg-gray-900 dark:text-white">
+              </label>
+              <button class="shrink-0 rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-800">Simpan rencana</button>
+            </form>
+          </div>
+        </div>
+      </section>
       <form method="POST" action="/petugas/pengambilan/selesai" enctype="multipart/form-data" data-memuat="Menyimpan..." class="form-ambil space-y-3">
         @csrf
         <div class="text-sm font-semibold">Barang yang diambil (hilangkan centang kalau tidak jadi)</div>

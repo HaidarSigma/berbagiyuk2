@@ -10,7 +10,7 @@ class NotifyOverduePickups extends Command
 {
     protected $signature = 'pengambilan:ingatkan-terlambat';
 
-    protected $description = 'Beri tahu admin tentang penjemputan yang belum dilakukan setelah dua jam';
+    protected $description = 'Beri tahu admin ketika jadwal penjemputan petugas terlewati';
 
     public function handle(): int
     {
@@ -18,8 +18,8 @@ class NotifyOverduePickups extends Command
             ->where('status', 'ditugaskan')
             ->where('perlu_pemeriksaan', false)
             ->whereNotNull('petugas_id')
-            ->whereNotNull('ditugaskan_at')
-            ->where('ditugaskan_at', '<=', now()->subHours(2))
+            ->whereNotNull('rencana_ambil_at')
+            ->where('rencana_ambil_at', '<=', now())
             ->whereNull('terlambat_diberitahu_at')
             ->orderBy('id')
             ->chunkById(100, function ($daftar) {
@@ -28,7 +28,8 @@ class NotifyOverduePickups extends Command
                         ->where('status', 'ditugaskan')
                         ->where('perlu_pemeriksaan', false)
                         ->whereNotNull('petugas_id')
-                        ->where('ditugaskan_at', '<=', now()->subHours(2))
+                        ->whereNotNull('rencana_ambil_at')
+                        ->where('rencana_ambil_at', '<=', now())
                         ->whereNull('terlambat_diberitahu_at')
                         ->update(['terlambat_diberitahu_at' => now()]);
 
@@ -37,8 +38,8 @@ class NotifyOverduePickups extends Command
                     }
 
                     NotifikasiAdmin::kirim(
-                        'Penjemputan belum dilakukan',
-                        'Petugas '.$pengambilan->petugas->name.' belum menjemput "'.$pengambilan->barang->judul.'" lebih dari 2 jam setelah menerima tugas.',
+                        'Jadwal penjemputan terlewati',
+                        'Jadwal petugas '.$pengambilan->petugas->name.' untuk menjemput "'.$pengambilan->barang->judul.'" sudah lewat, tetapi barang belum dijemput.',
                         '/admin/pengiriman?tab=terlambat'
                     );
                 }

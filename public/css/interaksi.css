@@ -762,6 +762,49 @@ html.dark .bg-green-100 {
   background-color: #14432b;
 }
 
+html.dark .hover\:bg-green-100:hover {
+  background-color: #1a4d33;
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/60 {
+  background-color: #2b2110;
+}
+
+html.dark .bg-amber-100,
+html.dark .hover\:bg-amber-100:hover {
+  background-color: #3f2f14;
+}
+
+html.dark .bg-orange-50 {
+  background-color: #2e1d10;
+}
+
+html.dark .bg-orange-100,
+html.dark .hover\:bg-orange-100:hover {
+  background-color: #4a2a10;
+}
+
+html.dark .text-amber-950,
+html.dark .text-amber-900,
+html.dark .text-amber-800 {
+  color: #fcd34d;
+}
+
+html.dark .text-orange-950 {
+  color: #fdba74;
+}
+
+html.dark .border-amber-100,
+html.dark .border-amber-200,
+html.dark .border-amber-300 {
+  border-color: #5c4218;
+}
+
+html.dark .border-orange-200 {
+  border-color: #6b3a16;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {

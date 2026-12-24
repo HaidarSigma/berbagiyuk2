@@ -125,7 +125,7 @@
     <div class="pt-1 text-xs text-gray-500">Pemulihan sengaja tidak tersedia di halaman ini karena menimpa data. Ikuti prosedur pemulihan di dokumen kebijakan (Prosedur 15.4).</div>
   </div>
 
-  @if ($sibuk)
+  @if ($sibuk || session('status'))
     <script nonce="{{ $cspNonce ?? '' }}">
       const t = setInterval(async () => {
         try {
@@ -133,7 +133,7 @@
           const d = await r.json();
           if (!d.berjalan) { clearInterval(t); location.reload(); }
         } catch (e) {}
-      }, 600000);
+      }, 2000);
     </script>
   @endif
 @endsection

@@ -50,7 +50,13 @@
       </div>
 
       @if (session('status')) <p class="text-sm bg-green-50 text-green-800 rounded-lg p-3">{{ session('status') }}</p> @endif
-      @error('email') <p class="text-sm bg-red-50 text-red-600 rounded-lg p-3">{{ $message }}</p> @enderror
+      @if (session('login_cooldown'))
+        <div id="alertLoginCooldown" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert" aria-live="assertive">
+          Terlalu banyak percobaan masuk. Coba lagi dalam <b id="loginCooldown">{{ (int) session('login_cooldown') }}</b> detik.
+        </div>
+      @else
+        @error('email') <p class="text-sm bg-red-50 text-red-600 rounded-lg p-3">{{ $message }}</p> @enderror
+      @endif
 
       <div class="space-y-3">
         <input type="email" name="email" value="{{ old('email') }}" placeholder="Email" class="w-full border rounded-xl px-3.5 py-2.5 text-sm" required>
@@ -64,7 +70,7 @@
         <input type="checkbox" name="ingat_saya" value="1" class="rounded border-gray-300 text-green-800 focus:ring-green-800" {{ old('ingat_saya') ? 'checked' : '' }}>
         Ingatkan saya
       </label>
-      <button class="by-cta-primary w-full py-2.5">Masuk</button>
+      <button id="tombolMasuk" class="by-cta-primary w-full py-2.5">Masuk</button>
       <div class="pt-1 space-y-1.5 text-sm text-center">
         <p><a href="/lupa" class="text-green-800 font-semibold hover:underline">Lupa password?</a></p>
         <p class="text-gray-500">Belum punya akun? <a href="/daftar" class="text-green-800 font-semibold hover:underline">Daftar</a></p>
@@ -73,6 +79,25 @@
   </div>
   @include('partials.tombol-tema', ['melayang' => true])
   <script nonce="{{ $cspNonce ?? '' }}">
+    const hitungCooldown = document.getElementById('loginCooldown');
+    const alertLoginCooldown = document.getElementById('alertLoginCooldown');
+    const tombolMasuk = document.getElementById('tombolMasuk');
+    if (hitungCooldown && tombolMasuk) {
+      let sisa = Math.max(0, Number(hitungCooldown.textContent) || 0);
+      tombolMasuk.disabled = sisa > 0;
+      tombolMasuk.classList.toggle('opacity-60', sisa > 0);
+      const timerCooldown = window.setInterval(() => {
+        sisa = Math.max(0, sisa - 1);
+        hitungCooldown.textContent = String(sisa);
+        if (sisa === 0) {
+          tombolMasuk.disabled = false;
+          tombolMasuk.classList.remove('opacity-60');
+          alertLoginCooldown?.remove();
+          window.clearInterval(timerCooldown);
+        }
+      }, 1000);
+    }
+
     document.querySelectorAll('[data-password-toggle]').forEach(button => {
       button.addEventListener('click', () => {
         const input = document.getElementById(button.dataset.passwordToggle);

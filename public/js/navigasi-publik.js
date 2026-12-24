@@ -129,7 +129,7 @@
             ${Array.from({ length: 4 }, () => '<div class="by-skeleton by-sk-stat"></div>').join('')}
           </div>
           <div class="flex flex-wrap gap-2">
-            ${Array.from({ length: 6 }, () => '<div class="by-skeleton by-sk-pill"></div>').join('')}
+            ${Array.from({ length: 7 }, () => '<div class="by-skeleton by-sk-pill"></div>').join('')}
           </div>
           <div class="by-skeleton by-sk-filter"></div>
           ${tabelSkeleton(5)}
@@ -425,7 +425,62 @@
       `;
     }
 
-    if (pathname === '/berbagi' || /^\/barang-saya\/\d+\/ubah$/.test(pathname)) {
+    if (pathname === '/berbagi') {
+      return `
+        <div class="by-berbagi-wrap" data-by-skeleton-root aria-busy="true" aria-label="Memuat halaman bagikan barang">
+          <div class="by-skeleton" style="height:9.5rem;border-radius:1.5rem 1.5rem 0 0"></div>
+          <div class="by-berbagi-card space-y-6">
+            <div class="space-y-3">
+              <div class="by-skeleton by-sk-title" style="width:16rem"></div>
+              <div class="by-campaign-grid">
+                <div class="by-skeleton by-sk-input"></div>
+                <div class="by-skeleton by-sk-input" style="height:3.6rem"></div>
+              </div>
+            </div>
+            <div class="by-berbagi-divider"></div>
+            <div class="space-y-3">
+              <div class="by-skeleton by-sk-title" style="width:14rem"></div>
+              <div class="by-item-panel">
+                <div class="by-item-grid">
+                  <div class="by-fields-col">
+                    <div class="by-skeleton by-sk-input"></div>
+                    <div class="grid grid-cols-2 gap-3">
+                      <div class="by-skeleton by-sk-input"></div>
+                      <div class="by-skeleton by-sk-input"></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                      <div class="by-skeleton by-sk-input"></div>
+                      <div class="by-skeleton by-sk-input"></div>
+                    </div>
+                    <div class="by-skeleton by-sk-side" style="height:5.5rem"></div>
+                  </div>
+                  <div class="by-media-box">
+                    <div class="by-skeleton by-sk-line-md"></div>
+                    <div class="by-upload-grid">
+                      <div class="by-skeleton" style="height:6.75rem;border-radius:.85rem"></div>
+                      <div class="by-skeleton" style="height:6.75rem;border-radius:.85rem"></div>
+                      <div class="by-skeleton" style="height:6.75rem;border-radius:.85rem"></div>
+                    </div>
+                    <div class="by-skeleton by-sk-btn" style="width:100%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="by-berbagi-divider"></div>
+            <div class="space-y-3">
+              <div class="by-skeleton by-sk-title" style="width:12rem"></div>
+              <div class="by-lokasi-bar">
+                <div class="by-skeleton by-sk-input"></div>
+                <div class="by-skeleton by-sk-btn" style="width:100%"></div>
+              </div>
+              <div class="by-skeleton" style="height:16rem;border-radius:.85rem"></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (/^\/barang-saya\/\d+\/ubah$/.test(pathname)) {
       return `
         <div class="max-w-2xl mx-auto space-y-5" data-by-skeleton-root aria-busy="true" aria-label="Memuat formulir barang">
           <div class="by-skeleton by-sk-banner-sm"></div>
@@ -478,7 +533,7 @@
     if (pathname === '/admin' || pathname.startsWith('/admin/')) return 'admin';
     if (pathname === '/petugas' || pathname.startsWith('/petugas/')) return 'petugas';
     if (/^\/(masuk|daftar|lupa|pin|totp|email|password|tunggu-verifikasi)/.test(pathname)) return 'auth';
-    if (pathname === '/berbagi' || pathname === '/barang-saya' || pathname.startsWith('/barang-saya/')) return 'standalone';
+    if (pathname === '/barang-saya' || pathname.startsWith('/barang-saya/')) return 'standalone';
     return 'publik';
   };
 
@@ -488,6 +543,8 @@
       '/admin/permintaan': 'Permintaan Masuk',
       '/admin/pengiriman': 'Riwayat Pengiriman',
       '/admin/barang': 'Verifikasi Barang',
+      '/admin/barang/kelola': 'Kelola Barang',
+      '/admin/barang/arsip': 'Arsip Barang',
       '/admin/penerima': 'Verifikasi Penerima',
       '/admin/peringatan': 'Peringatan Keamanan',
       '/admin/log': 'Log Aktivitas',
@@ -838,6 +895,124 @@
     }
   };
 
+  const skeletonKontenTab = pathname => {
+    if (pathname === '/admin/pengiriman') {
+      return `
+        <div class="space-y-4" data-by-skeleton-root aria-busy="true" aria-label="Memuat isi tab pengiriman">
+          <div class="by-skeleton by-sk-filter"></div>
+          ${tabelSkeleton(5)}
+        </div>
+      `;
+    }
+    if (pathname === '/admin/barang/kelola') {
+      return `
+        <div class="space-y-4" data-by-skeleton-root aria-busy="true" aria-label="Memuat daftar barang">
+          ${kartuVerifikasi(2)}
+        </div>
+      `;
+    }
+    if (pathname === '/admin/pengguna') {
+      return `
+        <div class="space-y-4" data-by-skeleton-root aria-busy="true" aria-label="Memuat data pengguna">
+          <div class="by-skeleton by-sk-filter"></div>
+          ${tabelSkeleton(5)}
+        </div>
+      `;
+    }
+    if (pathname === '/petugas/riwayat') {
+      return `
+        <div class="space-y-4" data-by-skeleton-root aria-busy="true" aria-label="Memuat riwayat petugas">
+          ${kartuBaris(4)}
+        </div>
+      `;
+    }
+    return `
+      <div class="space-y-4" data-by-skeleton-root aria-busy="true" aria-label="Memuat tab">
+        ${kartuBaris(3)}
+      </div>
+    `;
+  };
+
+  const cariAnchorTab = (root, rail) => {
+    let node = rail;
+    while (node && node.parentElement && node.parentElement !== root) {
+      node = node.parentElement;
+    }
+    return node && node.parentElement === root ? node : null;
+  };
+
+  const gantiTabDalamHalaman = async (url, tabRail, simpanRiwayat = true) => {
+    const mainLama = document.querySelector('main');
+    const railId = tabRail.dataset.tabRail;
+    const anchorLama = mainLama ? cariAnchorTab(mainLama, tabRail) : null;
+    if (!mainLama || !anchorLama || !railId) {
+      window.location.assign(url.href);
+      return;
+    }
+
+    const idPermintaan = ++permintaanAktif;
+    document.dispatchEvent(new CustomEvent('berbagiyuk:beforepagechange'));
+
+    // Hapus sibling di bawah tab rail lalu tampilkan skeleton khusus isi tab
+    while (anchorLama.nextSibling) anchorLama.nextSibling.remove();
+    anchorLama.insertAdjacentHTML('afterend', skeletonKontenTab(url.pathname));
+
+    try {
+      const [response] = await Promise.all([
+        fetch(url.href, {
+          credentials: 'same-origin',
+          headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+        }),
+        jeda(160),
+      ]);
+      if (!response.ok) throw new Error(`Gagal memuat tab (${response.status}).`);
+      if (idPermintaan !== permintaanAktif) return;
+
+      const dokumen = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const mainBaru = dokumen.querySelector('main');
+      const railBaru = mainBaru?.querySelector(`[data-tab-rail="${railId}"]`);
+      const anchorBaru = mainBaru && railBaru ? cariAnchorTab(mainBaru, railBaru) : null;
+      if (!mainBaru || !railBaru || !anchorBaru) {
+        window.location.assign(url.href);
+        return;
+      }
+
+      // Sinkronkan kelas aktif pada rail yang hidup tanpa menghapus elemennya
+      const linkLama = [...tabRail.querySelectorAll('.by-tab-link')];
+      const linkBaru = [...railBaru.querySelectorAll('.by-tab-link')];
+      linkLama.forEach((a, idx) => {
+        const aktifBaru = linkBaru[idx]?.classList.contains('is-active') ?? false;
+        a.classList.toggle('is-active', aktifBaru);
+        if (linkBaru[idx]?.hasAttribute('aria-current')) {
+          a.setAttribute('aria-current', linkBaru[idx].getAttribute('aria-current'));
+        } else {
+          a.removeAttribute('aria-current');
+        }
+      });
+
+      // Hapus skeleton lalu masukkan isi tab baru
+      while (anchorLama.nextSibling) anchorLama.nextSibling.remove();
+      const frag = document.createDocumentFragment();
+      const elemenBaru = [];
+      let node = anchorBaru.nextSibling;
+      while (node) {
+        const next = node.nextSibling;
+        if (node.nodeType === 1) elemenBaru.push(node);
+        frag.appendChild(node);
+        node = next;
+      }
+      anchorLama.parentElement.appendChild(frag);
+      document.title = dokumen.title || document.title;
+      try { sessionStorage.removeItem(`berbagiyuk:tab-prev:${railId}`); } catch (e) {}
+
+      if (simpanRiwayat) history.pushState({ tabInPlace: true, railId }, '', url.href);
+      elemenBaru.forEach(el => jalankanSkripHalaman(el));
+      document.dispatchEvent(new CustomEvent('berbagiyuk:pagechange'));
+    } catch {
+      if (idPermintaan === permintaanAktif) window.location.assign(url.href);
+    }
+  };
+
   // Klik tautan internal di seluruh situs, panel admin, dan panel petugas
   document.addEventListener('click', event => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -853,6 +1028,13 @@
     if (urlUnduhan(url)) return;
     if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
     if (url.href === window.location.href) return;
+
+    const tabRail = tautan.closest('[data-tab-rail]');
+    if (tabRail && tautan.classList.contains('by-tab-link') && url.pathname === window.location.pathname) {
+      event.preventDefault();
+      gantiTabDalamHalaman(url, tabRail, true);
+      return;
+    }
 
     if (urlBisaFetch(url)) {
       event.preventDefault();
@@ -888,6 +1070,11 @@
 
   window.addEventListener('popstate', () => {
     const url = new URL(window.location.href);
+    const railAktif = document.querySelector('[data-tab-rail]');
+    if (railAktif && history.state?.tabInPlace) {
+      gantiTabDalamHalaman(url, railAktif, false);
+      return;
+    }
     if (urlBisaFetch(url)) bukaHalaman(url, false);
   });
 

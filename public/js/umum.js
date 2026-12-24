@@ -899,6 +899,11 @@ document.addEventListener('click', e => {
 
       rail.classList.add('has-indikator', 'has-hover');
 
+      if (rail.dataset.tabRailAktif) {
+        posisikanPilTab(indikator, ukurLink(aktif), true);
+        return;
+      }
+
       let posisiAwal = null;
       try {
         const tersimpan = sessionStorage.getItem(kunciMemori(rail));
@@ -909,15 +914,20 @@ document.addEventListener('click', e => {
       } catch (e) {}
 
       if (posisiAwal && aktif && !gerakDikurangi()) {
+        rail.dataset.tabSedangGeser = '1';
         posisikanPilTab(indikator, posisiAwal, false);
-        window.requestAnimationFrame(() => posisikanPilTab(indikator, ukurLink(aktif), true));
+        window.requestAnimationFrame(() => {
+          posisikanPilTab(indikator, ukurLink(aktif), true);
+          window.setTimeout(() => { delete rail.dataset.tabSedangGeser; }, 360);
+        });
       } else {
         posisikanPilTab(indikator, ukurLink(aktif), false);
       }
 
-      aktif?.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
+      if (rail.scrollWidth > rail.clientWidth) {
+        aktif?.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
+      }
 
-      if (rail.dataset.tabRailAktif) return;
       rail.dataset.tabRailAktif = '1';
 
       rail.addEventListener('mouseover', e => {
@@ -958,6 +968,7 @@ document.addEventListener('click', e => {
   });
   document.fonts?.ready?.then(() => {
     document.querySelectorAll('[data-tab-rail]').forEach(rail => {
+      if (rail.dataset.tabSedangGeser) return;
       const indikator = rail.querySelector('.by-tab-indikator');
       const aktif = rail.querySelector('.by-tab-link.is-active');
       posisikanPilTab(indikator, ukurLink(aktif), false);
